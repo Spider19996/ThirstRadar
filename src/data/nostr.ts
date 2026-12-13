@@ -6,6 +6,7 @@ import * as nip19 from 'nostr-tools/nip19';
 import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
+import { whatsappNumber } from '../lib/whatsapp.ts';
 import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
@@ -23,7 +24,7 @@ type Message = Body & { at: number; relays?: string[] };
 
 type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[] };
-type State = Backup & { checkins: Record<string, Checkin>; seen: string[]; backupAt: number; log: LogEntry[] };
+type State = Backup & { checkins: Record<string, Checkin>; seen: string[]; backupAt: number; log: LogEntry[]; phones: Record<string, string> };
 
 const HOUR = 3_600_000;
 const LIFETIME = 4 * HOUR;
@@ -40,7 +41,7 @@ const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2,
 const fromHex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
 const now = () => Math.floor(Date.now() / 1000);
 const empty = (prefix = ''): State => ({
-  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [],
+  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [], phones: {},
 });
 /** Keeps the diary current: who turned up, or stayed away after all. */
 function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boolean) {
@@ -324,6 +325,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
           id, name: f.nickname || f.name || 'Neuer Kontakt', ownName: f.nickname ? f.name : undefined, state: f.state,
+          phone: s.phones[id],
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>
@@ -331,6 +333,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         if (!s.friends[id]) return;
         s.friends[id].nickname = nickname.trim().slice(0, 40) || undefined;
         await backUp(sk, s);
+      }),
+    // Somebody else's phone number: not part of the backup, never leaves this device.
+    setPhone: (id, phone) =>
+      act((_, s) => {
+        if (!phone.trim()) return void delete s.phones[id];
+        const number = whatsappNumber(phone);
+        if (!number) throw new Error('Das sieht nicht nach einer Handynummer aus.');
+        if (s.friends[id]) s.phones[id] = number;
       }),
     requestFriend: (code) =>
       act(async (sk, s) => {
@@ -415,6 +425,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
   async function drop(sk: Uint8Array, s: State, id: string) {
     if (s.friends[id]) await send(sk, s, id, { t: 'remove' });
     delete s.friends[id];
+    delete s.phones[id];
     for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === id) delete s.checkins[key];
     await backUp(sk, s);
   }

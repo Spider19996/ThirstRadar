@@ -29,7 +29,7 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | Push im Browser | 2 | ⬜ |
 | Stummschalten, Ruhezeiten | 2 | ⬜ |
 | Gruppen, Check-in nur an Gruppen | 3 | ⬜ |
-| Chat je Gruppe und je Check-in | 3 | ⬜ |
+| WhatsApp-Knopf statt eigenem Chat (Nummer nur auf dem Gerät) | 1 | 🟡 |
 | Treffen mit Zeit, Zusagen, Erinnerung | 4 | ⬜ |
 | „Freund in deiner Nähe“ (freiwillig) | 4 | ⬜ |
 | Eigene Getränke, Bewertungen, Fotos, Profilbild | 5 | ⬜ |
@@ -45,7 +45,7 @@ Fertig heißt: Typprüfung, Lint und Tests laufen, und das Abnahmekriterium ist 
    *Abnahme:* zwei Geräte befreunden sich und sehen Check-in und Antwort; Neuinstallation stellt Freunde wieder her.
 2. **Push.** Zuerst Prototyp: Absender schickt selbst über Expo (braucht Expo-Konto und Firebase). Push ohne Inhalt („Neues bei DurstRadar“), Inhalt kommt verschlüsselt über das Relay. Problem lösen, dass entfernte Freunde das Token behalten; gelingt das nicht, eine kleine Weckstelle oder UnifiedPush. Browser: Benachrichtigung bei offenem Tab, dann Web Push (VAPID), sofern die Push-Dienste den direkten Versand erlauben.
    *Abnahme:* Push kommt bei geschlossener App an; nach dem Entfernen nicht mehr.
-3. **Gruppen und Chat.** Gruppen als verschlüsselte Mitgliederliste beim Gründer; Nachrichten einzeln an jedes Mitglied; höchstens 30 Mitglieder.
+3. **Gruppen** (kein eigener Chat). Gruppen als verschlüsselte Mitgliederliste beim Gründer; Check-ins einzeln an jedes Mitglied; höchstens 30 Mitglieder.
    *Abnahme:* Nichtmitglieder erhalten nichts.
 4. **Treffen und Nähe.** Treffen als Nachrichten mit Zu-/Absagen, Erinnerung lokal auf dem Gerät. Nähe nur mit Zustimmung, grob, ohne Verlauf.
 5. **Getränke und Bilder.** Bilder verkleinern, Metadaten entfernen, verschlüsselt ablegen; dafür braucht es einen Dateispeicher (z. B. Blossom-Server), vorher entscheiden.

@@ -4,7 +4,7 @@ export type Profile = { id: string; name: string; friendCode: string; ageOk: boo
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; at: number; with: string[] };
 
-export type Friend = { id: string; name: string; ownName?: string; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position };
@@ -44,6 +44,8 @@ export interface Api {
   setNickname(id: string, nickname: string): Promise<void>;
   blockUser(id: string): Promise<void>;
   history(): Promise<LogEntry[]>;
+  /** For the WhatsApp button; stays on this device. An empty value removes the number. */
+  setPhone(id: string, phone: string): Promise<void>;
   activeCheckins(): Promise<Checkin[]>;
   checkIn(c: NewCheckin): Promise<void>;
   endCheckin(id: string): Promise<void>;

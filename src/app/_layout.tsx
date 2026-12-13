@@ -27,6 +27,7 @@ function Screens() {
       </Stack.Protected>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="invite" options={{ title: 'Freund hinzufügen' }} />
         <Stack.Screen name="add/[code]" options={{ title: 'Freund hinzufügen' }} />
       </Stack.Protected>
     </Stack>

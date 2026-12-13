@@ -1,24 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Share, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
-import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
-import { Button, Card, confirm, Input, Row, Screen, showError, T, useColors } from '@/ui';
-import { Scanner } from '@/ui/Scanner';
+import { whatsappUrl } from '@/lib/whatsapp';
+import { Button, Card, confirm, Input, Row, Screen, T } from '@/ui';
+import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
-  const me = useSession()!;
-  const colors = useColors();
   const [friends, reload] = useData<Friend[]>(load, []);
-  const [code, setCode] = useState('');
-  const [scanning, setScanning] = useState(false);
+  const [number, setNumber] = useState<{ id: string; phone: string }>();
   const [editing, setEditing] = useState<{ id: string; nickname: string }>();
-  const link = Linking.createURL(`add/${me.friendCode}`);
   const act = async (p: Promise<void>) => {
     await p;
     await reload();
@@ -27,7 +22,15 @@ export default function Friends() {
   return (
     <Screen>
       <T big>{`Freundesliste (${friends.filter((f) => f.state === 'friend').length})`}</T>
-      {friends.length === 0 && <T dim>Noch niemand da. Scanne unten einen Code oder teile deinen.</T>}
+      {friends.length === 0 ? (
+        <>
+          <T dim>Noch niemand da. Scanne einen Code oder teile deinen.</T>
+          <Invite onSent={reload} />
+        </>
+      ) : (
+        <Button title="➕ Freund hinzufügen" onPress={() => router.push('/invite')} />
+      )}
+
       {sorted(friends).map((f) => (
         <Card key={f.id}>
           <T big>{f.name}</T>
@@ -50,9 +53,36 @@ export default function Friends() {
               />
             </>
           )}
+          {number?.id === f.id && (
+            <>
+              <Input
+                placeholder="Handynummer, z. B. 0170 1234567"
+                value={number.phone}
+                onChangeText={(phone) => setNumber({ id: f.id, phone })}
+                keyboardType="phone-pad"
+                autoFocus
+              />
+              <T dim>Bleibt nur auf diesem Gerät. Leer speichern entfernt die Nummer.</T>
+              <Button
+                title="Nummer speichern"
+                onPress={async () => {
+                  await act(api.setPhone(f.id, number.phone));
+                  setNumber(undefined);
+                }}
+              />
+            </>
+          )}
           {f.state !== 'friend' && <T dim>{f.state === 'incoming' ? 'Möchte dein Freund sein' : 'Anfrage gesendet'}</T>}
           <Row>
             {f.state === 'incoming' && <Button title="Annehmen" onPress={() => act(api.acceptFriend(f.id))} />}
+            {f.state === 'friend' && f.phone && <Button title="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+            {f.state === 'friend' && (
+              <Button
+                title={number?.id === f.id ? 'Abbrechen' : f.phone ? 'Nummer ändern' : '💬 WhatsApp einrichten'}
+                secondary
+                onPress={() => setNumber(number?.id === f.id ? undefined : { id: f.id, phone: f.phone ? `+${f.phone}` : '' })}
+              />
+            )}
             <Button
               title={editing?.id === f.id ? 'Abbrechen' : 'Umbenennen'}
               secondary
@@ -63,42 +93,6 @@ export default function Friends() {
           </Row>
         </Card>
       ))}
-
-      <T big>Freund hinzufügen</T>
-      {Platform.OS !== 'web' && (
-        <Button title={scanning ? 'Scannen abbrechen' : '📷 QR-Code scannen'} secondary onPress={() => setScanning(!scanning)} />
-      )}
-      {scanning && (
-        <Scanner
-          onCode={async (value) => {
-            setScanning(false);
-            await act(api.requestFriend(value)).catch(showError);
-          }}
-        />
-      )}
-      <Input placeholder="Code oder Link deines Freundes" value={code} onChangeText={setCode} autoCapitalize="none" />
-      <Button
-        title="Anfrage senden"
-        onPress={async () => {
-          await act(api.requestFriend(code));
-          setCode('');
-        }}
-      />
-
-      <Card>
-        <T big>Dein Einladungscode</T>
-        <T dim>Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.</T>
-        <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
-          <QRCode value={link} size={160} />
-        </View>
-        <Text selectable style={{ color: colors.dim, fontSize: 12 }}>{link}</Text>
-        <Button title="Code teilen" secondary onPress={() => Share.share({ message: `Werde mein Freund bei DurstRadar:\n${link}` })} />
-        <Button
-          title="Neuen Code erzeugen"
-          secondary
-          onPress={() => confirm('Neuer Code?', 'Der alte Einladungscode gilt dann nicht mehr.', 'Neuen Code erzeugen', () => api.renewCode())}
-        />
-      </Card>
     </Screen>
   );
 }

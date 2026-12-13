@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { whatsappNumber } from '../src/lib/whatsapp.ts';
 import { badges, ranking } from '../src/lib/stats.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
@@ -53,6 +54,11 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal(ranking(await robin.api.history(), await robin.api.friends())[0].together, 1);
   assert.equal((await anna.api.history()).length, 1);
   assert.equal(badges(await anna.api.history())[0].have, 1);
+
+  await robin.api.setPhone(annaContact.id, '0170 123 45 67');
+  assert.equal((await robin.api.friends())[0].phone, '491701234567');
+  await assert.rejects(robin.api.setPhone(annaContact.id, 'anna'), /Handynummer/);
+  assert.equal(whatsappNumber('+43 (0) 660-1234567'), '436601234567');
 
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);

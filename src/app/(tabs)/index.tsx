@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { api, isDemo } from '@/data';
-import type { Checkin, ResponseKind } from '@/data/types';
+import type { Checkin, Friend, ResponseKind } from '@/data/types';
 import { currentPosition } from '@/lib/device';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
+import { whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 
 const DRINKS = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee'];
@@ -17,6 +19,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: 
 export default function Home() {
   const me = useSession()!;
   const [checkins, reload] = useData<Checkin[]>(load, []);
+  const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState(DRINKS[0]);
   const [place, setPlace] = useState('');
   const [share, setShare] = useState(!isDemo());
@@ -43,6 +46,7 @@ export default function Home() {
       {checkins.map((c) => {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
+        const phone = friends.find((f) => f.id === c.userId)?.phone;
         const reply = (kind: ResponseKind) => act(api.respond(c.id, kind));
         return (
           <Card key={c.id}>
@@ -56,6 +60,7 @@ export default function Home() {
             <Row>
               {!mine && <Button title="Bin dabei" secondary selected={answer === 'coming'} onPress={() => reply('coming')} />}
               {!mine && <Button title="Prost" secondary selected={answer === 'cheers'} onPress={() => reply('cheers')} />}
+              {!mine && phone && <Button title="💬 WhatsApp" secondary onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && (
                 <Button
                   title="Karte"
@@ -108,3 +113,4 @@ export default function Home() {
 }
 
 const load = () => api.activeCheckins();
+const loadFriends = () => api.friends();
