@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean };
+export type Friend = { id: string; name: string; state: 'friend' | 'incoming' | 'outgoing' };
+export type ResponseKind = 'coming' | 'cheers';
+export type Position = { lat: number; lng: number };
+export type NewCheckin = { drink: string; place?: string; position?: Position };
+export type Checkin = {
+  id: string;
+  userId: string;
+  userName: string;
+  drink: string;
+  place?: string;
+  position?: Position;
+  createdAt: string;
+  expiresAt: string;
+  responses: { userId: string; name: string; kind: ResponseKind }[];
+};
+
+export interface Api {
+  readonly demo: boolean;
+  /** Calls back with the signed-in user's profile, or null. */
+  watchSession(cb: (p: Profile | null) => void): () => void;
+  createAccount(): Promise<void>;
+  restoreAccount(key: string): Promise<void>;
+  /** Secret that brings the account back after a reinstall. */
+  backupKey(): Promise<string | null>;
+  /** Additional mailboxes (Nostr relays) besides the built-in ones. */
+  getRelays(): Promise<string[]>;
+  setRelays(relays: string[]): Promise<void>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+  saveProfile(name: string): Promise<void>;
+  friends(): Promise<Friend[]>;
+  requestFriend(code: string): Promise<void>;
+  /** Invalidates the old friend code. */
+  renewCode(): Promise<void>;
+  acceptFriend(id: string): Promise<void>;
+  removeFriend(id: string): Promise<void>;
+  blockUser(id: string): Promise<void>;
+  activeCheckins(): Promise<Checkin[]>;
+  checkIn(c: NewCheckin): Promise<void>;
+  endCheckin(id: string): Promise<void>;
+  respond(checkinId: string, kind: ResponseKind): Promise<void>;
+  report(checkinId: string): Promise<void>;
+  registerPushToken(token: string): Promise<void>;
+}

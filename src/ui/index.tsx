@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  type TextInputProps,
+} from 'react-native';
+
+export function useColors() {
+  return useColorScheme() === 'dark'
+    ? { bg: '#14110b', card: '#231e14', text: '#fdf6e3', dim: '#b3a98f', accent: '#f2a900', onAccent: '#1b1400' }
+    : { bg: '#fffaf0', card: '#f7edd6', text: '#231c0a', dim: '#756a4c', accent: '#f2a900', onAccent: '#1b1400' };
+}
+
+type Dialog = { title: string; message: string; confirmLabel?: string; action?: () => unknown };
+let openDialog: (d: Dialog) => void = () => {};
+
+export function showError(e: unknown) {
+  openDialog({ title: 'Hoppla', message: e instanceof Error ? e.message : String(e) });
+}
+
+/** `label` names what the confirming button does. */
+export function confirm(title: string, message: string, label: string, action: () => unknown) {
+  openDialog({ title, message, confirmLabel: label, action });
+}
+
+/** Our own popups instead of the system dialogs; mounted once in the root layout. */
+export function DialogHost() {
+  const c = useColors();
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  useEffect(() => {
+    openDialog = setDialog;
+  }, []);
+  const close = () => setDialog(null);
+  return (
+    <Modal visible={!!dialog} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
+      <Pressable style={styles.backdrop} onPress={close}>
+        {/* Swallows taps, so that only the area around the box closes it. */}
+        <Pressable style={[styles.dialog, { backgroundColor: c.card }]}>
+          <T big>{dialog?.title}</T>
+          <T dim>{dialog?.message}</T>
+          {dialog?.action ? (
+            <>
+              <Button
+                title={dialog.confirmLabel!}
+                onPress={async () => {
+                  const run = dialog.action!;
+                  close();
+                  await Promise.resolve(run()).catch(showError);
+                }}
+              />
+              <Button title="Abbrechen" secondary onPress={close} />
+            </>
+          ) : (
+            <Button title="Alles klar" onPress={close} />
+          )}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function Screen({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return (
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; big?: boolean }) {
+  const c = useColors();
+  return <Text style={[{ color: dim ? c.dim : c.text, fontSize: 16 }, big && styles.big]}>{children}</Text>;
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <View style={[styles.card, { backgroundColor: useColors().card }]}>{children}</View>;
+}
+
+export function Row({ children }: { children: ReactNode }) {
+  return <View style={styles.row}>{children}</View>;
+}
+
+/** Disables itself while the action runs and reports its errors. */
+export function Button({ title, onPress, secondary, selected }: {
+  title: string; onPress: () => unknown; secondary?: boolean; selected?: boolean;
+}) {
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  const filled = !secondary || selected;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: busy, selected }}
+      disabled={busy}
+      onPress={async () => {
+        setBusy(true);
+        try {
+          await onPress();
+        } catch (e) {
+          showError(e);
+        } finally {
+          setBusy(false);
+        }
+      }}
+      style={({ pressed }) => [
+        styles.button,
+        { borderColor: c.accent, backgroundColor: filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
+      ]}>
+      <Text style={{ color: filled ? c.onAccent : c.text, fontWeight: '600', fontSize: 16 }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Input(props: TextInputProps) {
+  const c = useColors();
+  return (
+    <TextInput
+      placeholderTextColor={c.dim}
+      accessibilityLabel={props.placeholder}
+      {...props}
+      style={[styles.input, { color: c.text, backgroundColor: c.card }]}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { padding: 16, gap: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  big: { fontSize: 24, fontWeight: '700' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialog: { borderRadius: 24, padding: 22, gap: 14, width: '100%', maxWidth: 420 },
+  card: { borderRadius: 16, padding: 14, gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  button: { borderRadius: 999, borderWidth: 2, paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center' },
+  input: { borderRadius: 12, padding: 12, fontSize: 16 },
+});
