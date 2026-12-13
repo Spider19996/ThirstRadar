@@ -2,12 +2,14 @@
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, confirm, Input, Row, Screen, T } from '@/ui';
+import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
@@ -33,7 +35,12 @@ export default function Friends() {
 
       {sorted(friends).map((f) => (
         <Card key={f.id}>
-          <T big>{f.name}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Avatar data={f.avatar} />
+            <View style={{ flex: 1 }}>
+              <T big>{f.name}</T>
+            </View>
+          </View>
           {!!f.ownName && <T dim>nennt sich {f.ownName}</T>}
           {editing?.id === f.id && (
             <>
@@ -75,6 +82,7 @@ export default function Friends() {
           {f.state !== 'friend' && <T dim>{f.state === 'incoming' ? 'Möchte dein Freund sein' : 'Anfrage gesendet'}</T>}
           <Row>
             {f.state === 'incoming' && <Button title="Annehmen" onPress={() => act(api.acceptFriend(f.id))} />}
+            {f.state === 'friend' && <Button title="📖 Verlauf" secondary onPress={() => router.push({ pathname: '/friend/[id]', params: { id: f.id } })} />}
             {f.state === 'friend' && f.phone && <Button title="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
             {f.state === 'friend' && (
               <Button

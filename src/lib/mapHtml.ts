@@ -19,8 +19,19 @@ const map = L.map('map', { attributionControl: false });
 // Without the default prefix there is no link that would leave the map.
 L.control.attribution({ prefix: false }).addTo(map);
 const focus = ${JSON.stringify(focus ? [focus.lat, focus.lng] : null)};
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+const layers = {
+  'Karte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
+  'Satellit': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 19, attribution: 'Bilder &copy; Esri, Maxar, Earthstar Geographics' }),
+  'Gelände': L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    { maxZoom: 17, attribution: '&copy; OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)' }),
+};
+// The chosen view is remembered where the page may store something.
+let chosenLayer = 'Karte';
+try { chosenLayer = localStorage.getItem('mapLayer') || chosenLayer; } catch (e) {}
+(layers[chosenLayer] || layers['Karte']).addTo(map);
+L.control.layers(layers).addTo(map);
+map.on('baselayerchange', (e) => { try { localStorage.setItem('mapLayer', e.name); } catch (err) {} });
 const icon = L.divIcon({ className: 'pin', html: '🍺', iconSize: [36, 36], iconAnchor: [18, 30] });
 for (const m of markers) {
   const text = document.createElement('b');

@@ -70,6 +70,15 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal(parseWhen('31.2.2025', '20:30', today), null);
   assert.equal(parseWhen('3.1.2026', '20:30', today), null);
 
+  const robinSeenBy = async () => (await anna.api.friends())[0].id;
+  await robin.api.addEntry({ drink: 'Radler', at: 2000, place: 'Am See', position: { lat: 50, lng: 8 }, with: [] });
+  const shared = await anna.api.friendHistory(await robinSeenBy());
+  assert.ok(shared.some((e) => e.place === 'Am See' && e.with.length === 0));
+  await robin.api.setShareHistory(false);
+  assert.deepEqual(await anna.api.friendHistory(await robinSeenBy()), []);
+  await robin.api.setAvatar('aGFsbG8=');
+  assert.equal((await anna.api.friends())[0].avatar, 'aGFsbG8=');
+
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);
 

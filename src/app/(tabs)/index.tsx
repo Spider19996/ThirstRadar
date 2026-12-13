@@ -12,6 +12,7 @@ import { DRINKS } from '@/lib/drinks';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
+import { Avatar } from '@/ui/Avatar';
 import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -51,6 +52,7 @@ export default function Home() {
         return (
           <Card key={c.id}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Avatar data={c.avatar} />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
                   {mine ? 'Du' : c.userName} · {c.drink}

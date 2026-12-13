@@ -21,6 +21,7 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | Check-in mit Getränk, Ort, Standort (4 h), „Bin dabei“, „Prost“ | 1 | ✅ |
 | Standardgetränk mit einem Tipp | 1 | 🟡 |
 | Karte in der App | 1 | ✅ |
+| Umschalten auf Satellit und Gelände | 1 | 🟡 |
 | Freunde lokal umbenennen (Spitzname) | 1 | ✅ |
 | Demo-Modus zu zweit (Wegwerf-Konten, vom echten Konto getrennt) | 1 | 🟡 |
 | Eigene Popups | 1 | ✅ |
@@ -32,7 +33,9 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | WhatsApp-Knopf statt eigenem Chat (Nummer nur auf dem Gerät) | 1 | 🟡 |
 | Treffen mit Zeit, Zusagen, Erinnerung | 4 | ⬜ |
 | „Freund in deiner Nähe“ (freiwillig) | 4 | ⬜ |
-| Eigene Getränke, Bewertungen, Fotos, Profilbild | 5 | ⬜ |
+| Profilbild (selbst gewählt, sonst Standardbild), ausblendbar | 5 | 🟡 |
+| Verlauf für Freunde sichtbar, abschaltbar (Opt-out; DSGVO prüfen, Art. 25 spricht für Opt-in) | 6 | 🟡 |
+| Eigene Getränke, Bewertungen, Fotos | 5 | ⬜ |
 | Rangliste und Abzeichen (nie für Trinkmenge) | 6 | 🟡 |
 | Verlauf mit Karte, Nachtragen und Löschen (nur auf dem Gerät) | 6 | 🟡 |
 | Englisch, Offline-Anzeige | 7 | ⬜ |
@@ -63,6 +66,6 @@ Fertig heißt: Typprüfung, Lint und Tests laufen, und das Abnahmekriterium ist 
 - Keine Moderation möglich: Nutzer blockieren und blenden selbst aus. Für App Stores kann das ein Hindernis sein.
 - Die Verschlüsselung ist noch von niemandem geprüft worden; das Protokoll hat keine Vorwärtsgeheimhaltung (wer den Schlüssel stiehlt, liest auch gespeicherte alte Pakete).
 - Im Browser ist der Schlüssel schlechter geschützt als auf Android.
-- Kartenkacheln kommen von OpenStreetMap; dessen Nutzungsregeln gelten.
+- Kartenkacheln kommen von OpenStreetMap, OpenTopoMap und Esri (Satellit); deren Nutzungsregeln gelten. Für die Esri-Bilder vor der Veröffentlichung die Bedingungen prüfen.
 - Namensrechte sind nicht geprüft.
 - Admin-Konten und Server-Verbund entfallen.

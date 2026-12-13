@@ -1,56 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
-import { api } from '@/data';
 import { useSession } from '@/lib/session';
-import { Button, Card, confirm, Input, Screen, T } from '@/ui';
+import { Screen, T, useColors } from '@/ui';
+import { Avatar } from '@/ui/Avatar';
 
 export default function ProfileScreen() {
   const me = useSession()!;
-  const [name, setName] = useState(me.name);
-  const [backup, setBackup] = useState<string | null>(null);
-  const [relays, setRelays] = useState('');
-
-  useEffect(() => {
-    api.getRelays().then((r) => setRelays(r.join(' ')));
-  }, []);
+  const colors = useColors();
+  const item = (section: string, icon: string, title: string) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/settings/[section]', params: { section } })}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16,
+        backgroundColor: colors.card, opacity: pressed ? 0.6 : 1,
+      })}>
+      <Text style={{ fontSize: 20 }}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <T>{title}</T>
+      </View>
+      <Text style={{ color: colors.dim, fontSize: 20 }}>›</Text>
+    </Pressable>
+  );
 
   return (
     <Screen>
-      <Input placeholder="Dein Name" value={name} onChangeText={setName} maxLength={40} />
-      <Button
-        title="Name speichern"
-        onPress={() => {
-          if (!name.trim()) throw new Error('Bitte einen Namen eingeben.');
-          return api.saveProfile(name);
-        }}
-      />
-
-      <Card>
-        <T big>Konto sichern</T>
-        <T dim>Nur mit diesem Schlüssel kommst du nach einer Neuinstallation zurück. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.</T>
-        <Button title={backup ? 'Schlüssel verbergen' : 'Schlüssel anzeigen'} secondary onPress={async () => setBackup(backup ? null : await api.backupKey())} />
-        {backup && (
-          <>
-            <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
-              <QRCode value={backup} size={180} />
-            </View>
-            <Button title="In Passwortmanager speichern" secondary onPress={() => Share.share({ message: backup })} />
-          </>
-        )}
-      </Card>
-
-      <Card>
-        <T big>Eigener Briefkasten</T>
-        <T dim>Freiwillig: Adresse eines eigenen Nostr-Relays (wss://…), zusätzlich zu den eingebauten.</T>
-        <Input placeholder="wss://…" value={relays} onChangeText={setRelays} autoCapitalize="none" />
-        <Button title="Speichern" secondary onPress={() => api.setRelays(relays.split(/\s+/).filter(Boolean))} />
-      </Card>
-
-      <Button title="Abmelden" secondary onPress={() => confirm('Abmelden?', 'Ohne gesicherten Schlüssel ist dein Konto danach weg.', 'Abmelden', () => api.signOut())} />
-      <Button title="Konto löschen" secondary onPress={() => confirm('Konto löschen?', 'Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.', 'Endgültig löschen', () => api.deleteAccount())} />
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <Avatar data={me.avatar} size={96} />
+        <T big>{me.name}</T>
+      </View>
+      {item('profile', '🙂', 'Name und Bild')}
+      {item('privacy', '🔒', 'Privatsphäre')}
+      {item('account', '🔑', 'Konto und Sicherung')}
+      {item('advanced', '🛠️', 'Erweitert')}
       <T dim>DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.</T>
     </Screen>
   );

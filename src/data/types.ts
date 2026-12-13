@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean };
+export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; with: string[] };
 
-export type Friend = { id: string; name: string; ownName?: string; phone?: string; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position };
 export type Checkin = {
   id: string;
   userId: string;
-  userName: string;
+  userName: string; avatar?: string;
   drink: string;
   place?: string;
   position?: Position;
@@ -44,6 +44,11 @@ export interface Api {
   setNickname(id: string, nickname: string): Promise<void>;
   blockUser(id: string): Promise<void>;
   history(): Promise<LogEntry[]>;
+  /** What a friend lets you see of their history. */
+  friendHistory(id: string): Promise<LogEntry[]>;
+  setShareHistory(share: boolean): Promise<void>;
+  /** A small JPEG in base64, or null for the standard picture. */
+  setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
   deleteEntry(key: string): Promise<void>;
   /** For the WhatsApp button; stays on this device. An empty value removes the number. */
