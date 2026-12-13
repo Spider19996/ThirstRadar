@@ -29,6 +29,7 @@ const config: ExpoConfig = {
     'expo-router',
     ['expo-splash-screen', { backgroundColor: '#F2A900', image: './assets/images/splash-icon.png', imageWidth: 76 }],
     'expo-notifications',
+    ['expo-camera', { cameraPermission: `${NAME} braucht die Kamera, um Einladungscodes zu scannen.`, recordAudioAndroid: false }],
     [
       'expo-location',
       { locationWhenInUsePermission: `${NAME} hängt deinen Standort an einen Check-in, wenn du das willst.` },

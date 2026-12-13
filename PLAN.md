@@ -17,7 +17,7 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 |---|---|---|
 | Konto anlegen, sichern, wiederherstellen, löschen | 1 | 🟡 |
 | Freunde per Einladungslink/QR, annehmen, entfernen, blockieren, Code erneuern | 1 | ✅ |
-| QR-Scanner in der App | 1 | ⬜ |
+| QR-Scanner in der App | 1 | 🟡 |
 | Check-in mit Getränk, Ort, Standort (4 h), „Bin dabei“, „Prost“ | 1 | ✅ |
 | Standardgetränk mit einem Tipp | 1 | 🟡 |
 | Karte in der App | 1 | ✅ |
@@ -33,14 +33,15 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | Treffen mit Zeit, Zusagen, Erinnerung | 4 | ⬜ |
 | „Freund in deiner Nähe“ (freiwillig) | 4 | ⬜ |
 | Eigene Getränke, Bewertungen, Fotos, Profilbild | 5 | ⬜ |
-| Verlauf, Statistik, Abzeichen (nie für Trinkmenge) | 6 | ⬜ |
+| Rangliste und Abzeichen (nie für Trinkmenge) | 6 | 🟡 |
+| Verlauf mit Statistik | 6 | ⬜ |
 | Englisch, Offline-Anzeige | 7 | ⬜ |
 | Veröffentlichung Android und Web | 7 | ⬜ |
 
 ## 3. Etappen
 Fertig heißt: Typprüfung, Lint und Tests laufen, und das Abnahmekriterium ist auf dem Gerät durchgespielt.
 
-1. **Kern (fast fertig).** Offen: QR-Scanner; Zwei-Personen-Ablauf auf dem Handy mit dem neuen Weg; Test mit öffentlichen Relays; Leaflet einpacken statt von unpkg laden.
+1. **Kern (fast fertig).** Offen: QR-Scanner; Zwei-Personen-Ablauf auf dem Handy mit dem neuen Weg; Test mit öffentlichen Relays.
    *Abnahme:* zwei Geräte befreunden sich und sehen Check-in und Antwort; Neuinstallation stellt Freunde wieder her.
 2. **Push.** Zuerst Prototyp: Absender schickt selbst über Expo (braucht Expo-Konto und Firebase). Push ohne Inhalt („Neues bei DurstRadar“), Inhalt kommt verschlüsselt über das Relay. Problem lösen, dass entfernte Freunde das Token behalten; gelingt das nicht, eine kleine Weckstelle oder UnifiedPush. Browser: Benachrichtigung bei offenem Tab, dann Web Push (VAPID), sofern die Push-Dienste den direkten Versand erlauben.
    *Abnahme:* Push kommt bei geschlossener App an; nach dem Entfernen nicht mehr.

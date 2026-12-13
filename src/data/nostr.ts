@@ -6,7 +6,7 @@ import * as nip19 from 'nostr-tools/nip19';
 import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
-import type { Api, Checkin, Friend, Position, Profile, ResponseKind } from './types';
+import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
 
@@ -23,7 +23,7 @@ type Message = Body & { at: number; relays?: string[] };
 
 type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[] };
-type State = Backup & { checkins: Record<string, Checkin>; seen: string[]; backupAt: number };
+type State = Backup & { checkins: Record<string, Checkin>; seen: string[]; backupAt: number; log: LogEntry[] };
 
 const HOUR = 3_600_000;
 const LIFETIME = 4 * HOUR;
@@ -40,8 +40,22 @@ const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2,
 const fromHex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
 const now = () => Math.floor(Date.now() / 1000);
 const empty = (prefix = ''): State => ({
-  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0,
+  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [],
 });
+/** Keeps the diary current: who turned up, or stayed away after all. */
+function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boolean) {
+  let entry = s.log.find((e) => e.key === c.id);
+  if (!entry) {
+    if (!coming) return;
+    entry = { key: c.id, mine, drink: c.drink, place: c.place, at: Date.parse(c.createdAt), with: [] };
+    s.log.push(entry);
+  }
+  entry.with = entry.with.filter((id) => id !== friend);
+  if (coming) entry.with.push(friend);
+  else if (!entry.mine && !entry.with.length) s.log = s.log.filter((e) => e !== entry);
+  s.log = s.log.slice(-500);
+}
+
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 export const isRelayUrl = (url: string) => /^wss:\/\/[^\s/]+\S*$|^ws:\/\/localhost(:\d+)?\/?$/.test(url);
@@ -183,6 +197,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     if (m.t === 'end') delete s.checkins[`${from}:${m.id}`];
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
+      if (c && (m.kind === 'coming' || m.kind === 'cheers')) meet(s, c, true, from, m.kind === 'coming');
       if (c && (m.kind === 'coming' || m.kind === 'cheers'))
         c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind }];
     }
@@ -350,6 +365,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         s.blocked.push(id);
         await drop(sk, s, id);
       }),
+    history: () => read((s) => s.log),
     activeCheckins: () =>
       read((s) => {
         const nick = (id: string, name: string) => s.friends[id]?.nickname || name;
@@ -370,6 +386,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt }, LIFETIME / 1000)),
         );
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
+        s.log = [...s.log, { key: `${me}:${id}`, mine: true, drink, place, at: createdAt, with: [] }].slice(-500);
         s.checkins[`${me}:${id}`] = {
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + LIFETIME).toISOString(), responses: [],
@@ -388,6 +405,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         const me = getPublicKey(sk);
         await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind, name: s.name }, LIFETIME / 1000);
         c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind }];
+        meet(s, c, false, c.userId, kind === 'coming');
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),

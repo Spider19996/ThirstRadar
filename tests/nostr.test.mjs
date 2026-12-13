@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { badges, ranking } from '../src/lib/stats.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
@@ -46,6 +47,12 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal((await robin.api.activeCheckins())[0].responses[0].name, 'Dulli');
   assert.equal((await anna.api.friends())[0].name, 'Robin');
   assert.ok(!JSON.stringify(relay.events).includes('Dulli'));
+
+  const [entry] = await robin.api.history();
+  assert.deepEqual([entry.mine, entry.with.length], [true, 1]);
+  assert.equal(ranking(await robin.api.history(), await robin.api.friends())[0].together, 1);
+  assert.equal((await anna.api.history()).length, 1);
+  assert.equal(badges(await anna.api.history())[0].have, 1);
 
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Self-contained Leaflet page, shown in a WebView on Android and an iframe on the web.
-export type Marker = { lat: number; lng: number; label: string };
+import { leafletCss, leafletJs } from './leaflet.generated';
 
-const CDN = 'https://unpkg.com/leaflet@1.9.4/dist';
+export type Marker = { lat: number; lng: number; label: string };
 
 export function mapHtml(markers: Marker[], focus?: Marker) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
@@ -10,8 +10,8 @@ export function mapHtml(markers: Marker[], focus?: Marker) {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="stylesheet" href="${CDN}/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script src="${CDN}/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>${leafletCss}</style>
+<script>${leafletJs}</script>
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}</style>
 </head><body><div id="map"></div><script>
 const markers = ${data};
