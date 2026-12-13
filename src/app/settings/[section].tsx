@@ -5,6 +5,8 @@ import { Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
+import * as autoEnd from '@/lib/autoEnd';
+import { currentPosition } from '@/lib/device';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { useSession } from '@/lib/session';
@@ -56,6 +58,45 @@ function Me() {
   );
 }
 
+/** Ends your check-in when you leave the place, except at home. */
+function AutoEnd() {
+  const [on, setOn] = useState(false);
+  const [home, setHome] = useState(false);
+  useEffect(() => {
+    autoEnd.isEnabled().then(setOn);
+    autoEnd.getHome().then((h) => setHome(!!h));
+  }, []);
+  if (!autoEnd.supported) return null;
+  return (
+    <>
+      <T big>Automatisch beenden</T>
+      <T dim>Verlässt du den Ort (etwa 200 m), endet dein Check-in. Dafür braucht die App den Standort „Immer zulassen“. Ausgewertet wird er nur auf deinem Handy.</T>
+      <Button
+        title={on ? '✓ Beim Verlassen beenden' : 'Aus'}
+        secondary
+        selected={on}
+        onPress={async () => {
+          await autoEnd.setEnabled(!on);
+          setOn(!on);
+        }}
+      />
+      {on && (
+        <>
+          <T dim>{home ? 'Zu Hause wird nicht automatisch beendet.' : 'Wenn du zu Hause bist, kannst du diesen Ort ausnehmen.'}</T>
+          <Button
+            title={home ? 'Zuhause vergessen' : '🏠 Hier ist mein Zuhause'}
+            secondary
+            onPress={async () => {
+              await autoEnd.setHome(home ? null : await currentPosition());
+              setHome(!home);
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
 function Privacy() {
   const me = useSession()!;
   const hidden = useAvatarsHidden();
@@ -64,6 +105,7 @@ function Privacy() {
       <T big>Verlauf teilen</T>
       <T dim>Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.</T>
       <Button title={me.shareHistory ? '✓ Freunde sehen meinen Verlauf' : 'Verlauf ist privat'} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
+      <AutoEnd />
       <T big>Profilbilder</T>
       <Button title={hidden ? 'Werden ausgeblendet' : 'Werden angezeigt'} secondary onPress={() => setAvatarsHidden(!hidden)} />
     </>

@@ -7,13 +7,14 @@ import { Text, View } from 'react-native';
 
 import { api, isDemo } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
+import * as autoEnd from '@/lib/autoEnd';
 import { currentPosition } from '@/lib/device';
 import { DRINKS } from '@/lib/drinks';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
-import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Input, Row, Screen, showError, T, useColors } from '@/ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
@@ -24,12 +25,14 @@ export default function Home() {
   const [drink, setDrink] = useState<string>(DRINKS[0]);
   const [place, setPlace] = useState('');
   const [share, setShare] = useState(!isDemo());
+  const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
 
   // The last drink becomes the usual one, ready for a single tap next time.
   useEffect(() => {
     AsyncStorage.getItem('usualDrink').then((d) => d && setDrink(d));
+    AsyncStorage.getItem('shareHours').then((h) => h && setHours(Number(h)));
   }, []);
 
   const act = async (p: Promise<void>) => {
@@ -55,16 +58,16 @@ export default function Home() {
               <Avatar data={c.avatar} />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
-                  {mine ? 'Du' : c.userName} · {c.drink}
+                  {mine ? 'Du' : c.userName} {c.badges?.join('')} · {c.drink}
                 </Text>
                 <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
-                  {c.place ? `${c.place} · ` : ''}seit {time(c.createdAt)} Uhr
+                  {c.place ? `${c.place} · ` : ''}seit {time(c.createdAt)} Uhr · bis {time(c.expiresAt)}
                 </Text>
               </View>
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && <Chip icon="🗺️" label="Auf der Karte zeigen" onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Chip icon="✕" label="Beenden" onPress={() => act(api.endCheckin(c.id))} />
+                <Chip icon="✕" label="Beenden" onPress={() => act(api.endCheckin(c.id).then(autoEnd.stop))} />
               ) : (
                 <Chip icon="✕" label="Ausblenden" onPress={() => confirm('Ausblenden?', 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
               )}
@@ -94,6 +97,12 @@ export default function Home() {
                 <Button key={d} title={d} secondary selected={d === drink} onPress={() => setDrink(d)} />
               ))}
             </Row>
+            <T dim>Sichtbar für</T>
+            <Row>
+              {[1, 2, 4, 8].map((h) => (
+                <Button key={h} title={`${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
+              ))}
+            </Row>
             <Input placeholder="Wo? (optional)" value={place} onChangeText={setPlace} maxLength={60} />
             <Button title={share ? '📍 Standort wird geteilt' : 'Standort nicht teilen'} secondary onPress={() => setShare(!share)} />
           </>
@@ -104,7 +113,10 @@ export default function Home() {
               title={`🍻 ${drink}${share ? ' 📍' : ''} · Bescheid sagen`}
               onPress={async () => {
                 const position = share ? await currentPosition() : undefined;
-                await act(api.checkIn({ drink, place: place.trim() || undefined, position }));
+                await act(api.checkIn({ drink, place: place.trim() || undefined, position, hours }));
+                await AsyncStorage.setItem('shareHours', String(hours));
+                const own = (await api.activeCheckins()).find((c) => c.userId === me.id);
+                if (own && position) await autoEnd.watch(own.id, position).catch(showError);
                 await AsyncStorage.setItem('usualDrink', drink);
                 setPlace('');
                 setMore(false);

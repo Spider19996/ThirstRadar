@@ -38,7 +38,7 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
-              <T big>{f.name}</T>
+              <T big>{f.name} {f.badges?.join('')}</T>
             </View>
           </View>
           {!!f.ownName && <T dim>nennt sich {f.ownName}</T>}

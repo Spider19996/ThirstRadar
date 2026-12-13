@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
 import { mapHtml } from '@/lib/mapHtml';
+import { lasted } from '@/lib/stats';
 import { useData } from '@/lib/useData';
 import { Card, Chip, Screen, T, useColors } from '@/ui';
 import { Map } from '@/ui/Map';
@@ -29,7 +30,7 @@ export default function FriendHistory() {
       <Chip wide label="Karte" selected={map} onPress={() => setMap(true)} />
     </View>
   );
-  const title = <Stack.Screen options={{ title: friend ? friend.name : 'Verlauf' }} />;
+  const title = <Stack.Screen options={{ title: friend ? `${friend.name} ${friend.badges?.join('') ?? ''}` : 'Verlauf' }} />;
 
   if (map) {
     const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, label: `${e.drink} · ${when(e.at)}` }] : []));
@@ -49,7 +50,7 @@ export default function FriendHistory() {
       {entries.map((e) => (
         <Card key={e.key}>
           <T>{e.drink}{e.place ? ` · ${e.place}` : ''}</T>
-          <T dim>{when(e.at)}</T>
+          <T dim>{when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}</T>
         </Card>
       ))}
     </Screen>

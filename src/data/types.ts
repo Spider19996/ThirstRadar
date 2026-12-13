@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean };
+export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean; badges: string[] };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
-export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; with: string[] };
+export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[] };
 
-export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
 export type Position = { lat: number; lng: number };
-export type NewCheckin = { drink: string; place?: string; position?: Position };
+export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {
   id: string;
   userId: string;
-  userName: string; avatar?: string;
+  userName: string; avatar?: string; badges?: string[];
   drink: string;
   place?: string;
   position?: Position;
@@ -48,6 +48,8 @@ export interface Api {
   friendHistory(id: string): Promise<LogEntry[]>;
   setShareHistory(share: boolean): Promise<void>;
   /** A small JPEG in base64, or null for the standard picture. */
+  /** Unlocked badges to show next to your name. */
+  setBadges(icons: string[]): Promise<void>;
   setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
   deleteEntry(key: string): Promise<void>;

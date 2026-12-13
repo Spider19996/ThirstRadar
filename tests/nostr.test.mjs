@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
-import { badges, parseWhen, ranking } from '../src/lib/stats.ts';
+import { badges } from '../src/lib/badges.ts';
+import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
@@ -78,6 +79,13 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.deepEqual(await anna.api.friendHistory(await robinSeenBy()), []);
   await robin.api.setAvatar('aGFsbG8=');
   assert.equal((await anna.api.friends())[0].avatar, 'aGFsbG8=');
+
+  await robin.api.setBadges(['🤝', '<script>', '🤝']);
+  assert.deepEqual((await anna.api.friends())[0].badges, ['🤝']);
+  await robin.api.checkIn({ drink: 'Bier', hours: 1 });
+  const short = (await anna.api.activeCheckins()).find((c) => Date.parse(c.expiresAt) - Date.parse(c.createdAt) === 3_600_000);
+  assert.ok(short);
+  assert.equal(duration(0, 8_100_000), '2 h 15 min');
 
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);

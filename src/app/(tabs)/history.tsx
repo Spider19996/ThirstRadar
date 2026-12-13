@@ -6,7 +6,9 @@ import { Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
 import { mapHtml } from '@/lib/mapHtml';
-import { badges, ranking } from '@/lib/stats';
+import { badges, MAX_WORN } from '@/lib/badges';
+import { useSession } from '@/lib/session';
+import { lasted, ranking } from '@/lib/stats';
 import { useData } from '@/lib/useData';
 import { Button, Card, Chip, confirm, Screen, T, useColors } from '@/ui';
 import { Map } from '@/ui/Map';
@@ -18,6 +20,7 @@ const when = (at: number) =>
 
 export default function History() {
   const colors = useColors();
+  const worn = useSession()?.badges ?? [];
   const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
@@ -58,7 +61,7 @@ export default function History() {
                     {e.drink}{e.place ? ` · ${e.place}` : ''}
                   </Text>
                   <Text style={{ color: colors.dim, fontSize: 13 }}>
-                    {when(e.at)}{names(e.with) ? ` · mit ${names(e.with)}` : ''}
+                    {when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}{names(e.with) ? ` · mit ${names(e.with)}` : ''}
                   </Text>
                 </View>
                 <Chip
@@ -85,12 +88,28 @@ export default function History() {
             </Card>
           ))}
           <T big>Deine Abzeichen</T>
-          {badges(log).map((b) => (
-            <Card key={b.title}>
-              <T big>{`${b.have >= b.need ? b.icon : '🔒'} ${b.title}`}</T>
-              <T dim>{`${b.goal} · ${b.have}/${b.need}`}</T>
-            </Card>
-          ))}
+          <T dim>{`Bis zu ${MAX_WORN} freigeschaltete kannst du am Namen tragen.`}</T>
+          {badges(log).map((b) => {
+            const unlocked = b.have >= b.need;
+            const on = worn.includes(b.icon);
+            return (
+              <Card key={b.title}>
+                <T big>{`${unlocked ? b.icon : '🔒'} ${b.title}`}</T>
+                <T dim>{`${b.level} · ${b.goal} · ${b.have}/${b.need}`}</T>
+                {(unlocked || on) && (
+                  <Button
+                    title={on ? '✓ Wird getragen' : 'Am Namen tragen'}
+                    secondary
+                    selected={on}
+                    onPress={() => {
+                      if (!on && worn.length >= MAX_WORN) throw new Error(`Höchstens ${MAX_WORN}. Lege erst eines ab.`);
+                      return api.setBadges(on ? worn.filter((i) => i !== b.icon) : [...worn, b.icon]);
+                    }}
+                  />
+                )}
+              </Card>
+            );
+          })}
           <T dim>Die Trinkmenge zählt nicht.</T>
         </>
       )}

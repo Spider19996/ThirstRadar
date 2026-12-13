@@ -6,6 +6,7 @@ import * as nip19 from 'nostr-tools/nip19';
 import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
+import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
 import { whatsappNumber } from '../lib/whatsapp.ts';
 import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
 
@@ -15,26 +16,27 @@ type Body =
   | { t: 'request'; name: string; secret: string }
   | { t: 'accept'; name: string }
   | { t: 'remove' }
-  | { t: 'checkin'; id: string; drink: string; place?: string; position?: Position; createdAt: number }
+  | { t: 'checkin'; id: string; drink: string; place?: string; position?: Position; createdAt: number; hours?: number }
   | { t: 'end'; id: string }
   | { t: 'response'; id: string; kind: ResponseKind; name: string }
   | { t: 'backup'; data: Backup }
   | { t: 'avatar'; data: string | null }
+  | { t: 'badges'; icons: string[] }
   | { t: 'history'; entries: Shared[] };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
-type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at'>;
+type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
 /** `at` orders messages; `relays` are the sender's own additional mailboxes. */
 type Message = Body & { at: number; relays?: string[] };
 
 type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
-type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[]; avatar?: string; hideHistory?: boolean };
+type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[]; avatar?: string; hideHistory?: boolean; badges?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; log: LogEntry[]; phones: Record<string, string>;
-  avatars: Record<string, string>; histories: Record<string, { at: number; entries: LogEntry[] }>;
+  avatars: Record<string, string>; worn: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
 };
 
 const HOUR = 3_600_000;
-const LIFETIME = 4 * HOUR;
+const MAX_HOURS = 12;
 const MAX_INCOMING = 50;
 const WRAP = 1059; // NIP-59 gift wrap
 const SEAL = 13;
@@ -48,14 +50,14 @@ const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2,
 const fromHex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
 const now = () => Math.floor(Date.now() / 1000);
 const empty = (prefix = ''): State => ({
-  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, histories: {},
+  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, worn: {}, histories: {},
 });
 /** Keeps the diary current: who turned up, or stayed away after all. */
 function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boolean) {
   let entry = s.log.find((e) => e.key === c.id);
   if (!entry) {
     if (!coming) return;
-    entry = { key: c.id, mine, drink: c.drink, place: c.place, position: c.position, at: Date.parse(c.createdAt), with: [] };
+    entry = { key: c.id, mine, drink: c.drink, place: c.place, position: c.position, at: Date.parse(c.createdAt), until: Date.parse(c.expiresAt), with: [] };
     s.log.push(entry);
   }
   entry.with = entry.with.filter((id) => id !== friend);
@@ -69,6 +71,8 @@ function trim(s: State) {
   s.log = s.log.sort((a, b) => a.at - b.at).slice(-500);
 }
 
+const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
+const icons = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))].slice(0, MAX_WORN) : []) as string[];
 const picture = (v: unknown) => (typeof v === 'string' && v.length <= 20_000 && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
 const place = (p?: Position) => {
   const lat = Number(p?.lat);
@@ -149,7 +153,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     if (sk) {
       const s = await load();
       if (!(await data.get())) await save(s); // keeps the invite secret stable
-      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, shareHistory: !s.hideHistory };
+      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, shareHistory: !s.hideHistory, badges: s.badges ?? [] };
     }
     listeners.forEach((l) => l(profile));
   };
@@ -165,13 +169,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
 
   /** Own encrypted copy of the friend list, so a restored account gets its friends back. */
   async function backUp(sk: Uint8Array, s: State) {
-    const { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory } = s;
+    const { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges } = s;
     s.backupAt = Date.now();
-    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory } }, 365 * 24 * 3600);
+    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges } }, 365 * 24 * 3600);
   }
 
   const sharedHistory = (s: State): Shared[] =>
-    s.hideHistory ? [] : s.log.slice(-50).map(({ key, drink, place, position, at }) => ({ key, drink, place, position, at }));
+    s.hideHistory ? [] : s.log.slice(-50).map(({ key, drink, place, position, at, until }) => ({ key, drink, place, position, at, until }));
 
   /** Best effort: a mailbox that is down must not fail what the user just did. */
   async function tell(sk: Uint8Array, s: State, body: Body, targets = friendPubkeys(s)) {
@@ -182,6 +186,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
+    if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
   }
 
@@ -218,6 +223,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     if (m.t === 'remove') {
       delete s.friends[from];
       delete s.avatars[from];
+      delete s.worn[from];
       delete s.histories[from];
       for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === from) delete s.checkins[key];
     }
@@ -227,13 +233,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       if (data) s.avatars[from] = data;
       else delete s.avatars[from];
     }
+    if (m.t === 'badges') s.worn[from] = icons(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
       s.histories[from] = {
         at: m.at,
         entries: m.entries.slice(-50).map((e) => ({
           key: text(e?.key, 100), drink: text(e?.drink, 30), place: text(e?.place, 60) || undefined,
-          position: place(e?.position), at: Number(e?.at) || 0, mine: false, with: [],
+          position: place(e?.position), at: Number(e?.at) || 0, until: Number(e?.until) || undefined, mine: false, with: [],
         })),
       };
     }
@@ -244,11 +251,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         id, userId: from, userName: contact.name,
         drink: text(m.drink, 30), place: text(m.place, 60) || undefined,
         position: place(m.position),
-        createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + LIFETIME).toISOString(),
+        createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + lifetime(m.hours)).toISOString(),
         responses: [],
       };
     }
-    if (m.t === 'end') delete s.checkins[`${from}:${m.id}`];
+    if (m.t === 'end') {
+      const entry = s.log.find((e) => e.key === `${from}:${m.id}`);
+      if (entry) entry.until = Math.min(entry.until ?? Date.now(), Math.max(m.at, entry.at));
+      delete s.checkins[`${from}:${m.id}`];
+    }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
       if (c && (m.kind === 'coming' || m.kind === 'cheers')) meet(s, c, true, from, m.kind === 'coming');
@@ -378,7 +389,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
           id, name: f.nickname || f.name || 'Neuer Kontakt', ownName: f.nickname ? f.name : undefined, state: f.state,
-          phone: s.phones[id], avatar: s.avatars[id],
+          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id],
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>
@@ -450,6 +461,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       });
       await publishProfile();
     },
+    async setBadges(chosen) {
+      await act(async (sk, s) => {
+        s.badges = icons(chosen);
+        await backUp(sk, s);
+        await tell(sk, s, { t: 'badges', icons: s.badges });
+      });
+      await publishProfile();
+    },
     async setAvatar(data) {
       if (data && !picture(data)) throw new Error('Das Bild ist zu groß.');
       await act(async (sk, s) => {
@@ -468,38 +487,43 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
             ...c,
             userName: nick(c.userId, c.userName),
             avatar: c.userId in s.friends ? s.avatars[c.userId] : s.avatar,
+            badges: c.userId in s.friends ? s.worn[c.userId] : s.badges,
             responses: c.responses.map((r) => ({ ...r, name: nick(r.userId, r.name) })),
           }));
       }),
-    checkIn: ({ drink, place, position }) =>
+    checkIn: ({ drink, place, position, hours }) =>
       act(async (sk, s) => {
         const me = getPublicKey(sk);
         const id = random(12);
         const createdAt = Date.now();
+        const length = lifetime(hours);
         const results = await Promise.allSettled(
-          friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt }, LIFETIME / 1000)),
+          friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000)),
         );
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
-        s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, with: [] });
+        s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, until: createdAt + length, with: [] });
         trim(s);
         s.checkins[`${me}:${id}`] = {
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
-          createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + LIFETIME).toISOString(), responses: [],
+          createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
         await shareHistory(sk, s);
       }),
     endCheckin: (key) =>
       act(async (sk, s) => {
         const id = key.split(':')[1];
-        for (const pk of friendPubkeys(s)) await send(sk, s, pk, { t: 'end', id }, LIFETIME / 1000);
+        await tell(sk, s, { t: 'end', id });
         delete s.checkins[key];
+        const entry = s.log.find((e) => e.key === key);
+        if (entry) entry.until = Date.now();
+        await shareHistory(sk, s);
       }),
     respond: (key, kind) =>
       act(async (sk, s) => {
         const c = s.checkins[key];
         if (!c) return;
         const me = getPublicKey(sk);
-        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind, name: s.name }, LIFETIME / 1000);
+        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind, name: s.name }, MAX_HOURS * 3600);
         c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind }];
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
@@ -514,6 +538,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     delete s.friends[id];
     delete s.phones[id];
     delete s.avatars[id];
+    delete s.worn[id];
     delete s.histories[id];
     for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === id) delete s.checkins[key];
     await backUp(sk, s);

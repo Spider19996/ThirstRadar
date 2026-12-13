@@ -33,7 +33,11 @@ const config: ExpoConfig = {
     ['expo-camera', { cameraPermission: `${NAME} braucht die Kamera, um Einladungscodes zu scannen.`, recordAudioAndroid: false }],
     [
       'expo-location',
-      { locationWhenInUsePermission: `${NAME} hängt deinen Standort an einen Check-in, wenn du das willst.` },
+      {
+        locationWhenInUsePermission: `${NAME} hängt deinen Standort an einen Check-in, wenn du das willst.`,
+        locationAlwaysAndWhenInUsePermission: `${NAME} beendet deinen Check-in, wenn du den Ort verlässt.`,
+        isAndroidBackgroundLocationEnabled: true,
+      },
     ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

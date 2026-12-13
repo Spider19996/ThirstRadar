@@ -36,7 +36,9 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Own drinks, ratings, photos | 5 | ⬜ |
 | History with map, add and delete entries | 6 | 🟡 |
 | History visible to friends, can be switched off (opt-out; GDPR Art. 25 suggests opt-in, review) | 6 | 🟡 |
-| Ranking and badges (never for amount) | 6 | 🟡 |
+| Ranking and badges (never for amount), up to three worn next to the name | 6 | 🟡 |
+| Selectable sharing time (1 to 8 h), duration in the history | 1 | 🟡 |
+| End check-in automatically when leaving the place, except at home | 2 | 🟡 |
 | English and other languages, offline indicator | 7 | ⬜ |
 | Release on Android and web | 7 | ⬜ |
 
@@ -61,6 +63,7 @@ Done means: type check, lint and tests pass, and the acceptance criterion was ru
 ## 5. Limits and risks
 - Public relays guarantee nothing and may throttle or delete. The app uses three; the friend list is stored as an encrypted backup.
 - Relays see IP address, time and recipient, not the content.
+- Automatic ending needs background location; Play Store reviews that permission separately.
 - No moderation possible: users block and hide on their own. App stores may object.
 - The encryption is unreviewed and has no forward secrecy (a stolen key can read stored old messages).
 - In the browser the key is less protected than on Android.

@@ -44,7 +44,10 @@ const activate = (next: Api) => {
 };
 
 // An invite link may restart the app, so the two-person demo has to survive that.
-AsyncStorage.getItem('mode').then((m) => m === 'demo' && activate(demo));
+/** Resolves once it is clear whether the real account or the demo is active. */
+export const ready = AsyncStorage.getItem('mode').then((m) => {
+  if (m === 'demo') activate(demo);
+});
 
 export async function startDemo() {
   await demo.createAccount();

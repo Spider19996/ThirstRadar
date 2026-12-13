@@ -22,6 +22,7 @@ export default function Entry() {
   const [drink, setDrink] = useState<string>(DRINKS[0]);
   const [date, setDate] = useState(() => day(new Date()));
   const [time, setTime] = useState(() => `${two(new Date().getHours())}:${two(new Date().getMinutes())}`);
+  const [hours, setHours] = useState(2);
   const [place, setPlace] = useState('');
   const [present, setPresent] = useState<string[]>([]);
   const [position, setPosition] = useState<Position>();
@@ -47,6 +48,12 @@ export default function Entry() {
       </Row>
       <Input placeholder="Datum, z. B. 12.12." value={date} onChangeText={setDate} />
       <Input placeholder="Uhrzeit, z. B. 20:30" value={time} onChangeText={setTime} />
+      <T dim>Wie lange?</T>
+      <Row>
+        {[0.5, 1, 2, 3, 5, 8].map((h) => (
+          <Button key={h} title={h < 1 ? '30 min' : `${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
+        ))}
+      </Row>
       <Input placeholder="Wo? (optional)" value={place} onChangeText={setPlace} maxLength={60} />
 
       <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
@@ -75,7 +82,7 @@ export default function Entry() {
           const at = parseWhen(date, time);
           if (at === null) throw new Error('Bitte Datum (TT.MM.) und Uhrzeit (HH:MM) prüfen. Die Zukunft geht nicht.');
           if (!position) throw new Error('Bitte den Ort auf der Karte antippen.');
-          await api.addEntry({ drink, at, place: place.trim() || undefined, position, with: present });
+          await api.addEntry({ drink, at, until: at + hours * 3600_000, place: place.trim() || undefined, position, with: present });
           if (router.canGoBack()) router.back();
           else router.replace('/history');
         }}
