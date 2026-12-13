@@ -15,6 +15,7 @@ export default function Friends() {
   const colors = useColors();
   const [friends, reload] = useData<Friend[]>(load, []);
   const [code, setCode] = useState('');
+  const [editing, setEditing] = useState<{ id: string; nickname: string }>();
   const link = Linking.createURL(`add/${me.friendCode}`);
   const act = async (p: Promise<void>) => {
     await p;
@@ -50,9 +51,33 @@ export default function Friends() {
       {friends.map((f) => (
         <Card key={f.id}>
           <T big>{f.name}</T>
+          {!!f.ownName && <T dim>nennt sich {f.ownName}</T>}
+          {editing?.id === f.id && (
+            <>
+              <Input
+                placeholder="Spitzname, nur für dich (leer = eigener Name)"
+                value={editing.nickname}
+                onChangeText={(nickname) => setEditing({ id: f.id, nickname })}
+                maxLength={40}
+                autoFocus
+              />
+              <Button
+                title="Spitzname speichern"
+                onPress={async () => {
+                  await act(api.setNickname(f.id, editing.nickname));
+                  setEditing(undefined);
+                }}
+              />
+            </>
+          )}
           {f.state !== 'friend' && <T dim>{f.state === 'incoming' ? 'Möchte dein Freund sein' : 'Anfrage gesendet'}</T>}
           <Row>
             {f.state === 'incoming' && <Button title="Annehmen" onPress={() => act(api.acceptFriend(f.id))} />}
+            <Button
+              title={editing?.id === f.id ? 'Abbrechen' : 'Umbenennen'}
+              secondary
+              onPress={() => setEditing(editing?.id === f.id ? undefined : { id: f.id, nickname: f.ownName === undefined ? '' : f.name })}
+            />
             <Button title="Entfernen" secondary onPress={() => confirm(`${f.name} entfernen?`, 'Ihr seht eure Check-ins dann nicht mehr.', 'Entfernen', () => act(api.removeFriend(f.id)))} />
             <Button title="Blockieren" secondary onPress={() => confirm(`${f.name} blockieren?`, 'Anfragen und Nachrichten dieser Person werden ignoriert.', 'Blockieren', () => act(api.blockUser(f.id)))} />
           </Row>

@@ -21,6 +21,7 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | Check-in mit Getränk, Ort, Standort (4 h), „Bin dabei“, „Prost“ | 1 | ✅ |
 | Standardgetränk mit einem Tipp | 1 | 🟡 |
 | Karte in der App | 1 | ✅ |
+| Freunde lokal umbenennen (Spitzname) | 1 | ✅ |
 | Demo-Modus zu zweit (Wegwerf-Konten, vom echten Konto getrennt) | 1 | 🟡 |
 | Eigene Popups | 1 | ✅ |
 | Eigener Briefkasten eintragbar | 1 | 🟡 |

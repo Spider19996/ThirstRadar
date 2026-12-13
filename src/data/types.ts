@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean };
-export type Friend = { id: string; name: string; state: 'friend' | 'incoming' | 'outgoing' };
+/** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
+export type Friend = { id: string; name: string; ownName?: string; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position };
@@ -36,6 +37,8 @@ export interface Api {
   renewCode(): Promise<void>;
   acceptFriend(id: string): Promise<void>;
   removeFriend(id: string): Promise<void>;
+  /** Only visible to you; an empty nickname restores their own name. */
+  setNickname(id: string, nickname: string): Promise<void>;
   blockUser(id: string): Promise<void>;
   activeCheckins(): Promise<Checkin[]>;
   checkIn(c: NewCheckin): Promise<void>;

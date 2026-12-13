@@ -21,7 +21,7 @@ type Body =
 /** `at` orders messages; `relays` are the sender's own additional mailboxes. */
 type Message = Body & { at: number; relays?: string[] };
 
-type Contact = { name: string; state: Friend['state']; relays: string[] };
+type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[] };
 type State = Backup & { checkins: Record<string, Checkin>; seen: string[]; backupAt: number };
 
@@ -306,7 +306,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       await publishProfile();
     },
     friends: () =>
-      read((s) => Object.entries(s.friends).map(([id, f]): Friend => ({ id, name: f.name || 'Neuer Kontakt', state: f.state }))),
+      read((s) =>
+        Object.entries(s.friends).map(([id, f]): Friend => ({
+          id, name: f.nickname || f.name || 'Neuer Kontakt', ownName: f.nickname ? f.name : undefined, state: f.state,
+        }))),
+    // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
+    setNickname: (id, nickname) =>
+      act(async (sk, s) => {
+        if (!s.friends[id]) return;
+        s.friends[id].nickname = nickname.trim().slice(0, 40) || undefined;
+        await backUp(sk, s);
+      }),
     requestFriend: (code) =>
       act(async (sk, s) => {
         const [npub, secret] = code.trim().replace(/^.*\/add\//, '').split('.');
@@ -340,7 +350,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         s.blocked.push(id);
         await drop(sk, s, id);
       }),
-    activeCheckins: () => read((s) => Object.values(s.checkins).sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+    activeCheckins: () =>
+      read((s) => {
+        const nick = (id: string, name: string) => s.friends[id]?.nickname || name;
+        return Object.values(s.checkins)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map((c) => ({
+            ...c,
+            userName: nick(c.userId, c.userName),
+            responses: c.responses.map((r) => ({ ...r, name: nick(r.userId, r.name) })),
+          }));
+      }),
     checkIn: ({ drink, place, position }) =>
       act(async (sk, s) => {
         const me = getPublicKey(sk);

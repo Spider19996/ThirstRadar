@@ -40,12 +40,19 @@ test('friends, check-in, answer, restore and block without a server', async () =
   await anna.api.respond(seen.id, 'coming');
   assert.deepEqual((await robin.api.activeCheckins())[0].responses.map((r) => r.name), ['Anna']);
 
+  const [annaContact] = await robin.api.friends();
+  await robin.api.setNickname(annaContact.id, 'Dulli');
+  assert.deepEqual([(await robin.api.friends())[0].name, (await robin.api.friends())[0].ownName], ['Dulli', 'Anna']);
+  assert.equal((await robin.api.activeCheckins())[0].responses[0].name, 'Dulli');
+  assert.equal((await anna.api.friends())[0].name, 'Robin');
+  assert.ok(!JSON.stringify(relay.events).includes('Dulli'));
+
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);
 
   const again = phone();
   await again.restoreAccount(await robin.api.backupKey());
-  assert.deepEqual((await again.friends()).map((f) => [f.name, f.state]), [['Anna', 'friend']]);
+  assert.deepEqual((await again.friends()).map((f) => [f.name, f.state]), [['Dulli', 'friend']]);
 
   await robin.api.blockUser((await robin.api.friends())[0].id);
   assert.equal((await anna.api.friends()).length, 0);
