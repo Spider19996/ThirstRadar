@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
-import { badges, ranking } from '../src/lib/stats.ts';
+import { badges, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
@@ -59,6 +59,16 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal((await robin.api.friends())[0].phone, '491701234567');
   await assert.rejects(robin.api.setPhone(annaContact.id, 'anna'), /Handynummer/);
   assert.equal(whatsappNumber('+43 (0) 660-1234567'), '436601234567');
+
+  await robin.api.addEntry({ drink: 'Wein', at: 1000, place: 'Damals', position: { lat: 50, lng: 8 }, with: [] });
+  const old = (await robin.api.history()).find((e) => e.drink === 'Wein');
+  assert.equal(old.position.lat, 50);
+  await robin.api.deleteEntry(old.key);
+  assert.equal((await robin.api.history()).length, 1);
+  const today = new Date(2026, 0, 2, 12, 0);
+  assert.equal(parseWhen('31.12.', '20:30', today), new Date(2025, 11, 31, 20, 30).getTime());
+  assert.equal(parseWhen('31.2.2025', '20:30', today), null);
+  assert.equal(parseWhen('3.1.2026', '20:30', today), null);
 
   const wire = JSON.stringify(relay.events);
   for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);

@@ -8,19 +8,19 @@ import { Text, View } from 'react-native';
 import { api, isDemo } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
 import { currentPosition } from '@/lib/device';
+import { DRINKS } from '@/lib/drinks';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 
-const DRINKS = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee'];
 const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
   const me = useSession()!;
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
-  const [drink, setDrink] = useState(DRINKS[0]);
+  const [drink, setDrink] = useState<string>(DRINKS[0]);
   const [place, setPlace] = useState('');
   const [share, setShare] = useState(!isDemo());
   const [more, setMore] = useState(false);

@@ -48,13 +48,18 @@ function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boole
   let entry = s.log.find((e) => e.key === c.id);
   if (!entry) {
     if (!coming) return;
-    entry = { key: c.id, mine, drink: c.drink, place: c.place, at: Date.parse(c.createdAt), with: [] };
+    entry = { key: c.id, mine, drink: c.drink, place: c.place, position: c.position, at: Date.parse(c.createdAt), with: [] };
     s.log.push(entry);
   }
   entry.with = entry.with.filter((id) => id !== friend);
   if (coming) entry.with.push(friend);
   else if (!entry.mine && !entry.with.length) s.log = s.log.filter((e) => e !== entry);
-  s.log = s.log.slice(-500);
+  trim(s);
+}
+
+// Entries can be added for the past, so the oldest ones go first, not the ones added first.
+function trim(s: State) {
+  s.log = s.log.sort((a, b) => a.at - b.at).slice(-500);
 }
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -376,6 +381,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         await drop(sk, s, id);
       }),
     history: () => read((s) => s.log),
+    addEntry: (entry) =>
+      act((_, s) => {
+        s.log.push({ ...entry, key: `manual:${random(12)}`, mine: true });
+        trim(s);
+      }),
+    deleteEntry: (key) => act((_, s) => void (s.log = s.log.filter((e) => e.key !== key))),
     activeCheckins: () =>
       read((s) => {
         const nick = (id: string, name: string) => s.friends[id]?.nickname || name;
@@ -396,7 +407,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt }, LIFETIME / 1000)),
         );
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
-        s.log = [...s.log, { key: `${me}:${id}`, mine: true, drink, place, at: createdAt, with: [] }].slice(-500);
+        s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, with: [] });
+        trim(s);
         s.checkins[`${me}:${id}`] = {
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + LIFETIME).toISOString(), responses: [],

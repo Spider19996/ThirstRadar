@@ -16,7 +16,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Jetzt', tabBarIcon: icon('🍺') }} />
       <Tabs.Screen name="map" options={{ title: 'Karte', tabBarIcon: icon('🗺️') }} />
       <Tabs.Screen name="friends" options={{ title: 'Freunde', tabBarIcon: icon('👥') }} />
-      <Tabs.Screen name="ranking" options={{ title: 'Rangliste', tabBarIcon: icon('🏆') }} />
+      <Tabs.Screen name="history" options={{ title: 'Verlauf', tabBarIcon: icon('📖') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('⚙️') }} />
     </Tabs>
   );

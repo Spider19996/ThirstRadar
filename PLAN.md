@@ -34,7 +34,7 @@ Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie d
 | „Freund in deiner Nähe“ (freiwillig) | 4 | ⬜ |
 | Eigene Getränke, Bewertungen, Fotos, Profilbild | 5 | ⬜ |
 | Rangliste und Abzeichen (nie für Trinkmenge) | 6 | 🟡 |
-| Verlauf mit Statistik | 6 | ⬜ |
+| Verlauf mit Karte, Nachtragen und Löschen (nur auf dem Gerät) | 6 | 🟡 |
 | Englisch, Offline-Anzeige | 7 | ⬜ |
 | Veröffentlichung Android und Web | 7 | ⬜ |
 

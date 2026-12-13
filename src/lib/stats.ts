@@ -28,3 +28,17 @@ export function badges(log: LogEntry[]): Badge[] {
     badge('💧', 'Klarer Kopf', 'Einmal alkoholfrei', log.filter((e) => e.drink === 'Alkoholfrei').length, 1),
   ];
 }
+
+/** "12.12." or "12.12.2025" plus "20:30" as a point in the past, otherwise null. */
+export function parseWhen(date: string, time: string, now = new Date()): number | null {
+  const d = /^\s*(\d{1,2})\.(\d{1,2})\.?(\d{4})?\s*$/.exec(date);
+  const t = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(time);
+  if (!d || !t) return null;
+  const [day, month, hour, minute] = [+d[1], +d[2] - 1, +t[1], +t[2]];
+  const build = (year: number) => new Date(year, month, day, hour, minute);
+  let at = build(d[3] ? +d[3] : now.getFullYear());
+  // Without a year, "31.12." typed in January means the one just gone.
+  if (!d[3] && at > now) at = build(now.getFullYear() - 1);
+  const real = at.getDate() === day && at.getMonth() === month && at.getHours() === hour && at.getMinutes() === minute;
+  return real && at <= now ? at.getTime() : null;
+}

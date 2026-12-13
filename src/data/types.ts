@@ -2,7 +2,7 @@
 export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
-export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; at: number; with: string[] };
+export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; with: string[] };
 
 export type Friend = { id: string; name: string; ownName?: string; phone?: string; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
@@ -44,6 +44,8 @@ export interface Api {
   setNickname(id: string, nickname: string): Promise<void>;
   blockUser(id: string): Promise<void>;
   history(): Promise<LogEntry[]>;
+  addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
+  deleteEntry(key: string): Promise<void>;
   /** For the WhatsApp button; stays on this device. An empty value removes the number. */
   setPhone(id: string, phone: string): Promise<void>;
   activeCheckins(): Promise<Checkin[]>;

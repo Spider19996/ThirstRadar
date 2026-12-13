@@ -4,7 +4,7 @@ import { leafletCss, leafletJs } from './leaflet.generated';
 
 export type Marker = { lat: number; lng: number; label: string };
 
-export function mapHtml(markers: Marker[], focus?: Marker) {
+export function mapHtml(markers: Marker[], focus?: Marker, pick = false) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
   const data = JSON.stringify(markers).replace(/</g, '\\u003c');
   return `<!DOCTYPE html><html><head>
@@ -30,5 +30,14 @@ for (const m of markers) {
 if (focus) map.setView(focus, 17);
 else if (markers.length) map.fitBounds(markers.map((m) => [m.lat, m.lng]), { padding: [60, 60], maxZoom: 16 });
 else map.setView([51.2, 10.4], 6);
+if (${pick}) {
+  let chosen;
+  map.on('click', (e) => {
+    chosen = chosen ? chosen.setLatLng(e.latlng) : L.marker(e.latlng, { icon }).addTo(map);
+    const data = JSON.stringify({ lat: e.latlng.lat, lng: e.latlng.wrap().lng });
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(data);
+    else window.parent.postMessage(data, '*');
+  });
+}
 </script></body></html>`;
 }
