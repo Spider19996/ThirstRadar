@@ -112,6 +112,26 @@ export function Button({ title, onPress, secondary, selected }: {
   );
 }
 
+/** Small action inside a card. With only an icon, `label` is what screen readers say. */
+export function Chip({ icon, label, onPress, selected, wide }: {
+  icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={() => Promise.resolve(onPress()).catch(showError)}
+      style={({ pressed }) => ({
+        flex: wide ? 1 : undefined, minWidth: 40, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: selected ? c.accent : c.bg, opacity: pressed ? 0.6 : 1,
+      })}>
+      <Text style={{ color: selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600' }}>{icon ?? label}</Text>
+    </Pressable>
+  );
+}
+
 export function Input(props: TextInputProps) {
   const c = useColors();
   return (

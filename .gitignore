@@ -51,3 +51,4 @@ google-services.json
 *.keystore
 *.jks
 /credentials.json
+.claude/

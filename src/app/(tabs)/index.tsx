@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { api, isDemo } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
@@ -11,7 +11,7 @@ import { currentPosition } from '@/lib/device';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, confirm, Input, Row, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 
 const DRINKS = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee'];
 const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -50,30 +50,34 @@ export default function Home() {
         const reply = (kind: ResponseKind) => act(api.respond(c.id, kind));
         return (
           <Card key={c.id}>
-            <T big>{mine ? 'Du' : c.userName}: {c.drink}</T>
-            <T dim>
-              {c.place ? `${c.place} · ` : ''}seit {time(c.createdAt)} Uhr
-            </T>
-            {c.responses.map((r) => (
-              <T key={r.userId}>{r.kind === 'coming' ? `🏃 ${r.name} ist dabei` : `🍻 ${r.name} sagt Prost`}</T>
-            ))}
-            <Row>
-              {!mine && <Button title="Bin dabei" secondary selected={answer === 'coming'} onPress={() => reply('coming')} />}
-              {!mine && <Button title="Prost" secondary selected={answer === 'cheers'} onPress={() => reply('cheers')} />}
-              {!mine && phone && <Button title="💬 WhatsApp" secondary onPress={() => Linking.openURL(whatsappUrl(phone))} />}
-              {c.position && (
-                <Button
-                  title="Karte"
-                  secondary
-                  onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })}
-                />
-              )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
+                  {mine ? 'Du' : c.userName} · {c.drink}
+                </Text>
+                <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
+                  {c.place ? `${c.place} · ` : ''}seit {time(c.createdAt)} Uhr
+                </Text>
+              </View>
+              {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
+              {c.position && <Chip icon="🗺️" label="Auf der Karte zeigen" onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Button title="Beenden" secondary onPress={() => act(api.endCheckin(c.id))} />
+                <Chip icon="✕" label="Beenden" onPress={() => act(api.endCheckin(c.id))} />
               ) : (
-                <Button title="Ausblenden" secondary onPress={() => confirm('Ausblenden?', 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
+                <Chip icon="✕" label="Ausblenden" onPress={() => confirm('Ausblenden?', 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
               )}
-            </Row>
+            </View>
+            {c.responses.length > 0 && (
+              <Text style={{ color: colors.text, fontSize: 13 }}>
+                {c.responses.map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
+              </Text>
+            )}
+            {!mine && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Chip wide label="Bin dabei" selected={answer === 'coming'} onPress={() => reply('coming')} />
+                <Chip wide label="Prost" selected={answer === 'cheers'} onPress={() => reply('cheers')} />
+              </View>
+            )}
           </Card>
         );
       })}
