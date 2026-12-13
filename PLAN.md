@@ -1,71 +1,68 @@
-# DurstRadar: Gesamtplan
+# ThirstRadar roadmap
 
-Stand 13.12.2026. Sag deinen Freunden, dass du gerade etwas trinkst, damit sie dazukommen.
-(Deutsch „DurstRadar“, sonst „ThirstRadar“, Paket `org.durstradar.app`.)
+As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devices.
 
-## 1. Rahmen
-- **Android zuerst.** Web als zweite Oberfläche, iOS erst mit Testgerät.
-- **Ab 16.** Hinweis: in Deutschland gelten für Branntwein-Getränke 18.
-- **Kein eigener Server.** Nachrichten sind Ende-zu-Ende verschlüsselt (NIP-44, verpackt nach NIP-59) und liegen auf öffentlichen Nostr-Relays („Briefkästen“). Ein eigenes Relay ist freiwillig.
-- **Konto:** Schlüsselpaar auf dem Gerät. Sicherung als QR oder im Passwortmanager. Kein Reset möglich.
-- **GPL-3.0-or-later** mit Store-Ausnahme. Expo/React Native, TypeScript.
+## 1. Frame
+- **Android first.** Web as a second interface, iOS once there is a test device.
+- **Ages 16+.** In Germany spirits are 18+.
+- **No server of its own.** Messages are end-to-end encrypted (NIP-44, wrapped as in NIP-59) and stored on public Nostr relays. An own relay is optional.
+- **Account:** a key pair on the device, backed up as QR code or in a password manager. No reset.
+- **GPL-3.0-or-later** with a store exception. Expo/React Native, TypeScript.
 
-## 2. Funktionen
-✅ gebaut und getestet (automatisch oder auf dem Gerät) · 🟡 gebaut, noch nicht vollständig geprüft · ⬜ offen. Zahl = Etappe.
+## 2. Features
+✅ built and tested (automatically or on a device) · 🟡 built, not fully verified · ⬜ open. The number is the stage.
 
-| Funktion | Etappe | Stand |
+| Feature | Stage | State |
 |---|---|---|
-| Konto anlegen, sichern, wiederherstellen, löschen | 1 | 🟡 |
-| Freunde per Einladungslink/QR, annehmen, entfernen, blockieren, Code erneuern | 1 | ✅ |
-| QR-Scanner in der App | 1 | 🟡 |
-| Check-in mit Getränk, Ort, Standort (4 h), „Bin dabei“, „Prost“ | 1 | ✅ |
-| Standardgetränk mit einem Tipp | 1 | 🟡 |
-| Karte in der App | 1 | ✅ |
-| Umschalten auf Satellit und Gelände | 1 | 🟡 |
-| Freunde lokal umbenennen (Spitzname) | 1 | ✅ |
-| Demo-Modus zu zweit (Wegwerf-Konten, vom echten Konto getrennt) | 1 | 🟡 |
-| Eigene Popups | 1 | ✅ |
-| Eigener Briefkasten eintragbar | 1 | 🟡 |
-| Push auf Android | 2 | ⬜ |
-| Push im Browser | 2 | ⬜ |
-| Stummschalten, Ruhezeiten | 2 | ⬜ |
-| Gruppen, Check-in nur an Gruppen | 3 | ⬜ |
-| WhatsApp-Knopf statt eigenem Chat (Nummer nur auf dem Gerät) | 1 | 🟡 |
-| Treffen mit Zeit, Zusagen, Erinnerung | 4 | ⬜ |
-| „Freund in deiner Nähe“ (freiwillig) | 4 | ⬜ |
-| Profilbild (selbst gewählt, sonst Standardbild), ausblendbar | 5 | 🟡 |
-| Verlauf für Freunde sichtbar, abschaltbar (Opt-out; DSGVO prüfen, Art. 25 spricht für Opt-in) | 6 | 🟡 |
-| Eigene Getränke, Bewertungen, Fotos | 5 | ⬜ |
-| Rangliste und Abzeichen (nie für Trinkmenge) | 6 | 🟡 |
-| Verlauf mit Karte, Nachtragen und Löschen (nur auf dem Gerät) | 6 | 🟡 |
-| Englisch, Offline-Anzeige | 7 | ⬜ |
-| Veröffentlichung Android und Web | 7 | ⬜ |
+| Create, back up, restore, delete account | 1 | 🟡 |
+| Friends by link/QR, accept, remove, block, renew code | 1 | ✅ |
+| QR scanner | 1 | 🟡 |
+| Check-in with drink, place, location (4 h), "I'm in", "Cheers" | 1 | ✅ |
+| Usual drink with one tap | 1 | 🟡 |
+| In-app map | 1 | ✅ |
+| Satellite and terrain layers | 1 | 🟡 |
+| Local nicknames for friends | 1 | ✅ |
+| WhatsApp button instead of own chat (number stays on the device) | 1 | 🟡 |
+| Demo mode (throwaway accounts, separate from the real one) | 1 | 🟡 |
+| Own popups | 1 | ✅ |
+| Own relay | 1 | 🟡 |
+| Push on Android | 2 | ⬜ |
+| Push in the browser | 2 | ⬜ |
+| Mute, quiet hours | 2 | ⬜ |
+| Groups, check-in to groups only | 3 | ⬜ |
+| Meetups with time, RSVP, reminder | 4 | ⬜ |
+| "Friend nearby" (opt-in) | 4 | ⬜ |
+| Profile picture (own choice, otherwise default), can be hidden | 5 | 🟡 |
+| Own drinks, ratings, photos | 5 | ⬜ |
+| History with map, add and delete entries | 6 | 🟡 |
+| History visible to friends, can be switched off (opt-out; GDPR Art. 25 suggests opt-in, review) | 6 | 🟡 |
+| Ranking and badges (never for amount) | 6 | 🟡 |
+| English and other languages, offline indicator | 7 | ⬜ |
+| Release on Android and web | 7 | ⬜ |
 
-## 3. Etappen
-Fertig heißt: Typprüfung, Lint und Tests laufen, und das Abnahmekriterium ist auf dem Gerät durchgespielt.
+## 3. Stages
+Done means: type check, lint and tests pass, and the acceptance criterion was run on a device.
 
-1. **Kern (fast fertig).** Offen: QR-Scanner; Zwei-Personen-Ablauf auf dem Handy mit dem neuen Weg; Test mit öffentlichen Relays.
-   *Abnahme:* zwei Geräte befreunden sich und sehen Check-in und Antwort; Neuinstallation stellt Freunde wieder her.
-2. **Push.** Zuerst Prototyp: Absender schickt selbst über Expo (braucht Expo-Konto und Firebase). Push ohne Inhalt („Neues bei DurstRadar“), Inhalt kommt verschlüsselt über das Relay. Problem lösen, dass entfernte Freunde das Token behalten; gelingt das nicht, eine kleine Weckstelle oder UnifiedPush. Browser: Benachrichtigung bei offenem Tab, dann Web Push (VAPID), sofern die Push-Dienste den direkten Versand erlauben.
-   *Abnahme:* Push kommt bei geschlossener App an; nach dem Entfernen nicht mehr.
-3. **Gruppen** (kein eigener Chat). Gruppen als verschlüsselte Mitgliederliste beim Gründer; Check-ins einzeln an jedes Mitglied; höchstens 30 Mitglieder.
-   *Abnahme:* Nichtmitglieder erhalten nichts.
-4. **Treffen und Nähe.** Treffen als Nachrichten mit Zu-/Absagen, Erinnerung lokal auf dem Gerät. Nähe nur mit Zustimmung, grob, ohne Verlauf.
-5. **Getränke und Bilder.** Bilder verkleinern, Metadaten entfernen, verschlüsselt ablegen; dafür braucht es einen Dateispeicher (z. B. Blossom-Server), vorher entscheiden.
-6. **Statistik und Abzeichen.** Alles lokal berechnet; Sicherung mit dem Konto.
-7. **Veröffentlichung.** Release-Build, CI, signierte APK auf GitHub, Web-Version auf GitHub/Codeberg Pages, Datenschutzerklärung; danach F-Droid und Play Store (Altersfreigabe laut Store-Fragebogen).
+1. **Core (almost done).** Open: two-person flow on a phone, test with public relays.
+   *Accept:* two devices become friends and see check-in and answer; a reinstall restores the friends.
+2. **Push.** Prototype first: the sender pushes through Expo (needs an Expo account and Firebase). Push without content, the content arrives encrypted over the relay. Solve that removed friends keep the token; otherwise a small wake-up service or UnifiedPush. Browser: notification while the tab is open, then Web Push (VAPID) if the push services allow sending directly.
+   *Accept:* push arrives with the app closed, and no longer after removal.
+3. **Groups** (no chat of its own). Encrypted member list kept by the founder; check-ins sent to each member; at most 30 members.
+   *Accept:* non-members receive nothing.
+4. **Meetups and nearby.** Meetups as messages with RSVP, local reminder. Nearby only with consent, coarse, without history.
+5. **Drinks and pictures.** Larger photos need a file store (for example a Blossom server), to be decided first.
+6. **Statistics and badges.** Computed locally.
+7. **Release.** CI, signed APK on GitHub, web version on GitHub/Codeberg Pages, privacy policy; then F-Droid and Play Store.
 
-## 4. Testen
-- `npm test`: Zwei-Personen-Ablauf gegen ein Relay im Testprozess, prüft auch, dass auf dem Relay nichts lesbar ist.
-- `npm run testrelay` und `npm run testmode`: Handy (per USB, `adb reverse` für 8081 und 7777) und Browser nutzen ein lokales Relay. Nur in Entwickler-Builds.
-- Die blaue Leiste in Entwickler-Builds ist der Nachlade-Hinweis; Release-Builds haben sie nicht.
+## 4. Testing
+- `npm test`: two-person flows against an in-process relay, also checks that nothing on the relay is readable.
+- `npm run testrelay` and `npm run testmode`: phone (USB, `adb reverse` for 8081 and 7777) and browser share a local relay. Development builds only.
 
-## 5. Grenzen und Risiken
-- Öffentliche Relays garantieren nichts und können drosseln oder löschen. Die App nutzt drei; die Freundesliste wird als verschlüsselte Sicherung abgelegt.
-- Relays sehen IP-Adresse, Zeitpunkt und Empfänger, nicht den Inhalt.
-- Keine Moderation möglich: Nutzer blockieren und blenden selbst aus. Für App Stores kann das ein Hindernis sein.
-- Die Verschlüsselung ist noch von niemandem geprüft worden; das Protokoll hat keine Vorwärtsgeheimhaltung (wer den Schlüssel stiehlt, liest auch gespeicherte alte Pakete).
-- Im Browser ist der Schlüssel schlechter geschützt als auf Android.
-- Kartenkacheln kommen von OpenStreetMap, OpenTopoMap und Esri (Satellit); deren Nutzungsregeln gelten. Für die Esri-Bilder vor der Veröffentlichung die Bedingungen prüfen.
-- Namensrechte sind nicht geprüft.
-- Admin-Konten und Server-Verbund entfallen.
+## 5. Limits and risks
+- Public relays guarantee nothing and may throttle or delete. The app uses three; the friend list is stored as an encrypted backup.
+- Relays see IP address, time and recipient, not the content.
+- No moderation possible: users block and hide on their own. App stores may object.
+- The encryption is unreviewed and has no forward secrecy (a stolen key can read stored old messages).
+- In the browser the key is less protected than on Android.
+- Map tiles come from OpenStreetMap, OpenTopoMap and Esri (satellite); their usage policies apply. Check Esri's terms before release.
+- Name rights have not been checked.
