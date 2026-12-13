@@ -37,4 +37,7 @@ Node 24, Java 17, Android SDK.
 Then open `http://localhost:8081` in a browser.
 
 ## License
-GPL-3.0-or-later ([LICENSE](LICENSE)) with a [store exception](LICENSE-EXCEPTION).
+GPL-3.0-or-later ([LICENSE](LICENSE)) with a [store exception](STORE-EXCEPTION.md).
+
+## Contributing
+Contributions are licensed under GPL-3.0-or-later with the additional permission in `STORE-EXCEPTION.md`; by opening a pull request you agree to both. Source files start with an SPDX header. Never commit keys, tokens or `google-services.json`. Everything in this repository is written in English.
