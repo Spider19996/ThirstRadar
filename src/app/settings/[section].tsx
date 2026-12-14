@@ -16,7 +16,7 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, confirm, Input, Row, Screen, T } from '@/ui';
+import { Button, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { KeyForm } from '@/ui/KeyForm';
@@ -222,23 +222,31 @@ function Accounts() {
 }
 
 function BodyData() {
+  const colors = useColors();
   const [form, setForm] = useState<{ sex: Body['sex']; weight: string; height: string; age: string }>({ sex: 'x', weight: '', height: '', age: '' });
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     getBody().then((b) => {
-      if (b) setForm({ sex: b.sex, weight: String(b.weight), height: String(b.height), age: String(b.age) });
+      if (b) setForm({ sex: b.sex, weight: String(Math.round(b.weight)), height: String(Math.round(b.height)), age: String(Math.round(b.age)) });
       setSaved(!!b);
     });
   }, []);
-  // The label stays visible once the field is filled; a placeholder would not.
-  const field = (key: 'weight' | 'height' | 'age', label: string) => (
+  // A native list to pick from; phones show it as a wheel or a popup.
+  const field = (key: 'weight' | 'height' | 'age', label: string, from: number, to: number) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
         <T>{label}</T>
       </View>
-      <View style={{ width: 80 }}>
-        <Input accessibilityLabel={label} value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} keyboardType="numeric" maxLength={5} />
-      </View>
+      <select
+        aria-label={label}
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+        style={{ width: 100, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.card, color: colors.text }}>
+        <option value="">–</option>
+        {Array.from({ length: to - from + 1 }, (_, i) => (
+          <option key={i} value={from + i}>{from + i}</option>
+        ))}
+      </select>
     </View>
   );
   return (
@@ -249,9 +257,9 @@ function BodyData() {
           <Button key={sex} title={t(title)} secondary selected={form.sex === sex} onPress={() => setForm({ ...form, sex })} />
         ))}
       </Row>
-      {field('weight', t('Gewicht in kg'))}
-      {field('height', t('Größe in cm'))}
-      {field('age', t('Alter in Jahren'))}
+      {field('weight', t('Gewicht in kg'), 30, 300)}
+      {field('height', t('Größe in cm'), 120, 230)}
+      {field('age', t('Alter in Jahren'), 16, 110)}
       <Button
         title={t('Speichern')}
         onPress={async () => {
