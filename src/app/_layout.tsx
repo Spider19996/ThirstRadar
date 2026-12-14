@@ -8,6 +8,7 @@ import { useLangChoice } from '@/lib/language';
 import { useTheme } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/session';
 import { DialogHost } from '@/ui';
+import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
 import { SpotWatch } from '@/ui/SpotWatch';
@@ -47,11 +48,11 @@ function Screens() {
         </Stack.Protected>
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="invite" options={{ title: t('Freund hinzufügen') }} />
-          <Stack.Screen name="entry" options={{ title: t('Nachtragen') }} />
-          <Stack.Screen name="friend/[id]" options={{ title: t('Verlauf') }} />
-          <Stack.Screen name="settings/[section]" options={{ title: t('Einstellungen') }} />
-          <Stack.Screen name="add/[code]" options={{ title: t('Freund hinzufügen') }} />
+          <Stack.Screen name="invite" options={{ title: t('Freund hinzufügen'), headerLeft: () => <Back parent="/friends" /> }} />
+          <Stack.Screen name="entry" options={{ title: t('Nachtragen'), headerLeft: () => <Back parent="/history" /> }} />
+          <Stack.Screen name="friend/[id]" options={{ title: t('Verlauf'), headerLeft: () => <Back parent="/friends" /> }} />
+          <Stack.Screen name="settings/[section]" options={{ title: t('Einstellungen'), headerLeft: () => <Back parent="/profile" /> }} />
+          <Stack.Screen name="add/[code]" options={{ title: t('Freund hinzufügen'), headerLeft: () => <Back parent="/friends" /> }} />
         </Stack.Protected>
       </Stack>
     </>

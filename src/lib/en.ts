@@ -546,4 +546,5 @@ export const en: Record<string, string> = {
   'Zurücknehmen': 'Take back',
   'Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.': 'The check-in also leaves the history, and the drink is not counted.',
   '{name} trinken {drink}': '{name} are having {drink}',
+  'Zurück': 'Back',
 };
