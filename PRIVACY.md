@@ -1,12 +1,13 @@
-# Privacy policy (draft)
+# Privacy policy
 
-As of 2026-12-14. ThirstRadar (DurstRadar) has no server of its own, no advertising and no analytics.
-Before a store release this needs the name and contact address of the responsible person, and a legal review.
+As of 2026-12-14. ThirstRadar (DurstRadar) is a free web app. It has no account server, no
+advertising, no analytics and no tracking.
 
 ## What stays on your device
-Secret key (Android keystore; browser storage on the web), friend list, history (up to 500 entries),
-phone numbers, home, body data and own drinks. It stays until you delete it, sign out or uninstall.
-Home, body data and own drinks are removed individually in the app or by uninstalling.
+Everything below is kept in your browser's storage: the secret key, friend list, history (up to 500
+entries), phone numbers, home, body data and your own drinks. It stays until you delete it, sign out or
+clear the site's data. Browsers may also clear it on their own after long disuse, so save your key.
+Home, body data and own drinks are removed individually in the app or by clearing the site's data.
 
 ## What is sent
 Check-ins, answers, friend requests, your name, picture, badge and (unless switched off) your last 50
@@ -24,26 +25,25 @@ history entries are sent end-to-end encrypted to your friends through public Nos
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.
 
 ## Notifications
-If you allow notifications in the web app, your browser creates a push address, which is sent, encrypted,
-to your friends. When one of them checks in or answers, their app hands that address to our forwarder
-(a Cloudflare Worker), which rings it through Apple's, Google's or Mozilla's push service. The push is
+If you allow notifications, your browser creates a push address, which is sent, encrypted, to your
+friends. When one of them checks in or answers, their app hands that address to our forwarder (a
+Cloudflare Worker), which rings it through Apple's, Google's or Mozilla's push service. The push is
 empty. Forwarder and push service see the address, the time and an IP address, not who, where or what.
 A removed friend keeps the address and could still ring it until you revoke the permission.
 
 ## Third parties
+- Hosting: the app is served by GitHub Pages; GitHub sees your IP address when it loads.
+- Push forwarder: Cloudflare.
 - Map tiles: OpenStreetMap, OpenTopoMap, Esri. They see your IP address and the area shown.
-- Android backup: if enabled on your phone, app data is copied to your Google account. The secret key is
-  included only if you switch that on in the app.
-- Navigation and WhatsApp buttons hand over to those apps.
+- Navigation and WhatsApp buttons hand over to those services.
 
 ## Permissions
-Location (to attach it to a check-in; in the background only for ending check-ins automatically),
-camera (QR codes), notifications. All optional.
+Location (to attach it to a check-in), camera (QR codes), notifications. All optional.
 
 ## Deleting your account
-In the app: Profile, "Konto und Sicherung", "Konto löschen". This removes the data from the device and
-removes you from your friends' lists. Encrypted messages on relays expire as listed above. Without the
-app, there is no account anywhere else to delete.
+In the app: Profile, "Account and backup", "Delete account". This removes the data from the device and
+removes you from your friends' lists. Encrypted messages on relays expire as listed above. There is no
+account anywhere else to delete.
 
 ## Contact
 https://github.com/Spider19996/ThirstRadar/issues. Age 16 and up.

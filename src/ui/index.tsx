@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import { useContentWidth, useWide } from './layout';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -69,8 +70,10 @@ export function DialogHost() {
 
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();
+  const maxWidth = useContentWidth();
+  const wide = useWide();
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.screen, { maxWidth }, wide && { paddingTop: 32 }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );
@@ -153,7 +156,7 @@ export function Input(props: TextInputProps) {
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 16, gap: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  screen: { padding: 16, gap: 12, width: '100%', alignSelf: 'center' },
   big: { fontSize: 24, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { borderRadius: 24, padding: 22, gap: 14, width: '100%', maxWidth: 420 },

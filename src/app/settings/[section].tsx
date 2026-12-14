@@ -323,7 +323,7 @@ function Data() {
   return (
     <>
       <T big>{t('Auf deinem Gerät')}</T>
-      <T dim>{t('Schlüssel (im Android-Keystore), Freunde, Verlauf (höchstens 500 Einträge), Handynummern, Zuhause, Körperdaten und eigene Getränke. Bis du sie löschst, dich abmeldest oder die App deinstallierst. Zuhause, Körperdaten und Getränke entfernst du einzeln oder durch Deinstallieren.')}</T>
+      <T dim>{t('Schlüssel (im Speicher des Browsers), Freunde, Verlauf (höchstens 500 Einträge), Handynummern, Zuhause, Körperdaten und eigene Getränke. Bis du sie löschst, dich abmeldest oder die Website-Daten löschst. Zuhause, Körperdaten und Getränke entfernst du einzeln oder mit den Website-Daten.')}</T>
       <T big>{t('Auf den Briefkästen (Nostr-Relays)')}</T>
       <T dim>{t('Nur verschlüsselt. Check-ins: so lange wie geteilt. Antworten: 12 Stunden. Anfragen, Verlauf, Bild: 14 Tage. Sicherung der Freundesliste: 1 Jahr, monatlich erneuert. Demo: höchstens 1 Tag. Die Relays sind fremde Server und halten sich nicht garantiert an diese Fristen. Sie sehen IP-Adresse, Zeit und Empfänger.')}</T>
       <T big>{t('Karten')}</T>

@@ -19,6 +19,7 @@ import { Avatar } from '@/ui/Avatar';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
+import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, Input, Row, Screen, showError, T, useColors } from '@/ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
@@ -33,6 +34,8 @@ export default function Home() {
   const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
+  const maxWidth = useContentWidth();
+  const wide = useWide();
   const [counted, setCounted] = useState(0);
 
   // The last drink becomes the usual one, ready for a single tap next time.
@@ -98,7 +101,7 @@ export default function Home() {
         </Screen>
       </View>
 
-      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth: 600, alignSelf: 'center', maxHeight: '75%' }}>
+      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '75%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
         {more && (
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <DrinkPicker value={drink} onChange={setDrink} />
