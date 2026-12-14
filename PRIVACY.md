@@ -47,7 +47,8 @@ A removed friend keeps the address and could still ring it until you revoke the 
 
 ## Permissions
 Location (to attach it to a check-in, and, while the app is open, to notice that you arrived at one of
-your places), camera (to sign in another device), notifications. All optional.
+your places), camera (to sign in another device), notifications. All optional, except that a check-in always
+carries your location.
 
 ## Deleting your account
 In the app: Profile, "Account and backup", "Delete account". This removes the data from the device and

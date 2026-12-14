@@ -29,7 +29,6 @@ export default function Home() {
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
   const [place, setPlace] = useState('');
-  const [share, setShare] = useState(true);
   const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -123,15 +122,15 @@ export default function Home() {
               ))}
             </Row>
             <Input placeholder={t('Wo? (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
-            <Button title={share ? t('📍 Standort wird geteilt') : t('Standort nicht teilen')} secondary onPress={() => setShare(!share)} />
           </ScrollView>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Button
-              title={`🍻 ${t(drink)}${share ? ' 📍' : ''} · ${t('Bescheid sagen')}`}
+              title={`🍻 ${t(drink)} 📍 · ${t('Bescheid sagen')}`}
               onPress={async () => {
-                const position = share ? await currentPosition() : undefined;
+                // Always with the spot, or friends could not find you; without one nothing is sent.
+                const position = await currentPosition();
                 await act(api.checkIn({ drink, place: place.trim() || undefined, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);

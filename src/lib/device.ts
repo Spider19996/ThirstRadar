@@ -21,12 +21,12 @@ export async function askForNotifications() {
 
 export async function currentPosition(): Promise<Position> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) throw new Error(t('Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen oder teile den Standort nicht.'));
+  if (!granted) throw new Error(t('Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen.'));
   try {
     const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     return { lat: coords.latitude, lng: coords.longitude };
   } catch {
-    throw new Error(t('Der Standort ließ sich nicht bestimmen. Versuch es gleich noch einmal oder teile ihn nicht.'));
+    throw new Error(t('Der Standort ließ sich nicht bestimmen. Versuch es gleich noch einmal.'));
   }
 }
 
