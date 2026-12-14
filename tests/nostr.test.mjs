@@ -132,20 +132,41 @@ test('an invite code is renewed after use unless it is kept', async () => {
   assert.equal(robin.code(), kept);
 });
 
-test('every badge can be unlocked', () => {
+/** A long, busy history that still fits into the 500 entries the app keeps. */
+function history(home) {
+  const log = [];
+  const drinks = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee', ...Array.from({ length: 10 }, (_, i) => `Own ${i}`)];
+  const add = (at, more = {}) =>
+    log.push({ key: `${log.length}`, mine: log.length % 2 === 0, drink: drinks[log.length % drinks.length], at: at.getTime(), with: ['a'], ...more });
+  // Every day of one year that a badge asks for, and every month and weekday.
+  for (let m = 0; m < 12; m++) for (let d = 1; d <= 7; d++) add(new Date(2026, m, d, 12));
+  for (const [m, d] of [[2, 14], [3, 17], [4, 23], [4, 30], [10, 1], [10, 3], [10, 31], [11, 11], [12, 6], [12, 24], [12, 31], [11, 13]])
+    add(new Date(2026, m - 1, d, 18));
+  add(new Date(2027, 5, 1, 18));
+  add(new Date(2028, 5, 1, 9), { drink: 'Kaffee' });
+  // Many friends, big rounds, places and journeys, and a lot of company at home.
+  for (let i = 0; i < 120; i++)
+    add(new Date(2027, 0, 1 + i, 18), {
+      drink: i % 2 ? 'Alkoholfrei' : 'Kaffee',
+      place: `Place ${i < 100 ? i : 0}`,
+      position: { lat: 50 + (i % 12), lng: 8 },
+      with: i < 60 ? ['a', 'b', 'c', 'd', 'e', `f${i % 30}`, 'g', 'h', 'i', 'j'] : ['a'],
+    });
+  for (let i = 0; i < 30; i++) add(new Date(2027, 6, 1 + i, 18), { place: `Place ${i % 12}`, position: home, with: [`f${i % 12}`, 'a'] });
+  for (let i = 0; i < 60; i++) add(new Date(2027, 7, 1 + i, 18), { place: 'Place 0' });
+  return log;
+}
+
+test('at least 100 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
-  const drinks = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee', 'a', 'b', 'c', 'd'];
-  const friends = Array.from({ length: 15 }, (_, i) => `f${i}`);
-  const log = Array.from({ length: 400 }, (_, i) => ({
-    key: String(i), mine: i % 2 === 0, drink: drinks[Math.floor(i / 2) % drinks.length],
-    place: i < 100 ? 'Stamm' : `Ort ${i % 30}`, position: home,
-    with: [...friends.slice(0, 5), friends[i % 15]], at: new Date(2026, 0, 1 + i, 20).getTime(),
-  }));
-  log.push({ key: 's', mine: true, drink: 'Bier', with: ['f0'], at: new Date(2026, 11, 31, 20).getTime() });
-  for (let i = 0; i < 30; i++) log.push({ key: `x${i}`, mine: true, drink: i % 2 ? 'Kaffee' : 'Alkoholfrei', with: ['f0'], at: i });
+  const log = history(home);
+  assert.ok(log.length <= 500);
   const all = badges(log, home);
+  assert.ok(all.length >= 100, `${all.length}`);
+  for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);
   assert.equal(BADGE_ICONS.size, all.length, 'icons must be unique');
+  assert.deepEqual(badges([], home).filter((b) => b.have > 0), []);
 });
 
 test('markers at one spot become one', () => {

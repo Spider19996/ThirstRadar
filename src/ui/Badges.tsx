@@ -32,13 +32,14 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
       <T dim>{t('Eines davon kannst du am Namen tragen.')}</T>
+      <T dim>{t('Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war mit dabei.')}</T>
       {[...new Set(all.map((b) => b.category))].map((category) => {
         const list = all.filter((b) => b.category === category);
         const shown = open === category;
         return (
           <View key={category} style={{ gap: 8 }}>
             <Button title={`${shown ? '▾' : '▸'} ${category} · ${done(list)}/${list.length}`} secondary onPress={() => setOpen(shown ? undefined : category)} />
-            {shown && category === t('Zuhause') && !home && <T dim>{t('Lege zuerst unter Profil → Privatsphäre dein Zuhause fest.')}</T>}
+            {shown && (category === t('Zuhause') || category === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Privatsphäre dein Zuhause fest.')}</T>}
             {shown &&
               list.map((b) => {
                 const unlocked = b.have >= b.need;

@@ -1,6 +1,13 @@
 name: Web app
-# Publishes only when started by hand.
-on: workflow_dispatch
+# Every push to main is published once the tests pass; it can also be started by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# One publication at a time; a newer push replaces the waiting one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 permissions:
   contents: read
   pages: write
@@ -18,6 +25,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npx expo export -p web
         env:

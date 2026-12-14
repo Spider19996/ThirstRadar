@@ -77,7 +77,7 @@ export default function History() {
               </View>
             </Card>
           ))}
-          <T dim>{t('Der Verlauf liegt auf diesem Gerät. Nach einer Neuinstallation kommt er nur über die Sicherung deines Google-Kontos zurück.')}</T>
+          <T dim>{t('Der Verlauf liegt nur auf diesem Gerät. Löschst du die Website-Daten, ist er weg.')}</T>
         </>
       ) : (
         <>
@@ -88,7 +88,6 @@ export default function History() {
             </Card>
           ))}
           <Badges log={log} />
-          <T dim>{t('Die Trinkmenge zählt nicht.')}</T>
         </>
       )}
     </Screen>

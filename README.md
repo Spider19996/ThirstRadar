@@ -44,7 +44,7 @@ The web app is the main version; iPhone users add it to the home screen (iOS 16.
    `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_SUBJECT`
    (the URL of the web app). Free Cloudflare account.
 3. In the GitHub repository set the variables `PUSH_URL` (the worker) and `VAPID_PUBLIC_KEY`, enable
-   Pages with "GitHub Actions" as source, and run the "Web app" workflow by hand.
+   Pages with "GitHub Actions" as source, and push to `main`; the "Web app" workflow then publishes it.
 
 ## License
 GPL-3.0-or-later ([LICENSE](LICENSE)) with a [store exception](STORE-EXCEPTION.md).
