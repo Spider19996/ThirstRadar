@@ -22,7 +22,12 @@ export const setInside = (keys: string[]) => write('spotsInside', keys);
 export const getBody = () => read<Body | null>('body', null);
 export const setBody = (b: Body | null) => write('body', b);
 
-export const getDrinks = async () => [...BASE_DRINKS, ...(await read<Drink[]>('drinks', []))];
+/** With the size you last chose for each. */
+export async function getDrinks(): Promise<Drink[]> {
+  const sizes = await read<Record<string, number>>('sizes', {});
+  return [...BASE_DRINKS, ...(await read<Drink[]>('drinks', []))].map((d) => ({ ...d, ml: sizes[d.name] ?? d.ml }));
+}
+export const setSize = async (name: string, ml: number) => write('sizes', { ...(await read<Record<string, number>>('sizes', {})), [name]: ml });
 export async function addDrink(drink: Drink) {
   if ((await getDrinks()).some((d) => d.name.toLowerCase() === drink.name.toLowerCase()))
     throw new Error(t('Dieses Getränk gibt es schon.'));
@@ -37,4 +42,11 @@ export async function addSip(name: string) {
   const drink = (await getDrinks()).find((d) => d.name === name);
   if (drink?.abv) await write('sips', [...(await getSips()), { at: Date.now(), ml: drink.ml, abv: drink.abv }]);
 }
+/** For a check-in that was taken back right away: it was a mistake, not a drink. */
+export async function removeSipSince(time: number) {
+  const sips = await getSips();
+  const first = sips.findIndex((s) => s.at >= time);
+  if (first >= 0) await write('sips', sips.filter((_, i) => i !== first));
+}
+export const clearSips = () => write('sips', []);
 export const removeLastSip = async () => write('sips', (await getSips()).slice(0, -1));

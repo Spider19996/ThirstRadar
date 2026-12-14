@@ -10,7 +10,7 @@ import { api } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
 import { currentPosition } from '@/lib/device';
 import { wornLabel } from '@/lib/badges';
-import { addSip } from '@/lib/prefs';
+import { addSip, removeSipSince } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
@@ -77,7 +77,13 @@ export default function Home() {
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />
+                <Chip icon="✕" label={t('Beenden')} onPress={async () => {
+                  await act(api.endCheckin(c.id));
+                  const started = Date.parse(c.createdAt);
+                  if (Date.now() - started > 2 * 60_000) return;
+                  await removeSipSince(started);
+                  setCounted((n) => n + 1);
+                }} />
               ) : (
                 <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
               )}

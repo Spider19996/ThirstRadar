@@ -8,6 +8,7 @@ import ts from 'typescript';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
+import { sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
@@ -267,4 +268,9 @@ test('a short code is enough to send a friend request', async () => {
   await assert.rejects(anna.api.requestFriend('AAAA-BBBB'), /abgelaufen/);
   assert.equal(findShortCode(' abcd efgh '), 'ABCDEFGH');
   assert.equal(findShortCode('hello'), undefined);
+});
+
+test('glass sizes fit the drink and keep the own one', () => {
+  assert.ok(sizesFor({ name: 'Bier', ml: 500, abv: 5 }).includes(300));
+  assert.deepEqual(sizesFor({ name: 'Shot', ml: 30, abv: 40 }), [20, 30, 40]);
 });

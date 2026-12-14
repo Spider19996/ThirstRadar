@@ -4,9 +4,9 @@ import { locale, t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getBody, getSips, removeLastSip } from '@/lib/prefs';
+import { clearSips, getBody, getSips, removeLastSip } from '@/lib/prefs';
 import { promille, type Body, type Sip } from '@/lib/promille';
-import { Button, Card, Row, T } from '.';
+import { Button, Card, confirm, Row, T } from '.';
 
 export function Promille({ changed }: { changed: number }) {
   const [state, setState] = useState<{ sips: Sip[]; body: Body | null; now: number }>({ sips: [], body: null, now: 0 });
@@ -33,6 +33,7 @@ export function Promille({ changed }: { changed: number }) {
       })}</T>
       <Row>
         <Button title={t('Letztes entfernen')} secondary onPress={async () => { await removeLastSip(); await load(); }} />
+        <Button title={t('Alle entfernen')} secondary onPress={() => confirm(t('Alle entfernen?'), t('Die Zählung der letzten 24 Stunden beginnt von vorn.'), t('Entfernen'), async () => { await clearSips(); await load(); })} />
       </Row>
     </Card>
   );

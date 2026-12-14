@@ -10,3 +10,9 @@ export const BASE_DRINKS: Drink[] = [
   { name: 'Alkoholfrei', ml: 330, abv: 0 },
   { name: 'Kaffee', ml: 200, abv: 0 },
 ];
+
+/** The glasses and bottles to choose from, by how strong the drink is. */
+export function sizesFor({ ml, abv }: Drink): number[] {
+  const usual = abv >= 25 ? [20, 40] : abv >= 9 ? [100, 125, 200, 250, 300, 400] : [200, 300, 330, 400, 500, 1000];
+  return [...new Set([...usual, ml])].sort((a, b) => a - b);
+}

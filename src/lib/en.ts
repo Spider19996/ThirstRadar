@@ -541,4 +541,7 @@ export const en: Record<string, string> = {
   'Code deines Freundes': 'Your friend’s code',
   'Dein Freund tippt ihn in der App ein oder scannt dort den QR-Code.': 'Your friend types it in the app or scans the QR code there.',
   'Einladung teilen': 'Share invitation',
+  'Alle entfernen': 'Remove all',
+  'Alle entfernen?': 'Remove all?',
+  'Die Zählung der letzten 24 Stunden beginnt von vorn.': 'The count of the last 24 hours starts over.',
 };
