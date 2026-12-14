@@ -105,7 +105,6 @@ export const en: Record<string, string> = {
   'Dieser Check-in verschwindet bei dir.': 'This check-in disappears for you.',
   'Bin dabei': 'I\'m in',
   'Prost': 'Cheers',
-  'Nur für mich zählen: {drink}': 'Count for me only: {drink}',
   'Sichtbar für': 'Visible for',
   'Wo? (optional)': 'Where? (optional)',
   'Bescheid sagen': 'Tell them',

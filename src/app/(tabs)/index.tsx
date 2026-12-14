@@ -142,7 +142,6 @@ export default function Home() {
           </View>
           <Button title={more ? '▾' : '▴'} secondary onPress={() => setMore(!more)} />
         </View>
-        <Button title={t('Nur für mich zählen: {drink}', { drink: t(drink) })} secondary onPress={async () => { await addSip(drink); setCounted((n) => n + 1); }} />
       </View>
     </View>
   );
