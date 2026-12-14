@@ -230,8 +230,12 @@ function BodyData() {
       setSaved(!!b);
     });
   }, []);
-  const field = (key: 'weight' | 'height' | 'age', placeholder: string) => (
-    <Input placeholder={placeholder} value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} keyboardType="numeric" />
+  // The label stays visible once the field is filled; a placeholder would not.
+  const field = (key: 'weight' | 'height' | 'age', label: string) => (
+    <View style={{ gap: 4 }}>
+      <T dim>{label}</T>
+      <Input accessibilityLabel={label} value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} keyboardType="numeric" />
+    </View>
   );
   return (
     <>
