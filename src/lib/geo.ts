@@ -12,6 +12,20 @@ export function meters(a: Position, b: Position) {
 export const latestPerPerson = <T extends { userId: string }>(list: T[]) =>
   list.filter((entry, i) => list.findIndex((other) => other.userId === entry.userId) === i);
 
+type Out = { userId: string; userName: string; drink: string; position?: Position; createdAt: string; responses: { userId: string; name: string; kind: string }[] };
+
+/**
+ * Where everybody had their latest drink, from check-ins sorted newest first. Whoever said they are
+ * coming drinks at that spot too, without a check-in of their own.
+ */
+export const whereabouts = (checkins: Out[]) =>
+  latestPerPerson(
+    checkins.flatMap((c) => [
+      { userId: c.userId, name: c.userName, drink: c.drink, position: c.position, joined: false },
+      ...c.responses.filter((r) => r.kind === 'coming').map((r) => ({ userId: r.userId, name: r.name, drink: c.drink, position: c.position, joined: true })),
+    ]),
+  );
+
 export type Spot = Position & { name: string };
 export const SPOT_RADIUS = 100;
 export const spotKey = (s: Spot) => `${s.lat},${s.lng}`;

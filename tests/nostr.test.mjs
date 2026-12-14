@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
-import { enterSpots, groupMarkers, latestPerPerson } from '../src/lib/geo.ts';
+import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createLink, createNostrApi } from '../src/data/nostr.ts';
@@ -245,4 +245,13 @@ test('a place announces each visit once, and the map shows one pin per person', 
   assert.deepEqual(enterSpots(spots, arrived.inside, nearby), { inside: arrived.inside, entered: [] });
   assert.deepEqual(enterSpots(spots, arrived.inside, { lat: 51, lng: 8 }).inside, []);
   assert.deepEqual(latestPerPerson([{ userId: 'a', n: 1 }, { userId: 'b', n: 2 }, { userId: 'a', n: 3 }]).map((c) => c.n), [1, 2]);
+});
+
+test('whoever is coming shows up on the map at that spot', () => {
+  const at = (lat) => ({ lat, lng: 8 });
+  const found = whereabouts([
+    { userId: 'anna', userName: 'Anna', drink: 'Bier', position: at(50), createdAt: '2', responses: [{ userId: 'me', name: 'Robin', kind: 'coming' }, { userId: 'ben', name: 'Ben', kind: 'cheers' }] },
+    { userId: 'me', userName: 'Robin', drink: 'Wein', position: at(51), createdAt: '1', responses: [] },
+  ]);
+  assert.deepEqual(found.map((p) => [p.name, p.position.lat, p.joined]), [['Anna', 50, false], ['Robin', 50, true]]);
 });

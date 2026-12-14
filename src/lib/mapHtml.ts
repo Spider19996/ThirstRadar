@@ -59,7 +59,7 @@ else map.setView([51.2, 10.4], 6);
 if (${!!me}) {
   const self = L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 41],
     html: '<svg width="30" height="42" viewBox="0 0 30 42"><path d="M15 41C11 33 2 24 2 15a13 13 0 0 1 26 0c0 9-9 18-13 26z" fill="#1a73e8" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' });
-  L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(map);
+  L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, zIndexOffset: -1000, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(map);
 }
 if (${pick}) {
   let chosen;

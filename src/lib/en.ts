@@ -532,4 +532,6 @@ export const en: Record<string, string> = {
   'Mittagspäusler': 'Lunch breaker',
   'Feierabendheld': 'After-work hero',
   'Frühaufsteher': 'Early riser',
+  '{name} ist dabei': '{name} is in',
+  'Mehr': 'More',
 };

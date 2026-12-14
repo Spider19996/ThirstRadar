@@ -3,20 +3,22 @@ import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
 import { wornLabel } from '@/lib/badges';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, confirm, Input, Row, Screen, T } from '@/ui';
+import { Button, Card, Chip, confirm, Input, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
   const [friends, reload] = useData<Friend[]>(load, []);
   const [number, setNumber] = useState<{ id: string; phone: string }>();
+  const [menu, setMenu] = useState<Friend>();
+  const colors = useColors();
   const [editing, setEditing] = useState<{ id: string; nickname: string }>();
   const act = async (p: Promise<void>) => {
     await p;
@@ -40,13 +42,12 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
-              <T big>{f.name}</T>
-              {!!wornLabel(f.badges) && <T>{wornLabel(f.badges)}</T>}
-              {/* Names are free to choose; the end of the key tells namesakes apart. */}
-              {friends.some((o) => o.id !== f.id && o.name === f.name) && <T dim>{t('Kennung {id}', { id: f.id.slice(-6) })}</T>}
+              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}</Text>
+              {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
+            {f.state === 'friend' && f.phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+            <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
-          {!!f.ownName && <T dim>{t('nennt sich {name}', { name: f.ownName })}</T>}
           {editing?.id === f.id && (
             <>
               <Input
@@ -84,32 +85,60 @@ export default function Friends() {
               />
             </>
           )}
-          {f.state !== 'friend' && <T dim>{f.state === 'incoming' ? t('Möchte dein Freund sein') : t('Anfrage gesendet')}</T>}
-          <Row>
-            {f.state === 'incoming' && <Button title={t('Annehmen')} onPress={() => act(api.acceptFriend(f.id))} />}
-            {f.state === 'friend' && <Button title={t('📖 Verlauf')} secondary onPress={() => router.push({ pathname: '/friend/[id]', params: { id: f.id } })} />}
-            {f.state === 'friend' && f.phone && <Button title="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
-            {f.state === 'friend' && (
-              <Button
-                title={number?.id === f.id ? t('Abbrechen') : f.phone ? t('Nummer ändern') : t('💬 WhatsApp einrichten')}
-                secondary
-                onPress={() => setNumber(number?.id === f.id ? undefined : { id: f.id, phone: f.phone ? `+${f.phone}` : '' })}
-              />
-            )}
-            <Button
-              title={editing?.id === f.id ? t('Abbrechen') : t('Umbenennen')}
-              secondary
-              onPress={() => setEditing(editing?.id === f.id ? undefined : { id: f.id, nickname: f.ownName === undefined ? '' : f.name })}
-            />
-            <Button title={t('Entfernen')} secondary onPress={() => confirm(t('{name} entfernen?', { name: f.name }), t('Ihr seht eure Check-ins dann nicht mehr.'), t('Entfernen'), () => act(api.removeFriend(f.id)))} />
-          </Row>
+          {f.state === 'incoming' && <Button title={t('Annehmen')} onPress={() => act(api.acceptFriend(f.id))} />}
+          {(editing?.id === f.id || number?.id === f.id) && (
+            <Button title={t('Abbrechen')} secondary onPress={() => { setEditing(undefined); setNumber(undefined); }} />
+          )}
         </Card>
       ))}
+      {menu && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setMenu(undefined)}>
+          <Pressable onPress={() => setMenu(undefined)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+            <Pressable style={{ backgroundColor: colors.card, borderRadius: 24, padding: 22, gap: 10, width: '100%', maxWidth: 360 }}>
+              <T big>{menu.name}</T>
+              {menu.state === 'friend' && (
+                <>
+                  <Button title={t('📖 Verlauf')} secondary onPress={() => { setMenu(undefined); router.push({ pathname: '/friend/[id]', params: { id: menu.id } }); }} />
+                  <Button
+                    title={menu.phone ? t('Nummer ändern') : t('💬 WhatsApp einrichten')}
+                    secondary
+                    onPress={() => { setMenu(undefined); setEditing(undefined); setNumber({ id: menu.id, phone: menu.phone ? `+${menu.phone}` : '' }); }}
+                  />
+                </>
+              )}
+              <Button
+                title={t('Umbenennen')}
+                secondary
+                onPress={() => { setMenu(undefined); setNumber(undefined); setEditing({ id: menu.id, nickname: menu.ownName === undefined ? '' : menu.name }); }}
+              />
+              <Button
+                title={t('Entfernen')}
+                secondary
+                onPress={() => {
+                  setMenu(undefined);
+                  confirm(t('{name} entfernen?', { name: menu.name }), t('Ihr seht eure Check-ins dann nicht mehr.'), t('Entfernen'), () => act(api.removeFriend(menu.id)));
+                }}
+              />
+              <Button title={t('Abbrechen')} onPress={() => setMenu(undefined)} />
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
     </Screen>
   );
 }
 
 const load = () => api.friends();
+
+/** The line under a name: the state of a request, the badge, and what tells people apart. */
+const details = (f: Friend, all: Friend[]) =>
+  [
+    f.state === 'incoming' ? t('Möchte dein Freund sein') : f.state === 'outgoing' ? t('Anfrage gesendet') : '',
+    wornLabel(f.badges),
+    f.ownName ? t('nennt sich {name}', { name: f.ownName }) : '',
+    // Names are free to choose; the end of the key tells namesakes apart.
+    all.some((o) => o.id !== f.id && o.name === f.name) ? t('Kennung {id}', { id: f.id.slice(-6) }) : '',
+  ].filter(Boolean).join(' · ');
 
 // Open requests first, then friends by name.
 const ORDER = { incoming: 0, friend: 1, outgoing: 2 };
