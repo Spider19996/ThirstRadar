@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean; badges: string[] };
+export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean; badges: string[]; keepCode: boolean };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[] };
@@ -10,6 +10,8 @@ export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {
   id: string;
+  /** Set for your own check-ins. */
+  mine?: boolean;
   userId: string;
   userName: string; avatar?: string; badges?: string[];
   drink: string;
@@ -25,7 +27,10 @@ export interface Api {
   /** Calls back with the signed-in user's profile, or null. */
   watchSession(cb: (p: Profile | null) => void): () => void;
   createAccount(): Promise<void>;
-  restoreAccount(key: string): Promise<void>;
+  /** `keepData` keeps what is already stored on the device. */
+  restoreAccount(key: string, keepData?: boolean): Promise<void>;
+  /** Keep the invite code instead of renewing it after each request. */
+  setKeepCode(keep: boolean): Promise<void>;
   /** Secret that brings the account back after a reinstall. */
   backupKey(): Promise<string | null>;
   /** Additional mailboxes (Nostr relays) besides the built-in ones. */
@@ -48,7 +53,7 @@ export interface Api {
   friendHistory(id: string): Promise<LogEntry[]>;
   setShareHistory(share: boolean): Promise<void>;
   /** A small JPEG in base64, or null for the standard picture. */
-  /** Unlocked badges to show next to your name. */
+  /** The unlocked badge to show next to your name. */
   setBadges(icons: string[]): Promise<void>;
   setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;

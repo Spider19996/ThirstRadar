@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Cloudflare Worker: rings friends' phones. It holds the Web Push key and nothing else. The push is
+// empty, so it learns neither who nor where; the app shows a fixed text.
+
+// Only real push services may be called, or this would forward requests to anywhere.
+const HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.push\.apple\.com|[\w-]+\.notify\.windows\.com)$/;
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST' };
+
+const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const encode = (value) => base64url(new TextEncoder().encode(JSON.stringify(value)));
+
+/** VAPID: proves to the push service that the sender owns the key the phone subscribed with. */
+async function authorization(endpoint, env) {
+  const key = await crypto.subtle.importKey('jwk', JSON.parse(env.VAPID_PRIVATE_JWK), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const unsigned = `${encode({ typ: 'JWT', alg: 'ES256' })}.${encode({
+    aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUBJECT,
+  })}`;
+  const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+  return `vapid t=${unsigned}.${base64url(signature)}, k=${env.VAPID_PUBLIC_KEY}`;
+}
+
+const allowed = (endpoint) => {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === 'https:' && !url.port && HOSTS.test(url.hostname);
+  } catch {
+    return false;
+  }
+};
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (request.method !== 'POST') return new Response('POST only', { status: 405, headers: CORS });
+    const body = await request.json().catch(() => null);
+    const endpoints = Array.isArray(body?.endpoints) ? body.endpoints.filter(allowed).slice(0, 40) : [];
+    await Promise.allSettled(
+      endpoints.map(async (endpoint) =>
+        fetch(endpoint, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) } })),
+    );
+    return new Response(null, { status: 204, headers: CORS });
+  },
+};

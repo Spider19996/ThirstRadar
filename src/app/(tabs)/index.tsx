@@ -1,33 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { locale, t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { api, isDemo } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
 import * as autoEnd from '@/lib/autoEnd';
 import { currentPosition } from '@/lib/device';
-import { DRINKS } from '@/lib/drinks';
+import { wornLabel } from '@/lib/badges';
+import { addSip } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
+import { DrinkPicker } from '@/ui/DrinkPicker';
+import { InstallHint } from '@/ui/InstallHint';
+import { Promille } from '@/ui/Promille';
 import { Button, Card, Chip, confirm, Input, Row, Screen, showError, T, useColors } from '@/ui';
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
   const me = useSession()!;
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
-  const [drink, setDrink] = useState<string>(DRINKS[0]);
+  const [drink, setDrink] = useState('Bier');
   const [place, setPlace] = useState('');
   const [share, setShare] = useState(!isDemo());
   const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
+  const [counted, setCounted] = useState(0);
 
   // The last drink becomes the usual one, ready for a single tap next time.
   useEffect(() => {
@@ -44,9 +50,11 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ flex: 1 }}>
         <Screen>
-          {isDemo() && <T dim>Demo: Verbindet euch unter „Freunde“. Beenden über Profil → Abmelden.</T>}
-      <T big>Gerade unterwegs</T>
-      {checkins.length === 0 && <T dim>Noch niemand. Mach den Anfang!</T>}
+          {isDemo() && <T dim>{t('Demo: Verbindet euch unter „Freunde“. Beenden über Profil → Abmelden.')}</T>}
+      <InstallHint />
+      <Promille changed={counted} />
+      <T big>{t('Gerade unterwegs')}</T>
+      {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {checkins.map((c) => {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
@@ -58,18 +66,19 @@ export default function Home() {
               <Avatar data={c.avatar} />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
-                  {mine ? 'Du' : c.userName} {c.badges?.join('')} · {c.drink}
+                  {mine ? t('Du') : c.userName} · {t(c.drink)}
                 </Text>
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
-                  {c.place ? `${c.place} · ` : ''}seit {time(c.createdAt)} Uhr · bis {time(c.expiresAt)}
+                  {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
                 </Text>
               </View>
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
-              {c.position && <Chip icon="🗺️" label="Auf der Karte zeigen" onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
+              {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Chip icon="✕" label="Beenden" onPress={() => act(api.endCheckin(c.id).then(autoEnd.stop))} />
+                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id).then(autoEnd.stop))} />
               ) : (
-                <Chip icon="✕" label="Ausblenden" onPress={() => confirm('Ausblenden?', 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
+                <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
               )}
             </View>
             {c.responses.length > 0 && (
@@ -79,8 +88,8 @@ export default function Home() {
             )}
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Chip wide label="Bin dabei" selected={answer === 'coming'} onPress={() => reply('coming')} />
-                <Chip wide label="Prost" selected={answer === 'cheers'} onPress={() => reply('cheers')} />
+                <Chip wide label={t('Bin dabei')} selected={answer === 'coming'} onPress={() => reply('coming')} />
+                <Chip wide label={t('Prost')} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
               </View>
             )}
           </Card>
@@ -89,31 +98,30 @@ export default function Home() {
         </Screen>
       </View>
 
-      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth: 600, alignSelf: 'center' }}>
+      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth: 600, alignSelf: 'center', maxHeight: '75%' }}>
         {more && (
-          <>
-            <Row>
-              {DRINKS.map((d) => (
-                <Button key={d} title={d} secondary selected={d === drink} onPress={() => setDrink(d)} />
-              ))}
-            </Row>
-            <T dim>Sichtbar für</T>
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <DrinkPicker value={drink} onChange={setDrink} />
+            <Button title={t('Nur für mich zählen: {drink}', { drink: t(drink) })} secondary onPress={async () => { await addSip(drink); setCounted((n) => n + 1); }} />
+            <T dim>{t('Sichtbar für')}</T>
             <Row>
               {[1, 2, 4, 8].map((h) => (
                 <Button key={h} title={`${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
               ))}
             </Row>
-            <Input placeholder="Wo? (optional)" value={place} onChangeText={setPlace} maxLength={60} />
-            <Button title={share ? '📍 Standort wird geteilt' : 'Standort nicht teilen'} secondary onPress={() => setShare(!share)} />
-          </>
+            <Input placeholder={t('Wo? (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
+            <Button title={share ? t('📍 Standort wird geteilt') : t('Standort nicht teilen')} secondary onPress={() => setShare(!share)} />
+          </ScrollView>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Button
-              title={`🍻 ${drink}${share ? ' 📍' : ''} · Bescheid sagen`}
+              title={`🍻 ${t(drink)}${share ? ' 📍' : ''} · ${t('Bescheid sagen')}`}
               onPress={async () => {
                 const position = share ? await currentPosition() : undefined;
                 await act(api.checkIn({ drink, place: place.trim() || undefined, position, hours }));
+                await addSip(drink);
+                setCounted((n) => n + 1);
                 await AsyncStorage.setItem('shareHours', String(hours));
                 const own = (await api.activeCheckins()).find((c) => c.userId === me.id);
                 if (own && position) await autoEnd.watch(own.id, position).catch(showError);

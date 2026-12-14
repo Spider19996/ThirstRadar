@@ -3,9 +3,9 @@
 As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devices.
 
 ## 1. Frame
-- **Android first.** Web as a second interface, iOS once there is a test device.
+- **Web app first**, on Android and iPhone (added to the home screen). The native Android code stays but is not shipped.
 - **Ages 16+.** In Germany spirits are 18+.
-- **No server of its own.** Messages are end-to-end encrypted (NIP-44, wrapped as in NIP-59) and stored on public Nostr relays. An own relay is optional.
+- **No server of its own**, apart from a tiny push forwarder that sees no content. Messages are end-to-end encrypted (NIP-44, wrapped as in NIP-59) and stored on public Nostr relays. An own relay is optional.
 - **Account:** a key pair on the device, backed up as QR code or in a password manager. No reset.
 - **GPL-3.0-or-later** with a store exception. Expo/React Native, TypeScript.
 
@@ -26,20 +26,26 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Demo mode (throwaway accounts, separate from the real one) | 1 | 🟡 |
 | Own popups | 1 | ✅ |
 | Own relay | 1 | 🟡 |
-| Push on Android | 2 | ⬜ |
-| Push in the browser | 2 | ⬜ |
+| Push in the web app through a small forwarder (Cloudflare Worker), Android and iPhone | 2 | 🟡 |
 | Mute, quiet hours | 2 | ⬜ |
 | Groups, check-in to groups only | 3 | ⬜ |
 | Meetups with time, RSVP, reminder | 4 | ⬜ |
 | "Friend nearby" (opt-in) | 4 | ⬜ |
 | Profile picture (own choice, otherwise default), can be hidden | 5 | 🟡 |
-| Own drinks, ratings, photos | 5 | ⬜ |
+| Drink ratings and photos | 5 | ⬜ |
 | History with map, add and delete entries | 6 | 🟡 |
 | History visible to friends, can be switched off (opt-out; GDPR Art. 25 suggests opt-in, review) | 6 | 🟡 |
-| Ranking and badges (never for amount), up to three worn next to the name | 6 | 🟡 |
+| Ranking and badges in categories (never for amount), one worn next to the name | 6 | 🟡 |
+| Own drinks | 5 | 🟡 |
+| Private blood alcohol estimate | 6 | 🟡 |
+| Grouped map markers, navigation from the map | 1 | 🟡 |
+| Home, restore from QR screenshot, Android backup of the key (opt-in) | 1 | 🟡 |
+| Privacy policy and store checklist | 7 | 🟡 |
 | Selectable sharing time (1 to 8 h), duration in the history | 1 | 🟡 |
 | End check-in automatically when leaving the place, except at home | 2 | 🟡 |
-| English and other languages, offline indicator | 7 | ⬜ |
+| German and English | 7 | 🟡 |
+| Offline indicator, more languages | 7 | ⬜ |
+| Several accounts on one device | 1 | 🟡 |
 | Release on Android and web | 7 | ⬜ |
 
 ## 3. Stages

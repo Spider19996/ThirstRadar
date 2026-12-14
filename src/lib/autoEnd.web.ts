@@ -3,9 +3,9 @@
 import type { Position } from '@/data/types';
 
 export const supported = false;
-export const getHome = async (): Promise<Position | null> => null;
-export const setHome = async (_: Position | null) => {};
+
 export const isEnabled = async () => false;
-export const setEnabled = async (_: boolean) => {};
+export const verify = async () => {};
+export const setEnabled = async (_on: boolean) => {};
 export const stop = async () => {};
-export const watch = async (_: string, __: Position) => {};
+export const watch = async (_checkinId: string, _at: Position) => {};

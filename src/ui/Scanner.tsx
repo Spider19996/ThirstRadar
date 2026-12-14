@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from '@/lib/i18n';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef } from 'react';
 
@@ -13,8 +14,8 @@ export function Scanner({ onCode }: { onCode: (value: string) => void }) {
   if (!permission.granted)
     return (
       <>
-        <T dim>Zum Scannen braucht die App die Kamera.</T>
-        <Button title="Kamera erlauben" onPress={request} />
+        <T dim>{t('Zum Scannen braucht die App die Kamera.')}</T>
+        <Button title={t('Kamera erlauben')} onPress={request} />
       </>
     );
   return (

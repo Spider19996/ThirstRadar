@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Only you see this. It is never shared and never rewarded.
+import { locale, t } from '@/lib/i18n';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+
+import { getBody, getSips, removeLastSip } from '@/lib/prefs';
+import { promille, type Body, type Sip } from '@/lib/promille';
+import { Button, Card, Row, T } from '.';
+
+export function Promille({ changed }: { changed: number }) {
+  const [state, setState] = useState<{ sips: Sip[]; body: Body | null; now: number }>({ sips: [], body: null, now: 0 });
+  const load = useCallback(async () => setState({ sips: await getSips(), body: await getBody(), now: Date.now() }), []);
+  useFocusEffect(useCallback(() => void load(), [load]));
+  useEffect(() => {
+    const first = setTimeout(load, 0);
+    const timer = setInterval(load, 60_000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [load, changed]);
+
+  const { sips, body, now } = state;
+  if (!sips.length) return null;
+  const value = body ? promille(sips, body, now) : 0;
+  return (
+    <Card>
+      {body ? (
+        <T big>{`≈ ${value.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`}</T>
+      ) : (
+        <Button title={t('Promille schätzen: Körperdaten angeben')} secondary onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'body' } })} />
+      )}
+      <T dim>{t('{drinks} in 24 h. Grobe Schätzung, kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.', {
+        drinks: sips.length === 1 ? t('1 alkoholisches Getränk') : t('{n} alkoholische Getränke', { n: sips.length }),
+      })}</T>
+      <Row>
+        <Button title={t('Letztes entfernen')} secondary onPress={async () => { await removeLastSip(); await load(); }} />
+      </Row>
+    </Card>
+  );
+}

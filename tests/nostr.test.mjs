@@ -2,11 +2,17 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
-import { badges } from '../src/lib/badges.ts';
+import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { en } from '../src/lib/en.ts';
+import { setLang } from '../src/lib/i18n.ts';
+import { groupMarkers } from '../src/lib/geo.ts';
+import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
+setLang('de');
 const relay = startRelay(7799);
 after(() => setTimeout(() => process.exit(), 100));
 
@@ -82,6 +88,7 @@ test('friends, check-in, answer, restore and block without a server', async () =
 
   await robin.api.setBadges(['🤝', '<script>', '🤝']);
   assert.deepEqual((await anna.api.friends())[0].badges, ['🤝']);
+  assert.equal(wornLabel(['🤝']), '🤝 Angestoßen');
   await robin.api.checkIn({ drink: 'Bier', hours: 1 });
   const short = (await anna.api.activeCheckins()).find((c) => Date.parse(c.expiresAt) - Date.parse(c.createdAt) === 3_600_000);
   assert.ok(short);
@@ -115,4 +122,61 @@ test('an old code stops working after renewing it', async () => {
   await robin.api.renewCode();
   await spammer.api.requestFriend(old);
   assert.equal((await robin.api.friends()).length, 0);
+});
+
+test('an invite code is renewed after use unless it is kept', async () => {
+  const robin = await account('Robin');
+  const [anna, ben, cem] = [await account('Anna'), await account('Ben'), await account('Cem')];
+  const first = robin.code();
+  await anna.api.requestFriend(first);
+  await ben.api.requestFriend(first);
+  assert.deepEqual((await robin.api.friends()).map((f) => f.name), ['Anna']);
+  assert.notEqual(robin.code(), first);
+
+  await robin.api.setKeepCode(true);
+  const kept = robin.code();
+  await ben.api.requestFriend(kept);
+  await cem.api.requestFriend(kept);
+  assert.equal((await robin.api.friends()).length, 3);
+  assert.equal(robin.code(), kept);
+});
+
+test('every badge can be unlocked', () => {
+  const home = { lat: 50, lng: 8 };
+  const drinks = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee', 'a', 'b', 'c', 'd'];
+  const friends = Array.from({ length: 15 }, (_, i) => `f${i}`);
+  const log = Array.from({ length: 400 }, (_, i) => ({
+    key: String(i), mine: i % 2 === 0, drink: drinks[Math.floor(i / 2) % drinks.length],
+    place: i < 100 ? 'Stamm' : `Ort ${i % 30}`, position: home,
+    with: [...friends.slice(0, 5), friends[i % 15]], at: new Date(2026, 0, 1 + i, 20).getTime(),
+  }));
+  log.push({ key: 's', mine: true, drink: 'Bier', with: ['f0'], at: new Date(2026, 11, 31, 20).getTime() });
+  for (let i = 0; i < 30; i++) log.push({ key: `x${i}`, mine: true, drink: i % 2 ? 'Kaffee' : 'Alkoholfrei', with: ['f0'], at: i });
+  const all = badges(log, home);
+  assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);
+  assert.equal(BADGE_ICONS.size, all.length, 'icons must be unique');
+});
+
+test('markers at one spot become one', () => {
+  const groups = groupMarkers([{ lat: 50, lng: 8, label: 'A' }, { lat: 50.0001, lng: 8, label: 'B' }, { lat: 51, lng: 8, label: 'C' }]);
+  assert.deepEqual(groups.map((g) => g.labels), [['A', 'B'], ['C']]);
+});
+
+test('the blood alcohol estimate stays in a plausible range', () => {
+  const body = { sex: 'm', weight: 80, height: 180, age: 30 };
+  const beer = { at: 0, ml: 500, abv: 5 };
+  assert.ok(Math.abs(promille([beer], body, 0) - 0.29) < 0.02);
+  assert.ok(promille([beer], { ...body, sex: 'f', weight: 60, height: 165 }, 0) > 0.4);
+  assert.equal(promille([beer], body, 5 * 3_600_000), 0);
+});
+
+test('every translated text has an English version', () => {
+  const missing = [];
+  for (const file of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f)))
+    for (const [, text] of readFileSync(`src/${file}`, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g))
+      if (!en[text.replace(/\\(.)/g, '$1')]) missing.push(text);
+  assert.deepEqual(missing, []);
+  setLang('en');
+  assert.deepEqual(badges([]).filter((b) => /[äöüß]/i.test(b.title + b.goal + b.category)), []);
+  setLang('de');
 });

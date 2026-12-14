@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from '@/lib/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { api } from '@/data';
@@ -8,15 +9,15 @@ export default function AddFriend() {
   const { code } = useLocalSearchParams<{ code: string }>();
   return (
     <Screen>
-      <T big>Freundschaftsanfrage an Code {code}?</T>
+      <T big>{t('Freundschaftsanfrage an Code {code}?', { code })}</T>
       <Button
-        title="Anfrage senden"
+        title={t('Anfrage senden')}
         onPress={async () => {
           await api.requestFriend(code);
           router.replace('/friends');
         }}
       />
-      <Button title="Abbrechen" secondary onPress={() => router.replace('/')} />
+      <Button title={t('Abbrechen')} secondary onPress={() => router.replace('/')} />
     </Screen>
   );
 }

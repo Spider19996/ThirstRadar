@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from '@/lib/i18n';
+import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type TextInputProps,
 } from 'react-native';
+
+import { SettingsError } from '@/lib/errors';
 
 export function useColors() {
   return useColorScheme() === 'dark'
@@ -11,11 +15,14 @@ export function useColors() {
     : { bg: '#fffaf0', card: '#f7edd6', text: '#231c0a', dim: '#756a4c', accent: '#f2a900', onAccent: '#1b1400' };
 }
 
-type Dialog = { title: string; message: string; confirmLabel?: string; action?: () => unknown };
+type Dialog = { title: string; message: string; confirmLabel?: string; action?: () => unknown; copyable?: boolean };
 let openDialog: (d: Dialog) => void = () => {};
 
 export function showError(e: unknown) {
-  openDialog({ title: 'Hoppla', message: e instanceof Error ? e.message : String(e) });
+  openDialog({
+    title: t('Hoppla'), message: e instanceof Error ? e.message : String(e), copyable: true,
+    ...(e instanceof SettingsError && Platform.OS !== 'web' ? { confirmLabel: t('Einstellungen öffnen'), action: () => Linking.openSettings() } : {}),
+  });
 }
 
 /** `label` names what the confirming button does. */
@@ -37,7 +44,8 @@ export function DialogHost() {
         {/* Swallows taps, so that only the area around the box closes it. */}
         <Pressable style={[styles.dialog, { backgroundColor: c.card }]}>
           <T big>{dialog?.title}</T>
-          <T dim>{dialog?.message}</T>
+          <Text selectable style={{ color: c.dim, fontSize: 16 }}>{dialog?.message}</Text>
+          {dialog?.copyable && <Button title={t('📋 Fehlermeldung kopieren')} secondary onPress={() => Clipboard.setStringAsync(dialog.message)} />}
           {dialog?.action ? (
             <>
               <Button
@@ -48,10 +56,10 @@ export function DialogHost() {
                   await Promise.resolve(run()).catch(showError);
                 }}
               />
-              <Button title="Abbrechen" secondary onPress={close} />
+              <Button title={t('Abbrechen')} secondary onPress={close} />
             </>
           ) : (
-            <Button title="Alles klar" onPress={close} />
+            <Button title={t('Alles klar')} onPress={close} />
           )}
         </Pressable>
       </Pressable>

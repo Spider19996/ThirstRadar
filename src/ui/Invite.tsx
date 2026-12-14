@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Platform, Share, Text, View } from 'react-native';
@@ -15,7 +16,9 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   const colors = useColors();
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
-  const link = Linking.createURL(`add/${me.friendCode}`);
+  // With a published web app every link goes there, so iPhones can use it too.
+  const web = process.env.EXPO_PUBLIC_WEB_URL;
+  const link = web ? `${web}/add/${me.friendCode}` : Linking.createURL(`add/${me.friendCode}`);
   const send = async (value: string) => {
     await api.requestFriend(value);
     setCode('');
@@ -25,7 +28,7 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   return (
     <>
       {Platform.OS !== 'web' && (
-        <Button title={scanning ? 'Scannen abbrechen' : '📷 QR-Code scannen'} secondary onPress={() => setScanning(!scanning)} />
+        <Button title={scanning ? t('Scannen abbrechen') : t('📷 QR-Code scannen')} secondary onPress={() => setScanning(!scanning)} />
       )}
       {scanning && (
         <Scanner
@@ -35,21 +38,21 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
           }}
         />
       )}
-      <Input placeholder="Code oder Link deines Freundes" value={code} onChangeText={setCode} autoCapitalize="none" />
-      <Button title="Anfrage senden" onPress={() => send(code)} />
+      <Input placeholder={t('Code oder Link deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
+      <Button title={t('Anfrage senden')} onPress={() => send(code)} />
 
       <Card>
-        <T big>Dein Einladungscode</T>
-        <T dim>Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.</T>
+        <T big>{t('Dein Einladungscode')}</T>
+        <T dim>Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
         <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
           <QRCode value={link} size={160} />
         </View>
         <Text selectable style={{ color: colors.dim, fontSize: 12 }}>{link}</Text>
-        <Button title="Code teilen" secondary onPress={() => Share.share({ message: `Werde mein Freund bei DurstRadar:\n${link}` })} />
+        <Button title={t('Code teilen')} secondary onPress={() => Share.share({ message: `${t('Werde mein Freund bei DurstRadar:')}\n${link}` })} />
         <Button
-          title="Neuen Code erzeugen"
+          title={t('Neuen Code erzeugen')}
           secondary
-          onPress={() => confirm('Neuer Code?', 'Der alte Einladungscode gilt dann nicht mehr.', 'Neuen Code erzeugen', () => api.renewCode())}
+          onPress={() => confirm(t('Neuer Code?'), 'Der alte Einladungscode gilt dann nicht mehr.', 'Neuen Code erzeugen', () => api.renewCode())}
         />
       </Card>
     </>

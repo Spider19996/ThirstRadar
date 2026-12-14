@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -19,7 +20,7 @@ export default function ProfileScreen() {
       })}>
       <Text style={{ fontSize: 20 }}>{icon}</Text>
       <View style={{ flex: 1 }}>
-        <T>{title}</T>
+        <T>{t(title)}</T>
       </View>
       <Text style={{ color: colors.dim, fontSize: 20 }}>›</Text>
     </Pressable>
@@ -32,10 +33,12 @@ export default function ProfileScreen() {
         <T big>{me.name}</T>
       </View>
       {item('profile', '🙂', 'Name und Bild')}
+      {item('body', '⚖️', 'Körperdaten')}
       {item('privacy', '🔒', 'Privatsphäre')}
       {item('account', '🔑', 'Konto und Sicherung')}
+      {item('data', '🗄️', 'Daten und Speicherung')}
       {item('advanced', '🛠️', 'Erweitert')}
-      <T dim>DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.</T>
+      <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
     </Screen>
   );
 }

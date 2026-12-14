@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // No server of our own: every message is encrypted for one recipient and parked on Nostr relays.
 // The state (friends, check-ins) lives only on the device and is rebuilt from those messages.
+import { t } from '../lib/i18n.ts';
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event } from 'nostr-tools/pure';
 import * as nip19 from 'nostr-tools/nip19';
 import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
+import type { PushKind } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
 import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
 
@@ -22,22 +24,25 @@ type Body =
   | { t: 'backup'; data: Backup }
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
-  | { t: 'history'; entries: Shared[] };
+  | { t: 'history'; entries: Shared[] }
+  | { t: 'push'; token: string };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
 /** `at` orders messages; `relays` are the sender's own additional mailboxes. */
 type Message = Body & { at: number; relays?: string[] };
 
 type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
-type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[]; avatar?: string; hideHistory?: boolean; badges?: string[] };
+type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[]; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string> };
 type State = Backup & {
-  checkins: Record<string, Checkin>; seen: string[]; backupAt: number; log: LogEntry[]; phones: Record<string, string>;
+  checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   avatars: Record<string, string>; worn: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
 };
 
 const HOUR = 3_600_000;
 const MAX_HOURS = 12;
 const MAX_INCOMING = 50;
+/** The backup expires on the relays after a year, so it is written again long before. */
+const BACKUP_EVERY = 30 * 24 * HOUR;
 const WRAP = 1059; // NIP-59 gift wrap
 const SEAL = 13;
 const RUMOR = 14;
@@ -122,10 +127,13 @@ function unwrap(event: Event, me: Uint8Array): { from: string; message: Message 
 }
 
 const DEMO_PREFIX = 'DEMO-';
+/** A push address as browsers hand it out. */
+const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
 /** `demo` makes a separate, short-lived instance whose invite codes only work among demo accounts. */
-export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: {
+export function createNostrApi({ keyStore, data, defaultRelays, demo = false, push }: {
   keyStore: Store; data: Store; defaultRelays: string[]; demo?: boolean;
+  push?: (tokens: string[], kind: PushKind) => Promise<void>;
 }): Api {
   const prefix = demo ? DEMO_PREFIX : '';
   const pool = new SimplePool();
@@ -153,7 +161,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     if (sk) {
       const s = await load();
       if (!(await data.get())) await save(s); // keeps the invite secret stable
-      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, shareHistory: !s.hideHistory, badges: s.badges ?? [] };
+      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, shareHistory: !s.hideHistory, badges: icons(s.badges), keepCode: !!s.keepCode };
     }
     listeners.forEach((l) => l(profile));
   };
@@ -163,15 +171,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     const event = wrap({ ...body, at: Date.now(), relays: s.relays }, sk, to, demo ? Math.min(ttl, 24 * 3600) : ttl);
     const relays = [...new Set([...defaultRelays, ...s.relays, ...(s.friends[to]?.relays ?? [])])];
     await Promise.any(pool.publish(relays, event)).catch(() => {
-      throw new Error('Kein Briefkasten erreichbar. Bist du online?');
+      throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
     });
   }
 
   /** Own encrypted copy of the friend list, so a restored account gets its friends back. */
   async function backUp(sk: Uint8Array, s: State) {
-    const { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges } = s;
+    const { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges, keepCode, tokens } = s;
     s.backupAt = Date.now();
-    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges } }, 365 * 24 * 3600);
+    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges, keepCode, tokens } }, 365 * 24 * 3600);
   }
 
   const sharedHistory = (s: State): Shared[] =>
@@ -183,11 +191,16 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
   }
   const shareHistory = (sk: Uint8Array, s: State, targets?: string[]) =>
     tell(sk, s, { t: 'history', entries: sharedHistory(s) }, targets);
+  /** A push service that is down must not fail what the user just did. */
+  const wake = (s: State, targets: string[], kind: PushKind) =>
+    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []), kind).catch(() => {});
+
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
+    if (s.myToken) await tell(sk, s, { t: 'push', token: s.myToken }, [to]);
   }
 
   async function apply(sk: Uint8Array, s: State, from: string, m: Message) {
@@ -208,6 +221,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       if (!contact) {
         if (Object.values(s.friends).filter((f) => f.state === 'incoming').length >= MAX_INCOMING) return;
         s.friends[from] = { name, state: 'incoming', relays };
+        // A code is good for one request, unless the owner wants to keep it.
+        if (!s.keepCode) s.secret = prefix + random(10);
       } else if (contact.state !== 'incoming') {
         Object.assign(contact, { name, state: 'friend' });
         await send(sk, s, from, { t: 'accept', name: s.name });
@@ -225,6 +240,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       delete s.avatars[from];
       delete s.worn[from];
       delete s.histories[from];
+      delete s.tokens?.[from];
       for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === from) delete s.checkins[key];
     }
     if (contact.state !== 'friend') return;
@@ -233,6 +249,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       if (data) s.avatars[from] = data;
       else delete s.avatars[from];
     }
+    if (m.t === 'push' && isToken(m.token)) (s.tokens ??= {})[from] = m.token;
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -285,6 +302,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         Number(b.opened?.message.t === 'backup') - Number(a.opened?.message.t === 'backup') ||
         (a.opened?.message.at ?? 0) - (b.opened?.message.at ?? 0));
     let contactsChanged = false;
+    const code = s.secret;
     for (const { id, opened } of fresh) {
       if (opened) {
         await apply(sk, s, opened.from, opened.message);
@@ -295,7 +313,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     s.seen = s.seen.slice(-2000);
     for (const [key, c] of Object.entries(s.checkins)) if (Date.parse(c.expiresAt) <= Date.now()) delete s.checkins[key];
     if (contactsChanged) await backUp(sk, s);
+    // A missed refresh is made up for next time.
+    else if (s.name && Date.now() - s.backupAt > BACKUP_EVERY) await backUp(sk, s).catch(() => {});
     await save(s);
+    if (s.secret !== code) await publishProfile();
     return s;
   }
 
@@ -303,7 +324,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
   const act = (fn: (sk: Uint8Array, s: State) => Promise<void> | void) =>
     queued(async () => {
       const sk = await secretKey();
-      if (!sk) throw new Error('Nicht angemeldet');
+      if (!sk) throw new Error(t('Nicht angemeldet'));
       const s = await sync(sk);
       await fn(sk, s);
       await save(s);
@@ -336,7 +357,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         await keyStore.set(toHex(generateSecretKey()));
         await publishProfile();
       }),
-    restoreAccount: (key) =>
+    restoreAccount: (key, keepData) =>
       queued(async () => {
         let sk: Uint8Array;
         try {
@@ -344,9 +365,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           if (decoded.type !== 'nsec') throw new Error();
           sk = decoded.data;
         } catch {
-          throw new Error('Das ist kein gültiger Sicherungsschlüssel (er beginnt mit „nsec1“).');
+          throw new Error(t('Das ist kein gültiger Sicherungsschlüssel (er beginnt mit „nsec1“).'));
         }
-        await data.set('');
+        // After a system backup was restored, the state on the device belongs to this key.
+        if (!keepData) await data.set('');
         await keyStore.set(toHex(sk));
         await sync(sk);
         await publishProfile();
@@ -357,7 +379,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     },
     getRelays: async () => (await load()).relays,
     async setRelays(relays) {
-      if (!relays.every(isRelayUrl)) throw new Error('Adressen müssen mit wss:// beginnen.');
+      if (!relays.every(isRelayUrl)) throw new Error(t('Adressen müssen mit wss:// beginnen.'));
       await act(async (sk, s) => {
         s.relays = relays.slice(0, 3);
         await backUp(sk, s);
@@ -385,10 +407,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       });
       await publishProfile();
     },
+    async setKeepCode(keep) {
+      await act(async (sk, s) => {
+        s.keepCode = keep;
+        await backUp(sk, s);
+      });
+      await publishProfile();
+    },
     friends: () =>
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
-          id, name: f.nickname || f.name || 'Neuer Kontakt', ownName: f.nickname ? f.name : undefined, state: f.state,
+          id, name: f.nickname || f.name || t('Neuer Kontakt'), ownName: f.nickname ? f.name : undefined, state: f.state,
           phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id],
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
@@ -403,7 +432,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       act((_, s) => {
         if (!phone.trim()) return void delete s.phones[id];
         const number = whatsappNumber(phone);
-        if (!number) throw new Error('Das sieht nicht nach einer Handynummer aus.');
+        if (!number) throw new Error(t('Das sieht nicht nach einer Handynummer aus.'));
         if (s.friends[id]) s.phones[id] = number;
       }),
     requestFriend: (code) =>
@@ -415,11 +444,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           if (decoded.type !== 'npub' || !secret) throw new Error();
           to = decoded.data;
         } catch {
-          throw new Error('Code unbekannt');
+          throw new Error(t('Code unbekannt'));
         }
         if (secret.startsWith(DEMO_PREFIX) !== demo)
-          throw new Error(demo ? 'Das ist ein echter Code. In der Demo gehen nur Demo-Codes.' : 'Das ist ein Demo-Code. Starte zuerst „Demo zu zweit“.');
-        if (to === getPublicKey(sk)) throw new Error('Das ist dein eigener Code.');
+          throw new Error(demo ? t('Das ist ein echter Code. In der Demo gehen nur Demo-Codes.') : t('Das ist ein Demo-Code. Starte zuerst „Demo zu zweit“.'));
+        if (to === getPublicKey(sk)) throw new Error(t('Das ist dein eigener Code.'));
         s.blocked = s.blocked.filter((b) => b !== to);
         if (s.friends[to]?.state === 'friend') return;
         await send(sk, s, to, { t: 'request', name: s.name, secret });
@@ -470,7 +499,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
       await publishProfile();
     },
     async setAvatar(data) {
-      if (data && !picture(data)) throw new Error('Das Bild ist zu groß.');
+      if (data && !picture(data)) throw new Error(t('Das Bild ist zu groß.'));
       await act(async (sk, s) => {
         s.avatar = data ?? undefined;
         await backUp(sk, s);
@@ -485,6 +514,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           .map((c) => ({
             ...c,
+            mine: !(c.userId in s.friends),
             userName: nick(c.userId, c.userName),
             avatar: c.userId in s.friends ? s.avatars[c.userId] : s.avatar,
             badges: c.userId in s.friends ? s.worn[c.userId] : s.badges,
@@ -508,6 +538,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
         await shareHistory(sk, s);
+        await wake(s, friendPubkeys(s), 'checkin');
       }),
     endCheckin: (key) =>
       act(async (sk, s) => {
@@ -527,10 +558,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
         c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind }];
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
+        await wake(s, [c.userId], 'response');
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),
-    registerPushToken: async () => {},
+    async registerPushToken(token) {
+      if (!isToken(token) || (await load()).myToken === token) return;
+      await act(async (sk, s) => {
+        s.myToken = token;
+        await tell(sk, s, { t: 'push', token });
+      });
+    },
   };
 
   async function drop(sk: Uint8Array, s: State, id: string) {
@@ -540,6 +578,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false }: 
     delete s.avatars[id];
     delete s.worn[id];
     delete s.histories[id];
+    delete s.tokens?.[id];
     for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === id) delete s.checkins[key];
     await backUp(sk, s);
   }

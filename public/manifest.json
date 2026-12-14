@@ -1,0 +1,10 @@
+{
+  "name": "DurstRadar",
+  "short_name": "DurstRadar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2A900",
+  "theme_color": "#F2A900",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png" }]
+}

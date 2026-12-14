@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Personal settings that are never sent to anyone: they stay in the app's storage on this device.
+import { t } from '@/lib/i18n';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { Position } from '@/data/types';
+import { BASE_DRINKS, type Drink } from './drinks';
+import type { Body, Sip } from './promille';
+
+const read = async <T>(key: string, fallback: T): Promise<T> => JSON.parse((await AsyncStorage.getItem(key)) || 'null') ?? fallback;
+const write = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
+
+export const getHome = () => read<Position | null>('home', null);
+export const setHome = (p: Position | null) => write('home', p);
+
+export const getBody = () => read<Body | null>('body', null);
+export const setBody = (b: Body | null) => write('body', b);
+
+export const getDrinks = async () => [...BASE_DRINKS, ...(await read<Drink[]>('drinks', []))];
+export async function addDrink(drink: Drink) {
+  if ((await getDrinks()).some((d) => d.name.toLowerCase() === drink.name.toLowerCase()))
+    throw new Error(t('Dieses Getränk gibt es schon.'));
+  await write('drinks', [...(await read<Drink[]>('drinks', [])), drink]);
+}
+export const removeDrink = async (name: string) =>
+  write('drinks', (await read<Drink[]>('drinks', [])).filter((d) => d.name !== name));
+
+/** What was drunk within the last day. */
+export const getSips = async () => (await read<Sip[]>('sips', [])).filter((s) => s.at > Date.now() - 24 * 3_600_000);
+export async function addSip(name: string) {
+  const drink = (await getDrinks()).find((d) => d.name === name);
+  if (drink?.abv) await write('sips', [...(await getSips()), { at: Date.now(), ml: drink.ml, abv: drink.abv }]);
+}
+export const removeLastSip = async () => write('sips', (await getSips()).slice(0, -1));
