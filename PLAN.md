@@ -5,7 +5,7 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 ## 1. Frame
 - **A web app for a circle of friends**, on Android, iPhone (added to the home screen) and desktop. No stores.
 - **No server of its own**, apart from a tiny push forwarder that sees no content. Messages are end-to-end encrypted (NIP-44, wrapped as in NIP-59) and stored on public Nostr relays.
-- **Account:** a key pair on the device, backed up as QR code or in a password manager. No reset.
+- **Account:** a key pair on the device, backed up as a key file or in a password manager. No reset.
 - **GPL-3.0-or-later.** Expo/React Native for web, TypeScript.
 
 ## 2. Features
@@ -38,7 +38,7 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Grouped map markers, navigation from the map | 1 | 🟡 |
 | Selectable sharing time (1 to 8 h), duration in the history | 1 | 🟡 |
 | German and English | 7 | 🟡 |
-| Home, restore from a QR screenshot | 1 | 🟡 |
+| Home, key file backup | 1 | 🟡 |
 | Offline indicator, more languages | 7 | ⬜ |
 | Several accounts on one device | 1 | 🟡 |
 

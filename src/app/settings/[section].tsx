@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Share, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import type { Position } from '@/data/types';
@@ -18,7 +16,9 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, confirm, Input, Row, Screen, T, useColors } from '@/ui';
+import { Button, confirm, Input, Row, Screen, T } from '@/ui';
+import { downloadKey } from '@/lib/passwords';
+import { KeyForm } from '@/ui/KeyForm';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
@@ -167,22 +167,18 @@ function Privacy() {
 
 function Account() {
   const me = useSession()!;
-  const colors = useColors();
   const [backup, setBackup] = useState<string | null>(null);
+  useEffect(() => {
+    api.backupKey().then(setBackup);
+  }, [me.id]);
   return (
     <>
       <T big>{t('Konto sichern')}</T>
-      <T dim>{t('Nur mit diesem Schlüssel kommst du nach einer Neuinstallation zurück. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>
-      <Button title={backup ? t('Schlüssel verbergen') : t('Schlüssel anzeigen')} secondary onPress={async () => setBackup(backup ? null : await api.backupKey())} />
+      <T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>
       {backup && (
         <>
-          <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
-            <QRCode value={backup} size={180} />
-          </View>
-          <T dim>{t('Mach einen Screenshot vom QR-Code oder sichere den Schlüssel als Text. Beides niemandem zeigen.')}</T>
-          <Text selectable style={{ color: colors.text, fontSize: 13 }}>{backup}</Text>
-          <Button title={t('📋 Schlüssel kopieren')} secondary onPress={() => Clipboard.setStringAsync(backup)} />
-          <Button title={t('In Passwortmanager speichern')} secondary onPress={() => Share.share({ message: backup })} />
+          <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
+          <KeyForm name={me.name} value={backup} />
         </>
       )}
       <Accounts />
