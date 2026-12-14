@@ -42,10 +42,10 @@ export async function addSip(name: string) {
   const drink = (await getDrinks()).find((d) => d.name === name);
   if (drink?.abv) await write('sips', [...(await getSips()), { at: Date.now(), ml: drink.ml, abv: drink.abv }]);
 }
-/** For a check-in that was taken back right away: it was a mistake, not a drink. */
+/** Takes back the drink that was counted with a check-in started at `time`. */
 export async function removeSipSince(time: number) {
   const sips = await getSips();
-  const first = sips.findIndex((s) => s.at >= time);
+  const first = sips.findIndex((s) => s.at >= time && s.at < time + 5 * 60_000);
   if (first >= 0) await write('sips', sips.filter((_, i) => i !== first));
 }
 export const clearSips = () => write('sips', []);

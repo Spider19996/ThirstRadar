@@ -544,4 +544,8 @@ export const en: Record<string, string> = {
   'Alle entfernen': 'Remove all',
   'Alle entfernen?': 'Remove all?',
   'Die Zählung der letzten 24 Stunden beginnt von vorn.': 'The count of the last 24 hours starts over.',
+  '↩ Zurücknehmen': '↩ Take back',
+  'Zurücknehmen?': 'Take it back?',
+  'Zurücknehmen': 'Take back',
+  'Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.': 'The check-in also leaves the history, and the drink is not counted.',
 };

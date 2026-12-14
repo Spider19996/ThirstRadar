@@ -60,6 +60,8 @@ export interface Api {
   activeCheckins(): Promise<Checkin[]>;
   checkIn(c: NewCheckin): Promise<void>;
   endCheckin(id: string): Promise<void>;
+  /** Ends it and removes it from the diaries, as if it had not happened. */
+  retractCheckin(id: string): Promise<void>;
   respond(checkinId: string, kind: ResponseKind): Promise<void>;
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;

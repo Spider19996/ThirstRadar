@@ -77,13 +77,7 @@ export default function Home() {
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Chip icon="✕" label={t('Beenden')} onPress={async () => {
-                  await act(api.endCheckin(c.id));
-                  const started = Date.parse(c.createdAt);
-                  if (Date.now() - started > 2 * 60_000) return;
-                  await removeSipSince(started);
-                  setCounted((n) => n + 1);
-                }} />
+                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />
               ) : (
                 <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
               )}
@@ -92,6 +86,18 @@ export default function Home() {
               <Text style={{ color: colors.text, fontSize: 13 }}>
                 {c.responses.map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
               </Text>
+            )}
+            {mine && (
+              <Chip
+                label={t('↩ Zurücknehmen')}
+                onPress={() =>
+                  confirm(t('Zurücknehmen?'), t('Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.'), t('Zurücknehmen'), async () => {
+                    await act(api.retractCheckin(c.id));
+                    await removeSipSince(Date.parse(c.createdAt));
+                    setCounted((n) => n + 1);
+                  })
+                }
+              />
             )}
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8 }}>

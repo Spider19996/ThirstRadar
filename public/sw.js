@@ -14,6 +14,8 @@ function words(note, german) {
       title: german ? `🍻 ${name} trinkt ${drink}` : `🍻 ${name} is having ${drink}`,
       body: [place && `📍 ${place}`, german ? `seit ${time} Uhr` : `since ${time}`].filter(Boolean).join(' · '),
     };
+  if (note.kind === 'retract')
+    return { title: german ? `↩ ${name} hat es zurückgenommen` : `↩ ${name} took it back`, body: drink };
   const title =
     note.kind === 'coming'
       ? german ? `🏃 ${name} ist dabei` : `🏃 ${name} is in`

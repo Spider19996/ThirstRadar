@@ -103,6 +103,15 @@ test('friends, check-in, answer, restore and block without a server', async () =
   await again.restoreAccount(await robin.api.backupKey());
   assert.deepEqual((await again.friends()).map((f) => [f.name, f.state]), [['Dulli', 'friend']]);
 
+  const diary = (await robin.api.history()).length;
+  await robin.api.checkIn({ drink: 'Kaffee' });
+  const mistake = (await anna.api.activeCheckins()).find((c) => c.drink === 'Kaffee');
+  await anna.api.respond(mistake.id, 'coming');
+  await robin.api.retractCheckin((await robin.api.activeCheckins()).find((c) => c.drink === 'Kaffee').id);
+  assert.ok(!(await anna.api.activeCheckins()).some((c) => c.drink === 'Kaffee'));
+  assert.ok(!(await anna.api.history()).some((e) => e.drink === 'Kaffee'));
+  assert.equal((await robin.api.history()).length, diary);
+
   await robin.api.removeFriend((await robin.api.friends())[0].id);
   assert.equal((await anna.api.friends()).length, 0);
   assert.equal((await anna.api.activeCheckins()).length, 0);

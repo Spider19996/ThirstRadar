@@ -19,7 +19,8 @@ type Body =
   | { t: 'accept'; name: string }
   | { t: 'remove' }
   | { t: 'checkin'; id: string; drink: string; place?: string; position?: Position; createdAt: number; hours?: number }
-  | { t: 'end'; id: string }
+  /** `retract`: it never happened, so it leaves the diary too. */
+  | { t: 'end'; id: string; retract?: boolean }
   /** `to` is only set in the copy for your own other devices: whose check-in you answered. */
   | { t: 'response'; id: string; kind: ResponseKind; name: string; to?: string }
   /** Only between your own devices: what changed in the diary and the settings. */
@@ -394,6 +395,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         responses: [],
       };
     }
+    if (m.t === 'end' && m.retract) s.log = s.log.filter((e) => e.key !== `${from}:${m.id}`);
     if (m.t === 'end') {
       const entry = s.log.find((e) => e.key === `${from}:${m.id}`);
       if (entry) entry.until = Math.min(entry.until ?? Date.now(), Math.max(m.at, entry.at));
@@ -703,6 +705,18 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         const entry = s.log.find((e) => e.key === key);
         if (entry) entry.until = Date.now();
         await shareHistory(sk, s);
+      }),
+    retractCheckin: (key) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const id = key.split(':')[1];
+        const c = s.checkins[key];
+        await tell(sk, s, { t: 'end', id, retract: true }, [...friendPubkeys(s), me]);
+        delete s.checkins[key];
+        s.log = s.log.filter((e) => e.key !== key);
+        await shareHistory(sk, s);
+        // Replaces the notification that is on their screen by now.
+        if (c) await wake(s, friendPubkeys(s), { kind: 'retract', from: me, name: s.name, drink: c.drink, at: Date.now() });
       }),
     respond: (key, kind) =>
       act(async (sk, s) => {
