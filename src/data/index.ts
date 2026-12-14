@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { createNostrApi, type Store } from './nostr';
+import { createLink, createNostrApi, type Store } from './nostr';
 import { sendPush } from './push';
 import type { Api } from './types';
 
@@ -14,6 +14,21 @@ const local = (name: string): Store => ({
   set: (v) => AsyncStorage.setItem(name, v),
 });
 
+// Home and own drinks, which your other devices should have too.
+const extras: Store = {
+  get: async () => {
+    const [home, drinks] = await Promise.all([AsyncStorage.getItem('home'), AsyncStorage.getItem('drinks')]);
+    return home || drinks ? JSON.stringify({ home, drinks }) : null;
+  },
+  set: async (v) => {
+    const { home, drinks } = JSON.parse(v);
+    if (home) await AsyncStorage.setItem('home', home);
+    if (drinks) await AsyncStorage.setItem('drinks', drinks);
+  },
+};
+
+export const startLink = () => createLink(DEFAULT_RELAYS);
+
 /** How often open screens refresh. */
 export const refreshMs = testRelay ? 4_000 : 15_000;
 
@@ -21,7 +36,7 @@ export const refreshMs = testRelay ? 4_000 : 15_000;
 const accounts = new Map<string, Api>();
 const account = (id: string) => {
   let a = accounts.get(id);
-  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, push: sendPush })));
+  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, push: sendPush, extras })));
   return a;
 };
 
@@ -74,6 +89,9 @@ export async function removeSlot() {
   await saveIds(rest.length ? rest : ['']);
   await select(rest[0] ?? '');
 }
+
+/** Back to the sign-in screen from an account that has no name yet. */
+export const cancelSetup = () => active.signOut();
 
 const leave = (method: 'signOut' | 'deleteAccount') => async () => {
   await active[method]();

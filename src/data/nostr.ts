@@ -20,22 +20,29 @@ type Body =
   | { t: 'remove' }
   | { t: 'checkin'; id: string; drink: string; place?: string; position?: Position; createdAt: number; hours?: number }
   | { t: 'end'; id: string }
-  | { t: 'response'; id: string; kind: ResponseKind; name: string }
+  /** `to` is only set in the copy for your own other devices: whose check-in you answered. */
+  | { t: 'response'; id: string; kind: ResponseKind; name: string; to?: string }
+  /** Only between your own devices: what changed in the diary and the settings. */
+  | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
+  /** The secret key, for a device that shows its sign-in code. */
+  | { t: 'link'; key: string }
   | { t: 'backup'; data: Backup }
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
   | { t: 'history'; entries: Shared[] }
-  | { t: 'push'; token: string };
+  | { t: 'push'; token: string; off?: boolean };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
 /** `at` orders messages. */
 type Message = Body & { at: number };
 
 type Contact = { name: string; nickname?: string; state: Friend['state'] };
-type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string> };
+type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   avatars: Record<string, string>; worn: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
+  /** The diary as your other devices last got it, to send only what changed. */
+  synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
 };
 
 const HOUR = 3_600_000;
@@ -43,6 +50,12 @@ const MAX_HOURS = 12;
 const MAX_INCOMING = 50;
 /** The backup expires on the relays after a year, so it is written again long before. */
 const BACKUP_EVERY = 30 * 24 * HOUR;
+/** Changes between your devices only have to outlast the next full copy. */
+const CHANGES_TTL = 60 * 24 * 3600;
+/** Entries per message: one message must stay below 64 KB. */
+const CHUNK = 80;
+const MAX_DEVICES = 5;
+const LINK = 'durstradar-link:';
 const WRAP = 1059; // NIP-59 gift wrap
 const SEAL = 13;
 const RUMOR = 14;
@@ -127,8 +140,29 @@ function unwrap(event: Event, me: Uint8Array): { from: string; message: Message 
 /** A push address as browsers hand it out. */
 const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
-export function createNostrApi({ keyStore, data, defaultRelays, push }: {
+/** For a device that is not signed in yet: show `code`, and `key` resolves once another device answers it. */
+export function createLink(relays: string[]) {
+  const me = generateSecretKey();
+  const pool = new SimplePool();
+  let stopped = false;
+  const key = (async () => {
+    while (!stopped) {
+      const events = await pool.querySync(relays, { kinds: [WRAP], '#p': [getPublicKey(me)] }, { maxWait: 3000 });
+      for (const e of events) {
+        const message = unwrap(e, me)?.message;
+        if (message?.t === 'link') return message.key;
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return null;
+  })();
+  return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
+}
+
+export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: {
   keyStore: Store; data: Store; defaultRelays: string[];
+  /** Settings kept outside the account's state that your other devices should have too. */
+  extras?: Store;
   push?: (tokens: string[], kind: PushKind) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
@@ -166,13 +200,44 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
     await Promise.any(pool.publish(defaultRelays, event)).catch(() => {
       throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
     });
+    // A device must not apply its own messages to itself later on.
+    s.seen.push(event.id);
+  }
+
+  /** Best effort: a copy for your other devices. */
+  const toMyDevices = (sk: Uint8Array, s: State, body: Body, ttl = CHANGES_TTL) =>
+    send(sk, s, getPublicKey(sk), body, ttl);
+
+  async function sendLog(sk: Uint8Array, s: State, entries: LogEntry[], ttl?: number) {
+    for (let i = 0; i < entries.length; i += CHUNK) await toMyDevices(sk, s, { t: 'sync', log: entries.slice(i, i + CHUNK) }, ttl);
+  }
+
+  /** Sends what changed in the diary since last time. */
+  async function syncLog(sk: Uint8Array, s: State) {
+    const before = s.synced ?? {};
+    const after = Object.fromEntries(s.log.map((e) => [e.key, JSON.stringify(e)]));
+    const changed = s.log.filter((e) => before[e.key] !== after[e.key]);
+    const removed = Object.keys(before).filter((key) => !(key in after));
+    if (!changed.length && !removed.length) return;
+    await sendLog(sk, s, changed);
+    if (removed.length) await toMyDevices(sk, s, { t: 'sync', removed });
+    s.synced = after;
+  }
+
+  /** Everything at once, for a device that joins later. */
+  async function snapshot(sk: Uint8Array, s: State) {
+    const year = 365 * 24 * 3600;
+    await sendLog(sk, s, s.log, year);
+    const own = (await extras?.get()) || undefined;
+    await toMyDevices(sk, s, { t: 'sync', phones: s.phones, extras: own }, year);
+    s.snapshotAt = Date.now();
   }
 
   /** Own encrypted copy of the friend list, so a restored account gets its friends back. */
   async function backUp(sk: Uint8Array, s: State) {
-    const { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens } = s;
+    const { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } = s;
     s.backupAt = Date.now();
-    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens } }, 365 * 24 * 3600);
+    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } }, 365 * 24 * 3600);
   }
 
   const sharedHistory = (s: State): Shared[] =>
@@ -186,14 +251,45 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
     tell(sk, s, { t: 'history', entries: sharedHistory(s) }, targets);
   /** A push service that is down must not fail what the user just did. */
   const wake = (s: State, targets: string[], kind: PushKind) =>
-    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []), kind).catch(() => {});
+    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), kind).catch(() => {});
 
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
-    if (s.myToken) await tell(sk, s, { t: 'push', token: s.myToken }, [to]);
+    for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
+  }
+
+  /** What another of your devices did. */
+  async function applyOwn(s: State, me: string, m: Message) {
+    if (m.t === 'sync') {
+      const incoming = new Map((m.log ?? []).map((e) => [e.key, e]));
+      const gone = new Set(m.removed ?? []);
+      s.log = [...s.log.filter((e) => !gone.has(e.key) && !incoming.has(e.key)), ...incoming.values()];
+      trim(s);
+      // They have these already.
+      s.synced ??= {};
+      for (const e of incoming.values()) s.synced[e.key] = JSON.stringify(e);
+      for (const key of gone) delete s.synced[key];
+      if (m.phones) s.phones = m.phones;
+      if (m.extras && m.at > (s.extrasAt ?? 0)) {
+        await extras?.set(m.extras);
+        s.extrasAt = m.at;
+      }
+    }
+    if (m.t === 'checkin') {
+      const id = `${me}:${m.id}`;
+      s.checkins[id] ??= {
+        id, userId: me, userName: s.name, drink: m.drink, place: m.place, position: m.position,
+        createdAt: new Date(m.createdAt).toISOString(), expiresAt: new Date(m.createdAt + lifetime(m.hours)).toISOString(), responses: [],
+      };
+    }
+    if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
+    if (m.t === 'response') {
+      const c = s.checkins[`${m.to}:${m.id}`];
+      if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind: m.kind }];
+    }
   }
 
   async function apply(sk: Uint8Array, s: State, from: string, m: Message) {
@@ -202,7 +298,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
       if (from === me && m.at > s.backupAt) Object.assign(s, m.data, { backupAt: m.at });
       return;
     }
-    if (from === me) return;
+    if (from === me) return applyOwn(s, me, m);
     const contact = s.friends[from];
 
     if (m.t === 'request') {
@@ -240,7 +336,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
       if (data) s.avatars[from] = data;
       else delete s.avatars[from];
     }
-    if (m.t === 'push' && isToken(m.token)) (s.tokens ??= {})[from] = m.token;
+    if (m.t === 'push' && isToken(m.token)) {
+      // One address per device of this friend.
+      const others = [s.tokens?.[from] ?? []].flat().filter((known) => known !== m.token);
+      (s.tokens ??= {})[from] = (m.off ? others : [...others, m.token]).slice(-MAX_DEVICES);
+    }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -306,6 +406,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
     if (contactsChanged) await backUp(sk, s);
     // A missed refresh is made up for next time.
     else if (s.name && Date.now() - s.backupAt > BACKUP_EVERY) await backUp(sk, s).catch(() => {});
+    if (s.name && Date.now() - (s.snapshotAt ?? 0) > BACKUP_EVERY) await snapshot(sk, s).catch(() => {});
+    await syncLog(sk, s).catch(() => {});
     await save(s);
     if (s.secret !== code) await publishProfile();
     return s;
@@ -318,6 +420,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
       if (!sk) throw new Error(t('Nicht angemeldet'));
       const s = await sync(sk);
       await fn(sk, s);
+      await syncLog(sk, s).catch(() => {});
       await save(s);
     });
   // Signed out there is simply nothing to see: a screen may still be refreshing at that moment.
@@ -367,7 +470,38 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
       const sk = await secretKey();
       return sk ? nip19.nsecEncode(sk) : null;
     },
-    signOut: forget,
+    async signOut() {
+      // Friends stop ringing this device; offline that has to wait for the service to drop it.
+      await act(async (sk, s) => {
+        const token = s.myToken;
+        if (!token) return;
+        s.myTokens = s.myTokens?.filter((known) => known !== token);
+        await tell(sk, s, { t: 'push', token, off: true });
+        await backUp(sk, s);
+      }).catch(() => {});
+      await forget();
+    },
+    linkDevice: (code) =>
+      act(async (sk, s) => {
+        let to: string;
+        try {
+          const decoded = nip19.decode(code.trim().slice(LINK.length));
+          if (!code.trim().startsWith(LINK) || decoded.type !== 'npub') throw new Error();
+          to = decoded.data;
+        } catch {
+          throw new Error(t('Das ist kein Anmelde-Code.'));
+        }
+        await snapshot(sk, s);
+        await backUp(sk, s);
+        await send(sk, s, to, { t: 'link', key: nip19.nsecEncode(sk) }, 300);
+      }),
+    syncSettings: () =>
+      act(async (sk, s) => {
+        const own = await extras?.get();
+        if (!own) return;
+        s.extrasAt = Date.now();
+        await toMyDevices(sk, s, { t: 'sync', extras: own });
+      }),
     async deleteAccount() {
       await act(async (sk, s) => {
         for (const pk of friendPubkeys(s)) await send(sk, s, pk, { t: 'remove' });
@@ -409,13 +543,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
         s.friends[id].nickname = nickname.trim().slice(0, 40) || undefined;
         await backUp(sk, s);
       }),
-    // Somebody else's phone number: not part of the backup, never leaves this device.
+    // Somebody else's phone number: only ever sent to your own devices.
     setPhone: (id, phone) =>
-      act((_, s) => {
-        if (!phone.trim()) return void delete s.phones[id];
+      act(async (sk, s) => {
         const number = whatsappNumber(phone);
-        if (!number) throw new Error(t('Das sieht nicht nach einer Handynummer aus.'));
-        if (s.friends[id]) s.phones[id] = number;
+        if (phone.trim() && !number) throw new Error(t('Das sieht nicht nach einer Handynummer aus.'));
+        if (!phone.trim()) delete s.phones[id];
+        else if (number && s.friends[id]) s.phones[id] = number;
+        await toMyDevices(sk, s, { t: 'sync', phones: s.phones });
       }),
     requestFriend: (code) =>
       act(async (sk, s) => {
@@ -505,6 +640,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
           friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000)),
         );
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
+        await toMyDevices(sk, s, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000).catch(() => {});
         s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, until: createdAt + length, with: [] });
         trim(s);
         s.checkins[`${me}:${id}`] = {
@@ -517,7 +653,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
     endCheckin: (key) =>
       act(async (sk, s) => {
         const id = key.split(':')[1];
-        await tell(sk, s, { t: 'end', id });
+        await tell(sk, s, { t: 'end', id }, [...friendPubkeys(s), getPublicKey(sk)]);
         delete s.checkins[key];
         const entry = s.log.find((e) => e.key === key);
         if (entry) entry.until = Date.now();
@@ -530,6 +666,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
         const me = getPublicKey(sk);
         await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind, name: s.name }, MAX_HOURS * 3600);
         c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind }];
+        await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind, name: s.name, to: c.userId }, MAX_HOURS * 3600).catch(() => {});
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
         await wake(s, [c.userId], 'response');
@@ -537,9 +674,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push }: {
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),
     async registerPushToken(token) {
-      if (!isToken(token) || (await load()).myToken === token) return;
+      const known = await load();
+      if (!isToken(token) || (known.myToken === token && known.myTokens?.includes(token))) return;
       await act(async (sk, s) => {
         s.myToken = token;
+        s.myTokens = [...(s.myTokens ?? []).filter((other) => other !== token), token].slice(-MAX_DEVICES);
+        await backUp(sk, s);
         await tell(sk, s, { t: 'push', token });
       });
     },

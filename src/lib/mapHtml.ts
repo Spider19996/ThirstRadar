@@ -53,11 +53,14 @@ for (const m of markers) {
 }
 if (focus) map.setView(focus, 17);
 else if (markers.length) map.fitBounds(markers.map((m) => [m.lat, m.lng]), { padding: [60, 60], maxZoom: 16 });
-else if (${!!me}) {
-  const me = ${JSON.stringify(me ? [me.lat, me.lng] : null)};
-  L.circleMarker(me, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map);
-  map.setView(me, 15);
-} else map.setView([51.2, 10.4], 6);
+else if (${!!me}) map.setView(${JSON.stringify(me ? [me.lat, me.lng] : null)}, 15);
+else map.setView([51.2, 10.4], 6);
+// Where you are, as a blue pin that stands apart from the drinks.
+if (${!!me}) {
+  const self = L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 41],
+    html: '<svg width="30" height="42" viewBox="0 0 30 42"><path d="M15 41C11 33 2 24 2 15a13 13 0 0 1 26 0c0 9-9 18-13 26z" fill="#1a73e8" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' });
+  L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(map);
+}
 if (${pick}) {
   let chosen;
   map.on('click', (e) => {

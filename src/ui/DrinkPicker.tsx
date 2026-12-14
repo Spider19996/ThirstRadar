@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { BASE_DRINKS, type Drink } from '@/lib/drinks';
 import { addDrink, getDrinks, removeDrink } from '@/lib/prefs';
+import { api } from '@/data';
 import { Button, confirm, Input, Row, T } from '.';
 
 /** The built-in drinks plus your own. */
@@ -30,6 +31,7 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
           secondary
           onPress={() => confirm(t('Getränk löschen?'), value, 'Löschen', async () => {
             await removeDrink(value);
+            api.syncSettings().catch(console.warn);
             onChange('Bier');
             await load();
           })}
@@ -50,6 +52,7 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
               if (!name || !draft.abv.trim() || !(ml > 0 && ml <= 2000) || !(abv >= 0 && abv <= 96))
                 throw new Error(t('Bitte Name, Menge (bis 2000 ml) und Prozente (0 bis 96) angeben.'));
               await addDrink({ name, ml, abv });
+                api.syncSettings().catch(console.warn);
               await load();
               onChange(name);
               setDraft(undefined);

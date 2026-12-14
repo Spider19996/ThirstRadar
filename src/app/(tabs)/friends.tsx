@@ -74,7 +74,7 @@ export default function Friends() {
                 keyboardType="phone-pad"
                 autoFocus
               />
-              <T dim>{t('Bleibt nur auf diesem Gerät. Leer speichern entfernt die Nummer.')}</T>
+              <T dim>{t('Nur deine eigenen Geräte bekommen sie. Leer speichern entfernt die Nummer.')}</T>
               <Button
                 title={t('Nummer speichern')}
                 onPress={async () => {

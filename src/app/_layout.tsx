@@ -22,13 +22,13 @@ function Screens() {
 
   if (profile === undefined) return null;
   return (
-    // A switched account starts with fresh screens.
-    <Stack key={`${userId}-${language}`}>
+    // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
+    <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
       <Stack.Protected guard={!profile}>
-        <Stack.Screen name="sign-in" options={{ title: t('Anmelden') }} />
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!profile && !ready}>
-        <Stack.Screen name="onboarding" options={{ title: t('Willkommen') }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

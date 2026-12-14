@@ -3,11 +3,18 @@
 As of 2026-12-14. ThirstRadar (DurstRadar) is a free web app. It has no account server, no
 advertising, no analytics and no tracking.
 
-## What stays on your device
+## What is kept on your device
 Everything below is kept in your browser's storage: the secret key, friend list, history (up to 500
 entries), phone numbers, home, body data and your own drinks. It stays until you delete it, sign out or
 clear the site's data. Browsers may also clear it on their own after long disuse, so save your key.
 Home, body data and own drinks are removed individually in the app or by clearing the site's data.
+
+## Your own devices
+Your history, the phone numbers you added, your home and your own drinks are also sent, encrypted to
+yourself, over the relays, so that your other devices and a restored account have them. Full copies are
+kept up to 1 year, changes 60 days. Body data and the blood alcohol estimate stay on the device.
+Signing in another device by QR code sends your secret key, encrypted for that device only, over the
+relays; it expires after 5 minutes.
 
 ## What is sent
 Check-ins, answers, friend requests, your name, picture, badge and (unless switched off) your last 50
@@ -37,7 +44,7 @@ A removed friend keeps the address and could still ring it until you revoke the 
 - Navigation and WhatsApp buttons hand over to those services.
 
 ## Permissions
-Location (to attach it to a check-in), camera (QR codes), notifications. All optional.
+Location (to attach it to a check-in), camera (to sign in another device), notifications. All optional.
 
 ## Deleting your account
 In the app: Profile, "Account and backup", "Delete account". This removes the data from the device and

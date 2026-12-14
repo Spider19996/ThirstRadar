@@ -6,10 +6,12 @@ import { Image, View } from 'react-native';
 import { api, listAccounts, removeSlot } from '@/data';
 import { Button, Screen, T } from '@/ui';
 import { keyFromFile } from '@/lib/passwords';
+import { ShowLinkCode } from '@/ui/Devices';
 import { KeyForm } from '@/ui/KeyForm';
 
 export default function SignIn() {
   const [restore, setRestore] = useState(false);
+  const [link, setLink] = useState(false);
   const [others, setOthers] = useState(false);
   useEffect(() => {
     listAccounts().then((list) => setOthers(list.length > 1));
@@ -24,6 +26,8 @@ export default function SignIn() {
       </View>
       {others && <Button title={t('Zurück zu meinem anderen Konto')} secondary onPress={removeSlot} />}
       <Button title={t('Neu anfangen')} onPress={() => api.createAccount()} />
+      <Button title={t('📱 Mit dem Handy anmelden')} secondary selected={link} onPress={() => setLink(!link)} />
+      {link && <ShowLinkCode />}
       <Button title={t('Konto wiederherstellen')} secondary onPress={() => setRestore(!restore)} />
       {restore && (
         <>

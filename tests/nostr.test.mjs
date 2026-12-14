@@ -9,7 +9,7 @@ import { setLang } from '../src/lib/i18n.ts';
 import { groupMarkers } from '../src/lib/geo.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
-import { createNostrApi } from '../src/data/nostr.ts';
+import { createLink, createNostrApi } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
 setLang('de');
@@ -191,4 +191,29 @@ test('every translated text has an English version', () => {
   setLang('en');
   assert.deepEqual(badges([]).filter((b) => /[äöüß]/i.test(b.title + b.goal + b.category)), []);
   setLang('de');
+});
+
+test('a second device signs in by code and both stay in step', async () => {
+  const robin = await account('Robin');
+  const anna = await account('Anna');
+  await anna.api.requestFriend(robin.code());
+  await robin.api.acceptFriend((await robin.api.friends())[0].id);
+  await robin.api.addEntry({ drink: 'Wein', at: Date.now() - 3_600_000, with: [] });
+
+  const pc = phone();
+  const link = createLink(['ws://localhost:7799']);
+  await robin.api.linkDevice(link.code);
+  await pc.restoreAccount(await link.key);
+  assert.equal((await pc.friends())[0].name, 'Anna');
+  assert.deepEqual((await pc.history()).map((e) => e.drink), ['Wein']);
+
+  await pc.checkIn({ drink: 'Bier' });
+  assert.equal((await robin.api.activeCheckins())[0].mine, true);
+  assert.equal((await robin.api.history()).length, 2);
+
+  await robin.api.deleteEntry((await robin.api.history())[0].key);
+  assert.equal((await pc.history()).length, 1);
+
+  await robin.api.endCheckin((await robin.api.activeCheckins())[0].id);
+  assert.equal((await pc.activeCheckins()).length, 0);
 });

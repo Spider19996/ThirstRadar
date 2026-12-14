@@ -18,6 +18,7 @@ import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Button, confirm, Input, Row, Screen, T } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
+import { LinkDevice } from '@/ui/Devices';
 import { KeyForm } from '@/ui/KeyForm';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
@@ -73,6 +74,7 @@ function Home() {
   const [page, setPage] = useState<string>();
   const save = async (p: Position | null) => {
     await storeHome(p);
+    await api.syncSettings();
     setHome(p);
     setPage(undefined);
   };
@@ -82,7 +84,7 @@ function Home() {
   return (
     <>
       <T big>{t('Zuhause')}</T>
-      <T dim>{home ? t('Gespeichert, nur auf diesem Gerät.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>
+      <T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>
       <Button title={t('🏠 Hier ist mein Zuhause')} secondary onPress={async () => save(await currentPosition())} />
       <Button
         title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
@@ -181,6 +183,7 @@ function Account() {
           <KeyForm name={me.name} value={backup} />
         </>
       )}
+      <LinkDevice />
       <Accounts />
       <T big>{t('Einladungscode')}</T>
       <T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>

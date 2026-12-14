@@ -29,7 +29,7 @@ export default function MapScreen() {
     }, []),
   );
   // The page is only rebuilt when the markers change, so refreshing keeps the current zoom.
-  const html = mapHtml(markers, target && { ...target, label: '' }, { navigate: true, me: markers.length ? undefined : me });
+  const html = mapHtml(markers, target && { ...target, label: '' }, { navigate: true, me });
   return (
     <View style={{ flex: 1, backgroundColor: useColors().bg }}>
       {markers.length === 0 && (

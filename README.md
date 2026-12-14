@@ -14,7 +14,7 @@ account with anybody. In German it is called DurstRadar.
 - History you can add to and delete from, shared with friends unless you switch that off
 - Ranking and badges that reward company and variety, never the amount
 - Your own drinks, and a private, rough blood alcohol estimate
-- Several accounts on one device
+- Several accounts on one device, and one account on several devices; sign a PC in by scanning its code
 - [Privacy policy](PRIVACY.md)
 
 ## How it works

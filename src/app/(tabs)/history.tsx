@@ -77,7 +77,7 @@ export default function History() {
               </View>
             </Card>
           ))}
-          <T dim>{t('Der Verlauf liegt nur auf diesem Gerät. Löschst du die Website-Daten, ist er weg.')}</T>
+          <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
         </>
       ) : (
         <>

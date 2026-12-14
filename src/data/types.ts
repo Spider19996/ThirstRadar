@@ -53,7 +53,7 @@ export interface Api {
   setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
   deleteEntry(key: string): Promise<void>;
-  /** For the WhatsApp button; stays on this device. An empty value removes the number. */
+  /** For the WhatsApp button; only your own devices get it. An empty value removes the number. */
   setPhone(id: string, phone: string): Promise<void>;
   activeCheckins(): Promise<Checkin[]>;
   checkIn(c: NewCheckin): Promise<void>;
@@ -61,4 +61,8 @@ export interface Api {
   respond(checkinId: string, kind: ResponseKind): Promise<void>;
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;
+  /** Signs in the device that shows this code with your account. */
+  linkDevice(code: string): Promise<void>;
+  /** Brings home and own drinks to your other devices. */
+  syncSettings(): Promise<void>;
 }
