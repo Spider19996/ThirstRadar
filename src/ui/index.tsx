@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 import { useContentWidth, useWide } from './layout';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps,
 } from 'react-native';
 
-import { SettingsError } from '@/lib/errors';
 
-export function useColors() {
-  return useColorScheme() === 'dark'
-    ? { bg: '#14110b', card: '#231e14', text: '#fdf6e3', dim: '#b3a98f', accent: '#f2a900', onAccent: '#1b1400' }
-    : { bg: '#fffaf0', card: '#f7edd6', text: '#231c0a', dim: '#756a4c', accent: '#f2a900', onAccent: '#1b1400' };
-}
+export const useColors = () => useTheme().colors;
 
 type Dialog = { title: string; message: string; confirmLabel?: string; action?: () => unknown; copyable?: boolean };
 let openDialog: (d: Dialog) => void = () => {};
@@ -22,7 +18,6 @@ let openDialog: (d: Dialog) => void = () => {};
 export function showError(e: unknown) {
   openDialog({
     title: t('Hoppla'), message: e instanceof Error ? e.message : String(e), copyable: true,
-    ...(e instanceof SettingsError && Platform.OS !== 'web' ? { confirmLabel: t('Einstellungen öffnen'), action: () => Linking.openSettings() } : {}),
   });
 }
 

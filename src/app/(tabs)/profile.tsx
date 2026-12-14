@@ -34,10 +34,9 @@ export default function ProfileScreen() {
       </View>
       {item('profile', '🙂', 'Name und Bild')}
       {item('body', '⚖️', 'Körperdaten')}
+      {item('look', '🎨', 'Darstellung')}
       {item('privacy', '🔒', 'Privatsphäre')}
       {item('account', '🔑', 'Konto und Sicherung')}
-      {item('data', '🗄️', 'Daten und Speicherung')}
-      {item('advanced', '🛠️', 'Erweitert')}
       <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
     </Screen>
   );

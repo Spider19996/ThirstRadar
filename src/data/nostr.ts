@@ -28,11 +28,11 @@ type Body =
   | { t: 'push'; token: string };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
-/** `at` orders messages; `relays` are the sender's own additional mailboxes. */
-type Message = Body & { at: number; relays?: string[] };
+/** `at` orders messages. */
+type Message = Body & { at: number };
 
-type Contact = { name: string; nickname?: string; state: Friend['state']; relays: string[] };
-type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; blocked: string[]; relays: string[]; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string> };
+type Contact = { name: string; nickname?: string; state: Friend['state'] };
+type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string> };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   avatars: Record<string, string>; worn: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
@@ -54,8 +54,8 @@ const random = (n: number) => {
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const fromHex = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
 const now = () => Math.floor(Date.now() / 1000);
-const empty = (prefix = ''): State => ({
-  name: '', ageOk: false, secret: prefix + random(10), friends: {}, blocked: [], relays: [], checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, worn: {}, histories: {},
+const empty = (): State => ({
+  name: '', ageOk: false, secret: random(10), friends: {}, checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, worn: {}, histories: {},
 });
 /** Keeps the diary current: who turned up, or stayed away after all. */
 function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boolean) {
@@ -86,8 +86,6 @@ const place = (p?: Position) => {
 };
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
-
-export const isRelayUrl = (url: string) => /^wss:\/\/[^\s/]+\S*$|^ws:\/\/localhost(:\d+)?\/?$/.test(url);
 
 /** Encrypt for `to` so that relays learn neither content nor sender. */
 function wrap(message: Message, from: Uint8Array, to: string, ttl: number): Event {
@@ -126,16 +124,13 @@ function unwrap(event: Event, me: Uint8Array): { from: string; message: Message 
   }
 }
 
-const DEMO_PREFIX = 'DEMO-';
 /** A push address as browsers hand it out. */
 const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
-/** `demo` makes a separate, short-lived instance whose invite codes only work among demo accounts. */
-export function createNostrApi({ keyStore, data, defaultRelays, demo = false, push }: {
-  keyStore: Store; data: Store; defaultRelays: string[]; demo?: boolean;
+export function createNostrApi({ keyStore, data, defaultRelays, push }: {
+  keyStore: Store; data: Store; defaultRelays: string[];
   push?: (tokens: string[], kind: PushKind) => Promise<void>;
 }): Api {
-  const prefix = demo ? DEMO_PREFIX : '';
   const pool = new SimplePool();
   const listeners = new Set<(p: Profile | null) => void>();
 
@@ -151,7 +146,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
     const hex = await keyStore.get();
     return hex ? fromHex(hex) : null;
   };
-  const load = async (): Promise<State> => ({ ...empty(prefix), ...JSON.parse((await data.get()) || '{}') });
+  const load = async (): Promise<State> => ({ ...empty(), ...JSON.parse((await data.get()) || '{}') });
   const save = (s: State) => data.set(JSON.stringify(s));
 
   const codeOf = (sk: Uint8Array, s: State) => `${nip19.npubEncode(getPublicKey(sk))}.${s.secret}`;
@@ -167,19 +162,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
   };
 
   async function send(sk: Uint8Array, s: State, to: string, body: Body, ttl = 14 * 24 * 3600) {
-    // Demo leftovers disappear from the relays after a day.
-    const event = wrap({ ...body, at: Date.now(), relays: s.relays }, sk, to, demo ? Math.min(ttl, 24 * 3600) : ttl);
-    const relays = [...new Set([...defaultRelays, ...s.relays, ...(s.friends[to]?.relays ?? [])])];
-    await Promise.any(pool.publish(relays, event)).catch(() => {
+    const event = wrap({ ...body, at: Date.now() }, sk, to, ttl);
+    await Promise.any(pool.publish(defaultRelays, event)).catch(() => {
       throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
     });
   }
 
   /** Own encrypted copy of the friend list, so a restored account gets its friends back. */
   async function backUp(sk: Uint8Array, s: State) {
-    const { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges, keepCode, tokens } = s;
+    const { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens } = s;
     s.backupAt = Date.now();
-    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, blocked, relays, avatar, hideHistory, badges, keepCode, tokens } }, 365 * 24 * 3600);
+    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens } }, 365 * 24 * 3600);
   }
 
   const sharedHistory = (s: State): Shared[] =>
@@ -209,10 +202,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
       if (from === me && m.at > s.backupAt) Object.assign(s, m.data, { backupAt: m.at });
       return;
     }
-    if (from === me || s.blocked.includes(from)) return;
+    if (from === me) return;
     const contact = s.friends[from];
-    const relays = (Array.isArray(m.relays) ? m.relays : []).filter(isRelayUrl).slice(0, 3);
-    if (contact) contact.relays = relays;
 
     if (m.t === 'request') {
       // The secret is part of the invite code; a new code locks out whoever only has the old one.
@@ -220,9 +211,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
       const name = text(m.name, 40);
       if (!contact) {
         if (Object.values(s.friends).filter((f) => f.state === 'incoming').length >= MAX_INCOMING) return;
-        s.friends[from] = { name, state: 'incoming', relays };
+        s.friends[from] = { name, state: 'incoming' };
         // A code is good for one request, unless the owner wants to keep it.
-        if (!s.keepCode) s.secret = prefix + random(10);
+        if (!s.keepCode) s.secret = random(10);
       } else if (contact.state !== 'incoming') {
         Object.assign(contact, { name, state: 'friend' });
         await send(sk, s, from, { t: 'accept', name: s.name });
@@ -289,7 +280,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
     const s = await load();
     const me = getPublicKey(sk);
     const events = await pool.querySync(
-      [...new Set([...defaultRelays, ...s.relays])],
+      defaultRelays,
       { kinds: [WRAP], '#p': [me], limit: 500 },
       { maxWait: 4000 },
     );
@@ -333,7 +324,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
   const read = <T>(fn: (s: State) => T) =>
     queued(async () => {
       const sk = await secretKey();
-      return fn(sk ? await sync(sk) : empty(prefix));
+      return fn(sk ? await sync(sk) : empty());
     });
 
   const friendPubkeys = (s: State) => Object.keys(s.friends).filter((pk) => s.friends[pk].state === 'friend');
@@ -345,7 +336,6 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
     });
 
   return {
-    demo,
     watchSession(cb) {
       listeners.add(cb);
       publishProfile().catch(() => cb(null));
@@ -377,14 +367,6 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
       const sk = await secretKey();
       return sk ? nip19.nsecEncode(sk) : null;
     },
-    getRelays: async () => (await load()).relays,
-    async setRelays(relays) {
-      if (!relays.every(isRelayUrl)) throw new Error(t('Adressen müssen mit wss:// beginnen.'));
-      await act(async (sk, s) => {
-        s.relays = relays.slice(0, 3);
-        await backUp(sk, s);
-      });
-    },
     signOut: forget,
     async deleteAccount() {
       await act(async (sk, s) => {
@@ -402,7 +384,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
     },
     async renewCode() {
       await act(async (sk, s) => {
-        s.secret = prefix + random(10);
+        s.secret = random(10);
         await backUp(sk, s);
       });
       await publishProfile();
@@ -446,13 +428,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
         } catch {
           throw new Error(t('Code unbekannt'));
         }
-        if (secret.startsWith(DEMO_PREFIX) !== demo)
-          throw new Error(demo ? t('Das ist ein echter Code. In der Demo gehen nur Demo-Codes.') : t('Das ist ein Demo-Code. Starte zuerst „Demo zu zweit“.'));
         if (to === getPublicKey(sk)) throw new Error(t('Das ist dein eigener Code.'));
-        s.blocked = s.blocked.filter((b) => b !== to);
         if (s.friends[to]?.state === 'friend') return;
         await send(sk, s, to, { t: 'request', name: s.name, secret });
-        s.friends[to] = { name: '', state: 'outgoing', relays: [] };
+        s.friends[to] = { name: '', state: 'outgoing' };
         await backUp(sk, s);
       }),
     acceptFriend: (id) =>
@@ -464,11 +443,6 @@ export function createNostrApi({ keyStore, data, defaultRelays, demo = false, pu
         await introduce(sk, s, id);
       }),
     removeFriend: (id) => act((sk, s) => drop(sk, s, id)),
-    blockUser: (id) =>
-      act(async (sk, s) => {
-        s.blocked.push(id);
-        await drop(sk, s, id);
-      }),
     history: () => read((s) => s.log),
     addEntry: (entry) =>
       act((sk, s) => {

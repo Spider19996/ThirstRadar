@@ -2,20 +2,18 @@
 import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import { Platform, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
 import { useSession } from '@/lib/session';
-import { Button, Card, confirm, Input, showError, T, useColors } from '.';
-import { Scanner } from './Scanner';
+import { Button, Card, confirm, Input, T, useColors } from '.';
 
 /** Everything for connecting with somebody: scan or type their code, or show your own. */
 export function Invite({ onSent }: { onSent: () => unknown }) {
   const me = useSession()!;
   const colors = useColors();
   const [code, setCode] = useState('');
-  const [scanning, setScanning] = useState(false);
   // With a published web app every link goes there, so iPhones can use it too.
   const web = process.env.EXPO_PUBLIC_WEB_URL;
   const link = web ? `${web}/add/${me.friendCode}` : Linking.createURL(`add/${me.friendCode}`);
@@ -27,17 +25,6 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
 
   return (
     <>
-      {Platform.OS !== 'web' && (
-        <Button title={scanning ? t('Scannen abbrechen') : t('📷 QR-Code scannen')} secondary onPress={() => setScanning(!scanning)} />
-      )}
-      {scanning && (
-        <Scanner
-          onCode={async (value) => {
-            setScanning(false);
-            await send(value).catch(showError);
-          }}
-        />
-      )}
       <Input placeholder={t('Code oder Link deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
       <Button title={t('Anfrage senden')} onPress={() => send(code)} />
 

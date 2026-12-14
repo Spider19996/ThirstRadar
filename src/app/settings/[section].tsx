@@ -3,29 +3,27 @@ import { t } from '@/lib/i18n';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import type { Position } from '@/data/types';
-import * as autoEnd from '@/lib/autoEnd';
-import { askForNotifications, currentPosition, notificationsAllowed } from '@/lib/device';
-import { getCloudKey, setCloudKey } from '@/lib/cloudKey';
-import { SettingsError } from '@/lib/errors';
+import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { getBody, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
-import { webPushPossible } from '@/lib/webPush';
+import { webPushAllowed, webPushPossible } from '@/lib/webPush';
+import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Button, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { profile: Me, body: BodyData, privacy: Privacy, account: Account, data: Data, advanced: Advanced };
-const TITLES: Record<string, string> = { profile: 'Name und Bild', body: 'Körperdaten', data: 'Daten und Speicherung', privacy: 'Privatsphäre', account: 'Konto und Sicherung', advanced: 'Erweitert' };
+const SECTIONS = { profile: Me, look: Look, body: BodyData, privacy: Privacy, account: Account };
+const TITLES: Record<string, string> = { profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -69,42 +67,7 @@ function Me() {
   );
 }
 
-/** Ends your check-in when you leave the place, except at home. */
-function AutoEnd() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    autoEnd.isEnabled().then(setOn);
-  }, []);
-  if (!autoEnd.supported) return null;
-  const toggle = async (next: boolean) => {
-    await autoEnd.setEnabled(next);
-    setOn(next);
-  };
-  return (
-    <>
-      <T big>{t('Automatisch beenden')}</T>
-      <T dim>{t('Verlässt du den Ort (etwa 200 m), endet dein Check-in. Zu Hause nicht.')}</T>
-      <Button
-        title={on ? t('✓ Beim Verlassen beenden') : t('Aus')}
-        secondary
-        selected={on}
-        onPress={() =>
-          on
-            ? toggle(false)
-            : // Google Play asks for this explanation before the system dialog.
-              confirm(
-                t('Standort im Hintergrund'),
-                t('DurstRadar nutzt deinen Standort auch, wenn die App geschlossen ist, um deinen Check-in beim Verlassen des Ortes zu beenden. Ausgewertet wird er nur auf deinem Handy.'),
-                t('Verstanden'),
-                () => toggle(true),
-              )
-        }
-      />
-    </>
-  );
-}
-
-/** Kept on this device only; used for badges and for not ending check-ins at home. */
+/** Kept on this device only; used for the home badges. */
 function Home() {
   const [home, setHome] = useState<Position | null>(null);
   const [page, setPage] = useState<string>();
@@ -137,11 +100,8 @@ function Home() {
 }
 
 function Notify() {
-  const [granted, setGranted] = useState(false);
-  useEffect(() => {
-    notificationsAllowed().then(setGranted);
-  }, []);
-  if (Platform.OS === 'web' && !webPushPossible()) return null;
+  const [granted, setGranted] = useState(webPushAllowed);
+  if (!webPushPossible()) return null;
   return (
     <>
       <T big>{t('Benachrichtigungen')}</T>
@@ -151,12 +111,29 @@ function Notify() {
           title={t('Erlauben')}
           secondary
           onPress={async () => {
-            const ok = await askForNotifications();
-            setGranted(ok);
-            if (!ok) throw new SettingsError(t('Benachrichtigungen sind in den Einstellungen gesperrt.'));
+            await askForNotifications();
+            setGranted(true);
           }}
         />
       )}
+    </>
+  );
+}
+
+function Look() {
+  const theme = useThemeChoice();
+  const hidden = useAvatarsHidden();
+  return (
+    <>
+      <T big>{t('Modus')}</T>
+      <Row>
+        {([['', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel'], ['oled', 'OLED']] as const).map(([value, title]) => (
+          <Button key={value} title={t(title)} secondary selected={theme === value} onPress={() => chooseTheme(value)} />
+        ))}
+      </Row>
+      <Language />
+      <T big>{t('Profilbilder')}</T>
+      <Button title={hidden ? t('Werden ausgeblendet') : t('Werden angezeigt')} secondary onPress={() => setAvatarsHidden(!hidden)} />
     </>
   );
 }
@@ -177,18 +154,13 @@ function Language() {
 
 function Privacy() {
   const me = useSession()!;
-  const hidden = useAvatarsHidden();
   return (
     <>
       <T big>{t('Verlauf teilen')}</T>
       <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
       <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       <Home />
-      <AutoEnd />
       <Notify />
-      <Language />
-      <T big>{t('Profilbilder')}</T>
-      <Button title={hidden ? t('Werden ausgeblendet') : t('Werden angezeigt')} secondary onPress={() => setAvatarsHidden(!hidden)} />
     </>
   );
 }
@@ -197,10 +169,6 @@ function Account() {
   const me = useSession()!;
   const colors = useColors();
   const [backup, setBackup] = useState<string | null>(null);
-  const [cloud, setCloud] = useState(false);
-  useEffect(() => {
-    getCloudKey().then((k) => setCloud(!!k));
-  }, []);
   return (
     <>
       <T big>{t('Konto sichern')}</T>
@@ -217,22 +185,7 @@ function Account() {
           <Button title={t('In Passwortmanager speichern')} secondary onPress={() => Share.share({ message: backup })} />
         </>
       )}
-      {Platform.OS === 'android' && !api.demo && (
-        <>
-          <T big>{t('Google-Sicherung')}</T>
-          <T dim>{t('Android sichert die App-Daten in dein Google-Konto, wenn die Sicherung im Handy eingeschaltet ist. Damit auch dein Konto zurückkommt, muss der Schlüssel mit hinein. Wer in dein Google-Konto und dein Handy-Backup kommt, hat dann auch ihn.')}</T>
-          <Button
-            title={cloud ? t('✓ Schlüssel wird mitgesichert') : t('Schlüssel nicht mitsichern')}
-            secondary
-            selected={cloud}
-            onPress={async () => {
-              await setCloudKey(cloud ? null : await api.backupKey());
-              setCloud(!cloud);
-            }}
-          />
-        </>
-      )}
-      {!api.demo && <Accounts />}
+      <Accounts />
       <T big>{t('Einladungscode')}</T>
       <T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>
       <Button
@@ -241,8 +194,8 @@ function Account() {
         selected={!me.keepCode}
         onPress={() => api.setKeepCode(!me.keepCode)}
       />
-      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), 'Ohne gesicherten Schlüssel ist dein Konto danach weg.', 'Abmelden', async () => { if (!api.demo) await setCloudKey(null); await autoEnd.stop(); await api.signOut(); })} />
-      <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), 'Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.', 'Endgültig löschen', async () => { if (!api.demo) await setCloudKey(null); await autoEnd.stop(); await api.deleteAccount(); })} />
+      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), 'Ohne gesicherten Schlüssel ist dein Konto danach weg.', 'Abmelden', () => api.signOut())} />
+      <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), 'Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.', 'Endgültig löschen', () => api.deleteAccount())} />
     </>
   );
 }
@@ -253,7 +206,6 @@ function Accounts() {
     listAccounts().then(setList);
   }, []);
   const change = async (action: () => Promise<void>) => {
-    await autoEnd.stop();
     if (router.canDismiss()) router.dismissAll();
     await action();
   };
@@ -313,38 +265,6 @@ function BodyData() {
           }}
         />
       )}
-    </>
-  );
-}
-
-const REPO = 'https://github.com/Spider19996/ThirstRadar';
-
-function Data() {
-  return (
-    <>
-      <T big>{t('Auf deinem Gerät')}</T>
-      <T dim>{t('Schlüssel (im Speicher des Browsers), Freunde, Verlauf (höchstens 500 Einträge), Handynummern, Zuhause, Körperdaten und eigene Getränke. Bis du sie löschst, dich abmeldest oder die Website-Daten löschst. Zuhause, Körperdaten und Getränke entfernst du einzeln oder mit den Website-Daten.')}</T>
-      <T big>{t('Auf den Briefkästen (Nostr-Relays)')}</T>
-      <T dim>{t('Nur verschlüsselt. Check-ins: so lange wie geteilt. Antworten: 12 Stunden. Anfragen, Verlauf, Bild: 14 Tage. Sicherung der Freundesliste: 1 Jahr, monatlich erneuert. Demo: höchstens 1 Tag. Die Relays sind fremde Server und halten sich nicht garantiert an diese Fristen. Sie sehen IP-Adresse, Zeit und Empfänger.')}</T>
-      <T big>{t('Karten')}</T>
-      <T dim>{t('Kartenbilder kommen von OpenStreetMap, OpenTopoMap und Esri. Diese sehen deine IP-Adresse und den angezeigten Ausschnitt.')}</T>
-      <Button title={t('Datenschutzerklärung')} secondary onPress={() => Linking.openURL(`${REPO}/blob/main/PRIVACY.md`)} />
-      <Button title={t('Problem oder Person melden')} secondary onPress={() => Linking.openURL(`${REPO}/issues`)} />
-    </>
-  );
-}
-
-function Advanced() {
-  const [relays, setRelays] = useState('');
-  useEffect(() => {
-    api.getRelays().then((r) => setRelays(r.join(' ')));
-  }, []);
-  return (
-    <>
-      <T big>{t('Eigener Briefkasten')}</T>
-      <T dim>{t('Freiwillig: Adresse eines eigenen Nostr-Relays (wss://…), zusätzlich zu den eingebauten.')}</T>
-      <Input placeholder="wss://…" value={relays} onChangeText={setRelays} autoCapitalize="none" />
-      <Button title={t('Speichern')} secondary onPress={() => api.setRelays(relays.split(/\s+/).filter(Boolean))} />
     </>
   );
 }

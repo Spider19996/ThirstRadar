@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/data';
-import type { Checkin } from '@/data/types';
-import { navigateTo } from '@/lib/device';
+import type { Checkin, Position } from '@/data/types';
+import { currentPosition, navigateTo } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { useData } from '@/lib/useData';
 import { T, useColors } from '@/ui';
@@ -18,8 +19,17 @@ export default function MapScreen() {
   const markers = checkins.flatMap((c) =>
     c.position ? [{ ...c.position, label: t('{name} trinkt {drink}', { name: c.userName, drink: t(c.drink) }) }] : [],
   );
+  // Every visit starts the view afresh: everybody who is out, or else where you are.
+  const [visit, setVisit] = useState(0);
+  const [me, setMe] = useState<Position>();
+  useFocusEffect(
+    useCallback(() => {
+      setVisit((v) => v + 1);
+      currentPosition().then(setMe).catch(console.warn);
+    }, []),
+  );
   // The page is only rebuilt when the markers change, so refreshing keeps the current zoom.
-  const html = mapHtml(markers, target && { ...target, label: '' }, { navigate: true });
+  const html = mapHtml(markers, target && { ...target, label: '' }, { navigate: true, me: markers.length ? undefined : me });
   return (
     <View style={{ flex: 1, backgroundColor: useColors().bg }}>
       {markers.length === 0 && (
@@ -27,7 +37,7 @@ export default function MapScreen() {
           <T dim>{t('Gerade teilt niemand seinen Standort.')}</T>
         </View>
       )}
-      <Map html={html} onPick={navigateTo} />
+      <Map key={visit} html={html} onPick={navigateTo} />
     </View>
   );
 }

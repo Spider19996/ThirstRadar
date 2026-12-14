@@ -23,7 +23,6 @@ export type Checkin = {
 };
 
 export interface Api {
-  readonly demo: boolean;
   /** Calls back with the signed-in user's profile, or null. */
   watchSession(cb: (p: Profile | null) => void): () => void;
   createAccount(): Promise<void>;
@@ -33,9 +32,6 @@ export interface Api {
   setKeepCode(keep: boolean): Promise<void>;
   /** Secret that brings the account back after a reinstall. */
   backupKey(): Promise<string | null>;
-  /** Additional mailboxes (Nostr relays) besides the built-in ones. */
-  getRelays(): Promise<string[]>;
-  setRelays(relays: string[]): Promise<void>;
   signOut(): Promise<void>;
   deleteAccount(): Promise<void>;
   saveProfile(name: string): Promise<void>;
@@ -47,7 +43,6 @@ export interface Api {
   removeFriend(id: string): Promise<void>;
   /** Only visible to you; an empty nickname restores their own name. */
   setNickname(id: string, nickname: string): Promise<void>;
-  blockUser(id: string): Promise<void>;
   history(): Promise<LogEntry[]>;
   /** What a friend lets you see of their history. */
   friendHistory(id: string): Promise<LogEntry[]>;

@@ -12,7 +12,7 @@ Home, body data and own drinks are removed individually in the app or by clearin
 ## What is sent
 Check-ins, answers, friend requests, your name, picture, badge and (unless switched off) your last 50
 history entries are sent end-to-end encrypted to your friends through public Nostr relays
-(relay.damus.io, nos.lol, relay.primal.net, plus any you add). Relays see IP address, time and recipient.
+(relay.damus.io, nos.lol, relay.primal.net). Relays see IP address, time and recipient.
 
 | Message | Kept on relays |
 |---|---|
@@ -20,7 +20,6 @@ history entries are sent end-to-end encrypted to your friends through public Nos
 | Answer | 12 hours |
 | Request, history, picture and others | 14 days |
 | Backup of name, settings and friend list | 1 year, rewritten monthly while you use the app |
-| Demo mode | at most 1 day |
 
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.
 

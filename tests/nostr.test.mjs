@@ -20,9 +20,9 @@ const memory = () => {
   let v = '';
   return { get: async () => v, set: async (n) => void (v = n) };
 };
-const phone = (demo) => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], demo });
-const account = async (name, demo) => {
-  const api = phone(demo);
+const phone = () => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'] });
+const account = async (name) => {
+  const api = phone();
   await api.createAccount();
   await api.saveProfile(name);
   let profile;
@@ -101,18 +101,9 @@ test('friends, check-in, answer, restore and block without a server', async () =
   await again.restoreAccount(await robin.api.backupKey());
   assert.deepEqual((await again.friends()).map((f) => [f.name, f.state]), [['Dulli', 'friend']]);
 
-  await robin.api.blockUser((await robin.api.friends())[0].id);
+  await robin.api.removeFriend((await robin.api.friends())[0].id);
   assert.equal((await anna.api.friends()).length, 0);
   assert.equal((await anna.api.activeCheckins()).length, 0);
-});
-
-test('demo accounts only connect to demo accounts', async () => {
-  const real = await account('Robin');
-  const [a, b] = [await account('Gast A', true), await account('Gast B', true)];
-  await assert.rejects(real.api.requestFriend(a.code()), /Demo-Code/);
-  await assert.rejects(a.api.requestFriend(real.code()), /echter Code/);
-  await b.api.requestFriend(a.code());
-  assert.equal((await a.api.friends())[0].name, 'Gast B');
 });
 
 test('an old code stops working after renewing it', async () => {

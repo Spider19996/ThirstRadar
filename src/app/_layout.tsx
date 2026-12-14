@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Defines the background task early, so Android can wake the app for it.
 import { t } from '@/lib/i18n';
-import * as autoEnd from '@/lib/autoEnd';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState, useColorScheme } from 'react-native';
 
-import { startBackgroundCheck } from '@/lib/background';
 import { registerForPush } from '@/lib/device';
 import { useLangChoice } from '@/lib/language';
+import { useTheme } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/session';
-import { DialogHost, showError } from '@/ui';
+import { DialogHost } from '@/ui';
 
 function Screens() {
   const profile = useSession();
@@ -21,17 +18,7 @@ function Screens() {
   useEffect(() => {
     if (!ready) return;
     registerForPush().catch(console.warn);
-    startBackgroundCheck().catch(console.warn);
   }, [ready, userId]);
-
-  // The permission can be taken away at any time: look again whenever the app comes to the front.
-  useEffect(() => {
-    if (!ready) return;
-    const check = () => autoEnd.verify().catch(showError);
-    check();
-    const listener = AppState.addEventListener('change', (s) => s === 'active' && check());
-    return () => listener.remove();
-  }, [ready]);
 
   if (profile === undefined) return null;
   return (
@@ -56,8 +43,15 @@ function Screens() {
 }
 
 export default function Layout() {
+  const { colors, dark } = useTheme();
+  const base = dark ? DarkTheme : DefaultTheme;
+  // The browser paints the page behind the app and the bar above it.
+  useEffect(() => {
+    document.body.style.backgroundColor = colors.bg;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
+  }, [colors]);
   return (
-    <ThemeProvider value={useColorScheme() === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.bg, text: colors.text, border: colors.card, primary: colors.accent } }}>
       <SessionProvider>
         <Screens />
         <DialogHost />

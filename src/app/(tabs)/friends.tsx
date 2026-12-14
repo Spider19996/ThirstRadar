@@ -102,7 +102,6 @@ export default function Friends() {
               onPress={() => setEditing(editing?.id === f.id ? undefined : { id: f.id, nickname: f.ownName === undefined ? '' : f.name })}
             />
             <Button title={t('Entfernen')} secondary onPress={() => confirm(t('{name} entfernen?', { name: f.name }), t('Ihr seht eure Check-ins dann nicht mehr.'), t('Entfernen'), () => act(api.removeFriend(f.id)))} />
-            <Button title={t('Blockieren')} secondary onPress={() => confirm(t('{name} blockieren?', { name: f.name }), t('Anfragen und Nachrichten dieser Person werden ignoriert.'), t('Blockieren'), () => act(api.blockUser(f.id)))} />
           </Row>
         </Card>
       ))}

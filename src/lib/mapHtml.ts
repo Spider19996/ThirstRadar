@@ -5,7 +5,11 @@ import { groupMarkers, type Marker } from './geo';
 import { leafletCss, leafletJs } from './leaflet.generated';
 
 /** `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
-export function mapHtml(markers: Marker[], focus?: Marker, { pick = false, navigate = false } = {}) {
+export function mapHtml(
+  markers: Marker[],
+  focus?: Marker,
+  { pick = false, navigate = false, me }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number } } = {},
+) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
   const data = JSON.stringify(groupMarkers(markers)).replace(/</g, '\\u003c');
   return `<!DOCTYPE html><html><head>
@@ -49,7 +53,11 @@ for (const m of markers) {
 }
 if (focus) map.setView(focus, 17);
 else if (markers.length) map.fitBounds(markers.map((m) => [m.lat, m.lng]), { padding: [60, 60], maxZoom: 16 });
-else map.setView([51.2, 10.4], 6);
+else if (${!!me}) {
+  const me = ${JSON.stringify(me ? [me.lat, me.lng] : null)};
+  L.circleMarker(me, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map);
+  map.setView(me, 15);
+} else map.setView([51.2, 10.4], 6);
 if (${pick}) {
   let chosen;
   map.on('click', (e) => {

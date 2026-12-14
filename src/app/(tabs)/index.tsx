@@ -6,9 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { api, isDemo } from '@/data';
+import { api } from '@/data';
 import type { Checkin, Friend, ResponseKind } from '@/data/types';
-import * as autoEnd from '@/lib/autoEnd';
 import { currentPosition } from '@/lib/device';
 import { wornLabel } from '@/lib/badges';
 import { addSip } from '@/lib/prefs';
@@ -20,7 +19,7 @@ import { DrinkPicker } from '@/ui/DrinkPicker';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, Input, Row, Screen, showError, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
@@ -30,7 +29,7 @@ export default function Home() {
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
   const [place, setPlace] = useState('');
-  const [share, setShare] = useState(!isDemo());
+  const [share, setShare] = useState(true);
   const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -53,7 +52,6 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ flex: 1 }}>
         <Screen>
-          {isDemo() && <T dim>{t('Demo: Verbindet euch unter „Freunde“. Beenden über Profil → Abmelden.')}</T>}
       <InstallHint />
       <Promille changed={counted} />
       <T big>{t('Gerade unterwegs')}</T>
@@ -79,7 +77,7 @@ export default function Home() {
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (
-                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id).then(autoEnd.stop))} />
+                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />
               ) : (
                 <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
               )}
@@ -126,8 +124,6 @@ export default function Home() {
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('shareHours', String(hours));
-                const own = (await api.activeCheckins()).find((c) => c.userId === me.id);
-                if (own && position) await autoEnd.watch(own.id, position).catch(showError);
                 await AsyncStorage.setItem('usualDrink', drink);
                 setPlace('');
                 setMore(false);
