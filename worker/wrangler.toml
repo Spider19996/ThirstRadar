@@ -1,3 +1,10 @@
 name = "thirstradar-push"
 main = "push.js"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-14"
+preview_urls = false
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
