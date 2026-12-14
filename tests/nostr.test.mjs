@@ -300,3 +300,9 @@ test('everybody at a spot shows up for mutual friends, and leaves it by reportin
   await robin.api.checkIn({ drink: 'Bier', position: { lat: 51, lng: 8 } });
   assert.deepEqual(await where(), { Micha: 50, Robin: 51 });
 });
+
+test('one line for each drink at a spot', () => {
+  const at = { lat: 50, lng: 8 };
+  const [spot] = groupMarkers([['Micha', 'Bier'], ['Anna', 'Wein'], ['Robin', 'Bier']].map(([name, drink]) => ({ ...at, name, drink })));
+  assert.deepEqual([spot.count, spot.labels], [3, ['Micha, Robin trinken Bier', 'Anna trinkt Wein']]);
+});

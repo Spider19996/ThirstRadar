@@ -30,6 +30,8 @@ export async function currentPosition(): Promise<Position> {
   }
 }
 
+/** Opens the maps app: Android asks for it with `geo:`, elsewhere Google Maps links do. */
 export function navigateTo({ lat, lng }: Position) {
-  Linking.openURL(`https://www.openstreetmap.org/directions?to=${lat},${lng}`).catch(() => {});
+  if (/Android/.test(navigator.userAgent)) window.location.href = `geo:${lat},${lng}?q=${lat},${lng}`;
+  else Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`).catch(() => {});
 }

@@ -47,7 +47,7 @@ const post = (p) => {
 for (const m of markers) {
   const text = document.createElement('b');
   text.textContent = m.labels.slice(0, 5).join('\\n') + (m.labels.length > 5 ? '\\n+ ' + (m.labels.length - 5) + ' ${t('weitere')}' : '');
-  const pin = m.labels.length > 1 ? L.divIcon({ className: 'pin', html: '🍻<i>' + m.labels.length + '</i>', iconSize: [36, 36], iconAnchor: [18, 30] }) : icon;
+  const pin = m.count > 1 ? L.divIcon({ className: 'pin', html: '🍻<i>' + m.count + '</i>', iconSize: [36, 36], iconAnchor: [18, 30] }) : icon;
   const marker = L.marker([m.lat, m.lng], { icon: pin }).addTo(map).bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -24], interactive: ${navigate} });
   if (${navigate}) marker.on('click', () => post(marker.getLatLng()));
 }

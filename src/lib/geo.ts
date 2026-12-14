@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from './i18n.ts';
 import type { Position } from '../data/types';
 
 export function meters(a: Position, b: Position) {
@@ -44,15 +45,30 @@ export function enterSpots(spots: Spot[], inside: string[], here: Position) {
   return { inside: now.map(spotKey), entered: now.filter((s) => !inside.includes(spotKey(s))) };
 }
 
-export type Marker = { lat: number; lng: number; label: string };
+/** A marker is either a finished line of text, or somebody and what they drink. */
+export type Marker = Position & ({ label: string; name?: never; drink?: never } | { name: string; drink: string; label?: never });
 
-/** Markers closer than `radius` become one, with a line for each. */
+/** "Micha, Robin trinken Bier": one line for each drink. */
+function drinkLines(people: Marker[]) {
+  const drinks = [...new Set(people.map((p) => p.drink!))];
+  return drinks.map((drink) => {
+    const names = people.filter((p) => p.drink === drink).map((p) => p.name!);
+    return t(names.length > 1 ? '{name} trinken {drink}' : '{name} trinkt {drink}', { name: names.join(', '), drink: t(drink) });
+  });
+}
+
+/** Markers closer than `radius` become one. */
 export function groupMarkers(markers: Marker[], radius = 100) {
-  const groups: { lat: number; lng: number; labels: string[] }[] = [];
+  const groups: (Position & { all: Marker[] })[] = [];
   for (const m of markers) {
     const near = groups.find((g) => meters(g, m) <= radius);
-    if (near) near.labels.push(m.label);
-    else groups.push({ lat: m.lat, lng: m.lng, labels: [m.label] });
+    if (near) near.all.push(m);
+    else groups.push({ lat: m.lat, lng: m.lng, all: [m] });
   }
-  return groups;
+  return groups.map(({ lat, lng, all }) => ({
+    lat,
+    lng,
+    count: all.length,
+    labels: [...drinkLines(all.filter((m) => m.name !== undefined)), ...all.flatMap((m) => (m.label !== undefined ? [m.label] : []))],
+  }));
 }
