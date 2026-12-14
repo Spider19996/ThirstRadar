@@ -235,7 +235,7 @@ function BodyData() {
   );
   return (
     <>
-      <T dim>{t('Nur für die Promille-Schätzung. Die Angaben bleiben auf diesem Gerät und gehen an niemanden.')}</T>
+      <T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>
       <Row>
         {([['m', 'Männlich'], ['f', 'Weiblich'], ['x', 'Keine Angabe']] as const).map(([sex, title]) => (
           <Button key={sex} title={t(title)} secondary selected={form.sex === sex} onPress={() => setForm({ ...form, sex })} />
@@ -251,6 +251,7 @@ function BodyData() {
           const body = { sex: form.sex, weight: num(form.weight), height: num(form.height), age: num(form.age) };
           if (!validBody(body)) throw new Error(t('Bitte Gewicht (30–300 kg), Größe (120–230 cm) und Alter (ab 16) prüfen.'));
           await setBody(body);
+          await api.syncSettings();
           setSaved(true);
         }}
       />
@@ -260,6 +261,7 @@ function BodyData() {
           secondary
           onPress={async () => {
             await setBody(null);
+            await api.syncSettings();
             setForm({ sex: 'x', weight: '', height: '', age: '' });
             setSaved(false);
           }}

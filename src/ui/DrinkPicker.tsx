@@ -37,6 +37,7 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
               selected={ml === chosen.ml}
               onPress={async () => {
                 await setSize(chosen.name, ml);
+                api.syncSettings().catch(console.warn);
                 await load();
               }}
             />

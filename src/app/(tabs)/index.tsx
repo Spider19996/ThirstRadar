@@ -114,7 +114,6 @@ export default function Home() {
         {more && (
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <DrinkPicker value={drink} onChange={setDrink} />
-            <Button title={t('Nur für mich zählen: {drink}', { drink: t(drink) })} secondary onPress={async () => { await addSip(drink); setCounted((n) => n + 1); }} />
             <T dim>{t('Sichtbar für')}</T>
             <Row>
               {[1, 2, 4, 8].map((h) => (
@@ -143,6 +142,7 @@ export default function Home() {
           </View>
           <Button title={more ? '▾' : '▴'} secondary onPress={() => setMore(!more)} />
         </View>
+        <Button title={t('Nur für mich zählen: {drink}', { drink: t(drink) })} secondary onPress={async () => { await addSip(drink); setCounted((n) => n + 1); }} />
       </View>
     </View>
   );

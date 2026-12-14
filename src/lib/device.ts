@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 
 import { api } from '@/data';
@@ -33,5 +32,5 @@ export async function currentPosition(): Promise<Position> {
 /** Opens the maps app: Android asks for it with `geo:`, elsewhere Google Maps links do. */
 export function navigateTo({ lat, lng }: Position) {
   if (/Android/.test(navigator.userAgent)) window.location.href = `geo:${lat},${lng}?q=${lat},${lng}`;
-  else Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`).catch(() => {});
+  else window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank', 'noopener');
 }

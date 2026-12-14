@@ -14,17 +14,17 @@ const local = (name: string): Store => ({
   set: (v) => AsyncStorage.setItem(name, v),
 });
 
-// Home, places and own drinks, which your other devices should have too.
+// Home, places, own drinks, glass sizes and body data, which your other devices should have too.
+const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'body'];
 const extras: Store = {
   get: async () => {
-    const [home, drinks, spots] = await Promise.all(['home', 'drinks', 'spots'].map((name) => AsyncStorage.getItem(name)));
-    return home || drinks || spots ? JSON.stringify({ home, drinks, spots }) : null;
+    const values = await Promise.all(SYNCED.map(async (name) => [name, await AsyncStorage.getItem(name)]));
+    const set = values.filter(([, value]) => value);
+    return set.length ? JSON.stringify(Object.fromEntries(set)) : null;
   },
   set: async (v) => {
-    const { home, drinks, spots } = JSON.parse(v);
-    if (home) await AsyncStorage.setItem('home', home);
-    if (drinks) await AsyncStorage.setItem('drinks', drinks);
-    if (spots) await AsyncStorage.setItem('spots', spots);
+    const values = JSON.parse(v);
+    for (const name of SYNCED) if (values[name]) await AsyncStorage.setItem(name, values[name]);
   },
 };
 

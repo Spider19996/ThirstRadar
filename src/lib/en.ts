@@ -69,7 +69,7 @@ export const en: Record<string, string> = {
   'Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.': 'Each has its own friends and history. Notifications arrive for all of them.',
   'Ohne Namen': 'No name',
   '➕ Weiteres Konto': '➕ Another account',
-  'Nur für die Promille-Schätzung. Die Angaben bleiben auf diesem Gerät und gehen an niemanden.': 'Only for the blood alcohol estimate. This stays on this device and goes to nobody.',
+  'Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.': 'Only for the blood alcohol estimate. Only your own devices get the data, encrypted.',
   'Männlich': 'Male',
   'Weiblich': 'Female',
   'Keine Angabe': 'Not specified',
