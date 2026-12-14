@@ -26,6 +26,7 @@ history entries are sent end-to-end encrypted to your friends through public Nos
 | Check-in | as long as you share it (up to 8 h) |
 | Answer | 12 hours |
 | Request, history, picture and others | 14 days |
+| Your invite code, readable with its short form | 14 days |
 | Backup of name, settings and friend list | 1 year, rewritten monthly while you use the app |
 
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.

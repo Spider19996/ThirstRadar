@@ -2,7 +2,7 @@
 import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
@@ -17,9 +17,20 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   const colors = useColors();
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [short, setShort] = useState('');
+  // A new code after each request, or a new one asked for, has to be published again.
+  useEffect(() => {
+    api.shareCode().then(setShort).catch(showError);
+  }, [me.friendCode]);
   // With a published web app every link goes there, so iPhones can use it too.
   const web = process.env.EXPO_PUBLIC_WEB_URL;
   const link = web ? `${web}/add/${me.friendCode}` : Linking.createURL(`add/${me.friendCode}`);
+  const message = () =>
+    [
+      t('Werde mein Freund bei DurstRadar!'),
+      t('In der App: Freunde → Freund hinzufügen → Code {code}', { code: short }),
+      web ? t('Noch keine App? {url}', { url: web }) : '',
+    ].filter(Boolean).join('\n');
   const send = async (value: string) => {
     await api.requestFriend(value);
     setCode('');
@@ -28,10 +39,7 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
 
   return (
     <>
-      <Input placeholder={t('Code oder Link deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
-      <Button title={t('Anfrage senden')} onPress={() => send(code)} />
-      <Button title={t('📋 Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
-      <Button title={scanning ? t('Abbrechen') : t('📷 Code scannen')} secondary onPress={() => setScanning(!scanning)} />
+      <Button title={scanning ? t('Abbrechen') : t('📷 Code scannen')} onPress={() => setScanning(!scanning)} />
       {scanning && (
         <Scanner
           onCode={(value) => {
@@ -40,15 +48,19 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
           }}
         />
       )}
+      <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
+      <Button title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+      <Button title={t('📋 Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
 
       <Card>
         <T big>{t('Dein Einladungscode')}</T>
-        <T dim>{t('Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.')}{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
+        <Text selectable style={{ color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
+        <T dim>{t('Dein Freund tippt ihn in der App ein oder scannt dort den QR-Code.')}{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
         <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
           <QRCode value={link} size={160} />
         </View>
-        <Text selectable style={{ color: colors.dim, fontSize: 12 }}>{link}</Text>
-        <Button title={t('Code teilen')} secondary onPress={() => Share.share({ message: `${t('Werde mein Freund bei DurstRadar:')}\n${link}` })} />
+        {!!short && <Button title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />}
+        {!!short && <Button title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />}
         <Button
           title={t('Neuen Code erzeugen')}
           secondary

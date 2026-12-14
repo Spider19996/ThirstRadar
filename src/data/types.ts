@@ -37,6 +37,8 @@ export interface Api {
   saveProfile(name: string): Promise<void>;
   friends(): Promise<Friend[]>;
   requestFriend(code: string): Promise<void>;
+  /** Makes the short form of your invite code usable and returns it. */
+  shareCode(): Promise<string>;
   /** Invalidates the old friend code. */
   renewCode(): Promise<void>;
   acceptFriend(id: string): Promise<void>;

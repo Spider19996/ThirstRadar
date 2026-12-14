@@ -534,4 +534,11 @@ export const en: Record<string, string> = {
   'Frühaufsteher': 'Early riser',
   '{name} ist dabei': '{name} is in',
   'Mehr': 'More',
+  'Diesen Code gibt es nicht oder er ist abgelaufen. Lass dir den aktuellen schicken.': 'This code does not exist or has expired. Ask for the current one.',
+  'Werde mein Freund bei DurstRadar!': 'Be my friend on ThirstRadar!',
+  'In der App: Freunde → Freund hinzufügen → Code {code}': 'In the app: Friends → Add friend → code {code}',
+  'Noch keine App? {url}': 'No app yet? {url}',
+  'Code deines Freundes': 'Your friend’s code',
+  'Dein Freund tippt ihn in der App ein oder scannt dort den QR-Code.': 'Your friend types it in the app or scans the QR code there.',
+  'Einladung teilen': 'Share invitation',
 };

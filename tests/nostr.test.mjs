@@ -10,7 +10,7 @@ import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
-import { createLink, createNostrApi } from '../src/data/nostr.ts';
+import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
 setLang('de');
@@ -254,4 +254,17 @@ test('whoever is coming shows up on the map at that spot', () => {
     { userId: 'me', userName: 'Robin', drink: 'Wein', position: at(51), createdAt: '1', responses: [] },
   ]);
   assert.deepEqual(found.map((p) => [p.name, p.position.lat, p.joined]), [['Anna', 50, false], ['Robin', 50, true]]);
+});
+
+test('a short code is enough to send a friend request', async () => {
+  const robin = await account('Robin');
+  const anna = await account('Anna');
+  const short = await robin.api.shareCode();
+  assert.match(short, /^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  await anna.api.requestFriend(`Be my friend!\nIn the app: code ${short}\nhttps://example.org/ThirstRadar`);
+  assert.deepEqual((await robin.api.friends()).map((f) => f.name), ['Anna']);
+  assert.notEqual(await robin.api.shareCode(), short);
+  await assert.rejects(anna.api.requestFriend('AAAA-BBBB'), /abgelaufen/);
+  assert.equal(findShortCode(' abcd efgh '), 'ABCDEFGH');
+  assert.equal(findShortCode('hello'), undefined);
 });

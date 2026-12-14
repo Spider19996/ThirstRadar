@@ -26,6 +26,8 @@ type Body =
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
   /** The secret key, for a device that shows its sign-in code. */
   | { t: 'link'; key: string }
+  /** The full invite code, left where whoever knows the short one finds it. */
+  | { t: 'invite'; code: string }
   | { t: 'backup'; data: Backup }
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
@@ -56,6 +58,7 @@ const CHANGES_TTL = 60 * 24 * 3600;
 const CHUNK = 80;
 const MAX_DEVICES = 5;
 const LINK = 'durstradar-link:';
+const INVITE_TTL = 14 * 24 * 3600;
 const WRAP = 1059; // NIP-59 gift wrap
 const SEAL = 13;
 const RUMOR = 14;
@@ -99,6 +102,22 @@ const place = (p?: Position) => {
 };
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const digest = async (text: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+/** Eight characters that stand for a full invite code, as long as that code is valid. */
+const shortCode = async (full: string) => Array.from((await digest(`invite:${full}`)).slice(0, 8), (b) => ALPHABET[b % 32]).join('');
+/** Both sides derive the same mailbox from the short code; slow on purpose, against guessing. */
+async function mailbox(short: string) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(short), 'PBKDF2', false, ['deriveBits']);
+  const salt = new TextEncoder().encode('durstradar-invite');
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200_000 }, material, 256));
+}
+/** The short code in what somebody typed or pasted, such as a whole invitation message. */
+export const findShortCode = (input: string) => {
+  const found = input.toUpperCase().match(/\b[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/)?.[0] ?? input.toUpperCase().replace(/[\s-]/g, '');
+  return /^[2-9A-HJ-NP-Z]{8}$/.test(found.replace('-', '')) ? found.replace('-', '') : undefined;
+};
 
 /** Encrypt for `to` so that relays learn neither content nor sender. */
 function wrap(message: Message, from: Uint8Array, to: string, ttl: number): Event {
@@ -260,6 +279,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
     for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
+  }
+
+  /** The full code behind a short one. */
+  async function lookUp(short: string) {
+    const key = await mailbox(short);
+    const events = await pool.querySync(defaultRelays, { kinds: [WRAP], '#p': [getPublicKey(key)] }, { maxWait: 4000 });
+    for (const event of events) {
+      const opened = unwrap(event, key);
+      if (opened?.from === getPublicKey(key) && opened.message.t === 'invite') return text(opened.message.code, 200);
+    }
+    throw new Error(t('Diesen Code gibt es nicht oder er ist abgelaufen. Lass dir den aktuellen schicken.'));
   }
 
   /** What another of your devices did. */
@@ -553,8 +583,22 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         else if (number && s.friends[id]) s.phones[id] = number;
         await toMyDevices(sk, s, { t: 'sync', phones: s.phones });
       }),
-    requestFriend: (code) =>
+    shareCode: () =>
+      queued(async () => {
+        const sk = await secretKey();
+        if (!sk) throw new Error(t('Nicht angemeldet'));
+        const full = codeOf(sk, await load());
+        const short = await shortCode(full);
+        const key = await mailbox(short);
+        await Promise.any(pool.publish(defaultRelays, wrap({ t: 'invite', code: full, at: Date.now() }, key, getPublicKey(key), INVITE_TTL))).catch(() => {
+          throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
+        });
+        return `${short.slice(0, 4)}-${short.slice(4)}`;
+      }),
+    requestFriend: (input) =>
       act(async (sk, s) => {
+        const short = input.includes('npub1') ? undefined : findShortCode(input);
+        const code = short ? await lookUp(short) : input;
         const [npub, secret] = code.trim().replace(/^[\s\S]*\/add\//, '').split('.');
         let to: string;
         try {
