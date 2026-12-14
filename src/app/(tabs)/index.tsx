@@ -79,7 +79,7 @@ export default function Home() {
               {mine ? (
                 <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />
               ) : (
-                <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), 'Dieser Check-in verschwindet bei dir.', 'Ausblenden', () => act(api.report(c.id)))} />
+                <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
               )}
             </View>
             {c.responses.length > 0 && (

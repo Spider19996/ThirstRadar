@@ -94,7 +94,7 @@ function Home() {
       />
       {page && (
         <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
-          <Map html={page} onPick={(p) => confirm(t('Zuhause'), 'Diese Stelle als Zuhause speichern?', 'Speichern', () => save(p))} />
+          <Map html={page} onPick={(p) => confirm(t('Zuhause'), t('Diese Stelle als Zuhause speichern?'), t('Speichern'), () => save(p))} />
         </View>
       )}
       {home && <Button title={t('Zuhause vergessen')} secondary onPress={() => save(null)} />}
@@ -194,8 +194,8 @@ function Account() {
         selected={!me.keepCode}
         onPress={() => api.setKeepCode(!me.keepCode)}
       />
-      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), 'Ohne gesicherten Schlüssel ist dein Konto danach weg.', 'Abmelden', () => api.signOut())} />
-      <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), 'Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.', 'Endgültig löschen', () => api.deleteAccount())} />
+      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
+      <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
     </>
   );
 }
@@ -241,9 +241,9 @@ function BodyData() {
           <Button key={sex} title={t(title)} secondary selected={form.sex === sex} onPress={() => setForm({ ...form, sex })} />
         ))}
       </Row>
-      {field('weight', 'Gewicht in kg')}
-      {field('height', 'Größe in cm')}
-      {field('age', 'Alter in Jahren')}
+      {field('weight', t('Gewicht in kg'))}
+      {field('height', t('Größe in cm'))}
+      {field('age', t('Alter in Jahren'))}
       <Button
         title={t('Speichern')}
         onPress={async () => {

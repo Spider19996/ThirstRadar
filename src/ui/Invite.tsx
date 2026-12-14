@@ -43,7 +43,7 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
 
       <Card>
         <T big>{t('Dein Einladungscode')}</T>
-        <T dim>Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
+        <T dim>{t('Deine Freunde scannen ihn mit der Handykamera, oder du schickst ihn.')}{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
         <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
           <QRCode value={link} size={160} />
         </View>
@@ -52,7 +52,7 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
         <Button
           title={t('Neuen Code erzeugen')}
           secondary
-          onPress={() => confirm(t('Neuer Code?'), 'Der alte Einladungscode gilt dann nicht mehr.', 'Neuen Code erzeugen', () => api.renewCode())}
+          onPress={() => confirm(t('Neuer Code?'), t('Der alte Einladungscode gilt dann nicht mehr.'), t('Neuen Code erzeugen'), () => api.renewCode())}
         />
       </Card>
     </>

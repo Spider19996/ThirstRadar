@@ -497,7 +497,7 @@ export const en: Record<string, string> = {
   'Gespeichert. Nur deine eigenen Geräte bekommen es.': 'Saved. Only your own devices get it.',
   'Nur deine eigenen Geräte bekommen sie. Leer speichern entfernt die Nummer.': 'Only your own devices get it. Save empty to remove the number.',
   'Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.': 'The history is backed up encrypted and kept in step with your other devices.',
-  'Öffne DurstRadar auf dem Handy: Profil → Konto und Sicherung → „Anderes Gerät anmelden“, und scanne diesen Code.': 'Open DurstRadar on your phone: Profile → Account and backup → "Sign in another device", and scan this code.',
+  'Öffne DurstRadar auf dem Handy: Profil → Konto und Sicherung → „Anderes Gerät anmelden“, und scanne diesen Code.': 'Open ThirstRadar on your phone: Profile → Account and backup → "Sign in another device", and scan this code.',
   'Code kopieren': 'Copy code',
   'Gerät anmelden?': 'Sign in this device?',
   'Das Gerät bekommt dein ganzes Konto. Bestätige nur, wenn du selbst davor sitzt und den Code gerade dort geöffnet hast.': 'The device gets your whole account. Only confirm if you are sitting in front of it and have just opened the code there.',
@@ -529,4 +529,6 @@ export const en: Record<string, string> = {
   'Name des Ortes, z. B. Stammkneipe': 'Name of the place, e.g. your local',
   '📍 Ich bin gerade dort': '📍 I am there now',
   'Meine Orte': 'My places',
+
+  'DurstRadar': 'ThirstRadar',
 };

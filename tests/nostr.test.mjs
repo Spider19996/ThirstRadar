@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { readFileSync, readdirSync } from 'node:fs';
+import ts from 'typescript';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson } from '../src/lib/geo.ts';
@@ -191,6 +192,22 @@ test('every translated text has an English version', () => {
   setLang('en');
   assert.deepEqual(badges([]).filter((b) => /[äöüß]/i.test(b.title + b.goal + b.category)), []);
   setLang('de');
+});
+
+test('no German text reaches the screen untranslated', () => {
+  const raw = [];
+  for (const file of readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.tsx'))) {
+    const source = ts.createSourceFile(file, readFileSync(`src/${file}`, 'utf8'), ts.ScriptTarget.Latest, true);
+    const walk = (node) => {
+      if (ts.isJsxText(node) && /[a-zäöü]{3}/.test(node.text)) raw.push(`${file}: ${node.text.trim()}`);
+      // These show what they are given; the caller has to translate.
+      if (ts.isCallExpression(node) && ['confirm', 'field'].includes(node.expression.getText()))
+        for (const arg of node.arguments.slice(1)) if (ts.isStringLiteral(arg)) raw.push(`${file}: ${arg.text}`);
+      ts.forEachChild(node, walk);
+    };
+    walk(source);
+  }
+  assert.deepEqual(raw, []);
 });
 
 test('a second device signs in by code and both stay in step', async () => {

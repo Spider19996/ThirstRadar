@@ -37,7 +37,7 @@ export default function Onboarding() {
     <Screen>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Image source={require('@/assets/images/logo.png')} style={{ width: 120, height: 120 }} />
-        <T big>DurstRadar</T>
+        <T big>{t('DurstRadar')}</T>
         <T dim>{t('Willkommen')}</T>
         <T big>{t('Wie heißt du?')}</T>
         <T dim>{t('So sehen dich deine Freunde.')}</T>

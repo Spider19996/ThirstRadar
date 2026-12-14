@@ -29,7 +29,7 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
         <Button
           title={t('„{name}“ löschen', { name: value })}
           secondary
-          onPress={() => confirm(t('Getränk löschen?'), value, 'Löschen', async () => {
+          onPress={() => confirm(t('Getränk löschen?'), value, t('Löschen'), async () => {
             await removeDrink(value);
             api.syncSettings().catch(console.warn);
             onChange('Bier');

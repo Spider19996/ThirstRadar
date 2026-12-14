@@ -21,7 +21,7 @@ export default function SignIn() {
     <Screen>
       <Image source={require('@/assets/images/logo.png')} style={{ width: 220, height: 220, alignSelf: 'center' }} />
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <T big>DurstRadar</T>
+        <T big>{t('DurstRadar')}</T>
         <T dim>{t('Sehen, wer Durst hat.')}</T>
       </View>
       {others && <Button title={t('Zurück zu meinem anderen Konto')} secondary onPress={removeSlot} />}
