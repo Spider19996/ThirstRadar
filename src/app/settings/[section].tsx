@@ -232,9 +232,13 @@ function BodyData() {
   }, []);
   // The label stays visible once the field is filled; a placeholder would not.
   const field = (key: 'weight' | 'height' | 'age', label: string) => (
-    <View style={{ gap: 4 }}>
-      <T dim>{label}</T>
-      <Input accessibilityLabel={label} value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} keyboardType="numeric" />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <T>{label}</T>
+      </View>
+      <View style={{ width: 80 }}>
+        <Input accessibilityLabel={label} value={form[key]} onChangeText={(v) => setForm({ ...form, [key]: v })} keyboardType="numeric" maxLength={5} />
+      </View>
     </View>
   );
   return (
