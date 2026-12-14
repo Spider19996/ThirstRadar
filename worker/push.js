@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Cloudflare Worker: rings friends' phones. It holds the Web Push key and nothing else. The push is
-// empty, so it learns neither who nor where; the app shows a fixed text.
+// Cloudflare Worker: rings friends' phones. It holds the Web Push key and nothing else. What a push
+// says arrives already encrypted for the receiving browser, so it learns neither who nor where.
 
 // Only real push services may be called, or this would forward requests to anywhere.
 const HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.push\.apple\.com|[\w-]+\.notify\.windows\.com)$/;
@@ -19,6 +19,16 @@ async function authorization(endpoint, env) {
   return `vapid t=${unsigned}.${base64url(signature)}, k=${env.VAPID_PUBLIC_KEY}`;
 }
 
+/** Base64 from the app; push services take 4096 bytes at most. */
+const payload = (text) => {
+  if (typeof text !== 'string' || text.length > 5464) return null;
+  try {
+    return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+};
+
 const allowed = (endpoint) => {
   try {
     const url = new URL(endpoint);
@@ -33,10 +43,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (request.method !== 'POST') return new Response('POST only', { status: 405, headers: CORS });
     const body = await request.json().catch(() => null);
-    const endpoints = Array.isArray(body?.endpoints) ? body.endpoints.filter(allowed).slice(0, 40) : [];
+    const endpoints = Array.isArray(body?.endpoints) ? body.endpoints : [];
+    const pushes = endpoints.map((endpoint, i) => [endpoint, payload(body.bodies?.[i])]).filter(([endpoint]) => allowed(endpoint)).slice(0, 40);
     await Promise.allSettled(
-      endpoints.map(async (endpoint) =>
-        fetch(endpoint, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) } })),
+      pushes.map(async ([endpoint, data]) => {
+        const headers = { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) };
+        return fetch(endpoint, data ? { method: 'POST', headers: { ...headers, 'Content-Encoding': 'aes128gcm' }, body: data } : { method: 'POST', headers });
+      }),
     );
     return new Response(null, { status: 204, headers: CORS });
   },

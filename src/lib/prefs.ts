@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Position } from '@/data/types';
+import type { Spot } from './geo';
 import { BASE_DRINKS, type Drink } from './drinks';
 import type { Body, Sip } from './promille';
 
@@ -12,6 +13,11 @@ const write = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.st
 
 export const getHome = () => read<Position | null>('home', null);
 export const setHome = (p: Position | null) => write('home', p);
+
+export const getSpots = () => read<Spot[]>('spots', []);
+export const setSpots = (spots: Spot[]) => write('spots', spots);
+export const getInside = () => read<string[]>('spotsInside', []);
+export const setInside = (keys: string[]) => write('spotsInside', keys);
 
 export const getBody = () => read<Body | null>('body', null);
 export const setBody = (b: Body | null) => write('body', b);

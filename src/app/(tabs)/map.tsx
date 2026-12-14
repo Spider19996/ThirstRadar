@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { api } from '@/data';
 import type { Checkin, Position } from '@/data/types';
 import { currentPosition, navigateTo } from '@/lib/device';
+import { latestPerPerson } from '@/lib/geo';
 import { mapHtml } from '@/lib/mapHtml';
 import { useData } from '@/lib/useData';
 import { T, useColors } from '@/ui';
@@ -15,8 +16,11 @@ import { Map } from '@/ui/Map';
 export default function MapScreen() {
   const [checkins] = useData<Checkin[]>(load, []);
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const target = checkins.find((c) => c.id === focus)?.position;
-  const markers = checkins.flatMap((c) =>
+  // One pin per person: where they had their latest drink. The list is sorted newest first.
+  const latest = latestPerPerson(checkins);
+  const wanted = checkins.find((c) => c.id === focus)?.userId;
+  const target = latest.find((c) => c.userId === wanted)?.position;
+  const markers = latest.flatMap((c) =>
     c.position ? [{ ...c.position, label: t('{name} trinkt {drink}', { name: c.userName, drink: t(c.drink) }) }] : [],
   );
   // Every visit starts the view afresh: everybody who is out, or else where you are.

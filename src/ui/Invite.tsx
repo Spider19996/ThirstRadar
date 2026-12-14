@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
 import { useSession } from '@/lib/session';
-import { Button, Card, confirm, Input, T, useColors } from '.';
+import { Button, Card, confirm, Input, showError, T, useColors } from '.';
+import { Scanner } from './Scanner';
 
 /** Everything for connecting with somebody: scan or type their code, or show your own. */
 export function Invite({ onSent }: { onSent: () => unknown }) {
   const me = useSession()!;
   const colors = useColors();
   const [code, setCode] = useState('');
+  const [scanning, setScanning] = useState(false);
   // With a published web app every link goes there, so iPhones can use it too.
   const web = process.env.EXPO_PUBLIC_WEB_URL;
   const link = web ? `${web}/add/${me.friendCode}` : Linking.createURL(`add/${me.friendCode}`);
@@ -27,6 +30,16 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
     <>
       <Input placeholder={t('Code oder Link deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
       <Button title={t('Anfrage senden')} onPress={() => send(code)} />
+      <Button title={t('📋 Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
+      <Button title={scanning ? t('Abbrechen') : t('📷 Code scannen')} secondary onPress={() => setScanning(!scanning)} />
+      {scanning && (
+        <Scanner
+          onCode={(value) => {
+            setScanning(false);
+            send(value).catch(showError);
+          }}
+        />
+      )}
 
       <Card>
         <T big>{t('Dein Einladungscode')}</T>

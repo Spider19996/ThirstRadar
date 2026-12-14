@@ -20,11 +20,12 @@ import { Button, confirm, Input, Row, Screen, T } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { KeyForm } from '@/ui/KeyForm';
+import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { profile: Me, look: Look, body: BodyData, privacy: Privacy, account: Account };
-const TITLES: Record<string, string> = { profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
+const SECTIONS = { spots: Spots, profile: Me, look: Look, body: BodyData, privacy: Privacy, account: Account };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();

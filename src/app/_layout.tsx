@@ -1,19 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useEffect } from 'react';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 
 import { registerForPush } from '@/lib/device';
 import { useLangChoice } from '@/lib/language';
 import { useTheme } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/session';
 import { DialogHost } from '@/ui';
+import { CropHost } from '@/ui/Cropper';
+import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
+import { SpotWatch } from '@/ui/SpotWatch';
 
 function Screens() {
   const profile = useSession();
   const ready = !!profile?.ageOk && !!profile.name;
   const userId = profile?.id;
   const language = useLangChoice();
+  const [landing, setLanding] = useState(() => !!invitedBy && inPhoneBrowser());
+  // Signing up first would lose the invitation, so it is opened again afterwards.
+  const invite = useRef(invitedBy);
+  const path = usePathname();
+  useEffect(() => {
+    if (!ready || landing || !invite.current) return;
+    if (!path.startsWith('/add/')) router.push({ pathname: '/add/[code]', params: { code: invite.current } });
+    invite.current = undefined;
+  }, [ready, landing, path]);
 
   useEffect(() => {
     if (!ready) return;
@@ -21,24 +33,28 @@ function Screens() {
   }, [ready, userId]);
 
   if (profile === undefined) return null;
+  if (landing) return <InviteLanding onStay={() => setLanding(false)} />;
+  // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
   return (
-    // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
-    <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
-      <Stack.Protected guard={!profile}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!!profile && !ready}>
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={ready}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="invite" options={{ title: t('Freund hinzufügen') }} />
-        <Stack.Screen name="entry" options={{ title: t('Nachtragen') }} />
-        <Stack.Screen name="friend/[id]" options={{ title: t('Verlauf') }} />
-        <Stack.Screen name="settings/[section]" options={{ title: t('Einstellungen') }} />
-        <Stack.Screen name="add/[code]" options={{ title: t('Freund hinzufügen') }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {ready && <SpotWatch key={userId} />}
+      <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
+        <Stack.Protected guard={!profile}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!!profile && !ready}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={ready}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="invite" options={{ title: t('Freund hinzufügen') }} />
+          <Stack.Screen name="entry" options={{ title: t('Nachtragen') }} />
+          <Stack.Screen name="friend/[id]" options={{ title: t('Verlauf') }} />
+          <Stack.Screen name="settings/[section]" options={{ title: t('Einstellungen') }} />
+          <Stack.Screen name="add/[code]" options={{ title: t('Freund hinzufügen') }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 
@@ -54,6 +70,7 @@ export default function Layout() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.bg, text: colors.text, border: colors.card, primary: colors.accent } }}>
       <SessionProvider>
         <Screens />
+        <CropHost />
         <DialogHost />
       </SessionProvider>
     </ThemeProvider>

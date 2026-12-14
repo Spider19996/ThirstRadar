@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Your own places, which remind you when you get there. They are never sent to friends.
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { api } from '@/data';
+import type { Position } from '@/data/types';
+import { currentPosition } from '@/lib/device';
+import { spotKey, type Spot } from '@/lib/geo';
+import { t } from '@/lib/i18n';
+import { mapHtml } from '@/lib/mapHtml';
+import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
+import { Button, Card, Chip, Input, showError, T } from '.';
+import { Map } from './Map';
+
+export function Spots() {
+  const [spots, setList] = useState<Spot[]>([]);
+  const [name, setName] = useState('');
+  const [page, setPage] = useState<string>();
+  useEffect(() => {
+    getSpots().then(setList);
+  }, []);
+
+  const save = async (next: Spot[]) => {
+    await setSpots(next);
+    setList(next);
+    await api.syncSettings();
+  };
+  const add = async (p: Position, here: boolean) => {
+    if (!name.trim()) throw new Error(t('Bitte zuerst einen Namen für den Ort eingeben.'));
+    const spot = { name: name.trim(), lat: p.lat, lng: p.lng };
+    // You are standing there right now, no need to say so.
+    if (here) await setInside([...(await getInside()), spotKey(spot)]);
+    setName('');
+    setPage(undefined);
+    await save([...spots, spot]);
+  };
+
+  return (
+    <>
+      <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
+      {spots.map((s) => (
+        <Card key={spotKey(s)}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <T>{`📍 ${s.name}`}</T>
+            </View>
+            <Chip icon="✕" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
+          </View>
+        </Card>
+      ))}
+      <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
+      <Button title={t('📍 Ich bin gerade dort')} onPress={async () => add(await currentPosition(), true)} />
+      <Button
+        title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
+        secondary
+        onPress={async () => {
+          if (page) return setPage(undefined);
+          const here = await currentPosition().catch(() => undefined);
+          setPage(mapHtml([], here && { ...here, label: '' }, { pick: true }));
+        }}
+      />
+      {page && (
+        <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
+          <Map html={page} onPick={(p) => add(p, false).catch(showError)} />
+        </View>
+      )}
+    </>
+  );
+}

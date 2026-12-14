@@ -8,6 +8,21 @@ export function meters(a: Position, b: Position) {
   return Math.hypot(x, y) * 6_371_000;
 }
 
+/** The first entry of each person; with a list sorted newest first that is their latest. */
+export const latestPerPerson = <T extends { userId: string }>(list: T[]) =>
+  list.filter((entry, i) => list.findIndex((other) => other.userId === entry.userId) === i);
+
+export type Spot = Position & { name: string };
+export const SPOT_RADIUS = 100;
+export const spotKey = (s: Spot) => `${s.lat},${s.lng}`;
+
+/** `inside` holds the spots you were at last time, so that each visit is announced once. */
+export function enterSpots(spots: Spot[], inside: string[], here: Position) {
+  // Leaving takes a bit more than arriving: a jumping position must not announce twice.
+  const now = spots.filter((s) => meters(s, here) <= SPOT_RADIUS * (inside.includes(spotKey(s)) ? 1.5 : 1));
+  return { inside: now.map(spotKey), entered: now.filter((s) => !inside.includes(spotKey(s))) };
+}
+
 export type Marker = { lat: number; lng: number; label: string };
 
 /** Markers closer than `radius` become one, with a line for each. */

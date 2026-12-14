@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker from '../worker/push.js';
+import { encryptPush } from '../src/data/push.ts';
 
 test('the forwarder signs for real push services and calls nothing else', async () => {
   const { privateKey, publicKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -29,4 +30,30 @@ test('the forwarder signs for real push services and calls nothing else', async 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+/** What a browser does with a push (RFC 8291). */
+async function decrypt(data, keys, auth) {
+  const salt = data.slice(0, 16);
+  const theirs = data.slice(21, 21 + data[20]);
+  const curve = { name: 'ECDH', namedCurve: 'P-256' };
+  const ours = new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey));
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', theirs, curve, false, []) }, keys.privateKey, 256);
+  const hkdf = async (s, secret, info, length) =>
+    new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info },
+      await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']), length * 8));
+  const ikm = await hkdf(auth, shared, Buffer.concat([Buffer.from('WebPush: info\0'), ours, theirs]), 32);
+  const key = await crypto.subtle.importKey('raw', await hkdf(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['decrypt']);
+  const iv = await hkdf(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  return Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data.slice(21 + data[20])));
+}
+
+test('the text of a push can only be read with the keys of the receiving browser', async () => {
+  const keys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const p256dh = Buffer.from(await crypto.subtle.exportKey('raw', keys.publicKey)).toString('base64url');
+  const data = await encryptPush('Robin, Zum Anker', p256dh, Buffer.from(auth).toString('base64url'));
+  const plain = await decrypt(data, keys, auth);
+  assert.equal(plain.at(-1), 2);
+  assert.equal(plain.subarray(0, -1).toString(), 'Robin, Zum Anker');
 });

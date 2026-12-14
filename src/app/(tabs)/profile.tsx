@@ -34,6 +34,7 @@ export default function ProfileScreen() {
       </View>
       {item('profile', '🙂', 'Name und Bild')}
       {item('body', '⚖️', 'Körperdaten')}
+      {item('spots', '📍', 'Meine Orte')}
       {item('look', '🎨', 'Darstellung')}
       {item('privacy', '🔒', 'Privatsphäre')}
       {item('account', '🔑', 'Konto und Sicherung')}

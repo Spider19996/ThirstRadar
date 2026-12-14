@@ -6,7 +6,7 @@ import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
-import { groupMarkers } from '../src/lib/geo.ts';
+import { enterSpots, groupMarkers, latestPerPerson } from '../src/lib/geo.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { createLink, createNostrApi } from '../src/data/nostr.ts';
@@ -216,4 +216,16 @@ test('a second device signs in by code and both stay in step', async () => {
 
   await robin.api.endCheckin((await robin.api.activeCheckins())[0].id);
   assert.equal((await pc.activeCheckins()).length, 0);
+});
+
+test('a place announces each visit once, and the map shows one pin per person', () => {
+  const spots = [{ name: 'Pub', lat: 50, lng: 8 }];
+  const arrived = enterSpots(spots, [], { lat: 50.0005, lng: 8 });
+  assert.deepEqual(arrived.entered.map((s) => s.name), ['Pub']);
+  // 120 m: not close enough to arrive, not far enough to have left.
+  const nearby = { lat: 50.00108, lng: 8 };
+  assert.deepEqual(enterSpots(spots, [], nearby).entered, []);
+  assert.deepEqual(enterSpots(spots, arrived.inside, nearby), { inside: arrived.inside, entered: [] });
+  assert.deepEqual(enterSpots(spots, arrived.inside, { lat: 51, lng: 8 }).inside, []);
+  assert.deepEqual(latestPerPerson([{ userId: 'a', n: 1 }, { userId: 'b', n: 2 }, { userId: 'a', n: 3 }]).map((c) => c.n), [1, 2]);
 });

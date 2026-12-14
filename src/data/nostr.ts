@@ -8,7 +8,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
-import type { PushKind } from './push';
+import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
 import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
 
@@ -138,6 +138,7 @@ function unwrap(event: Event, me: Uint8Array): { from: string; message: Message 
 }
 
 /** A push address as browsers hand it out. */
+const sameDevice = (a: string, b: string) => a.split('#')[0] === b.split('#')[0];
 const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
 /** For a device that is not signed in yet: show `code`, and `key` resolves once another device answers it. */
@@ -163,7 +164,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
   keyStore: Store; data: Store; defaultRelays: string[];
   /** Settings kept outside the account's state that your other devices should have too. */
   extras?: Store;
-  push?: (tokens: string[], kind: PushKind) => Promise<void>;
+  push?: (tokens: string[], note: PushNote) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
   const listeners = new Set<(p: Profile | null) => void>();
@@ -250,8 +251,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
   const shareHistory = (sk: Uint8Array, s: State, targets?: string[]) =>
     tell(sk, s, { t: 'history', entries: sharedHistory(s) }, targets);
   /** A push service that is down must not fail what the user just did. */
-  const wake = (s: State, targets: string[], kind: PushKind) =>
-    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), kind).catch(() => {});
+  const wake = (s: State, targets: string[], note: PushNote) =>
+    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), note).catch(() => {});
 
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
@@ -338,7 +339,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     }
     if (m.t === 'push' && isToken(m.token)) {
       // One address per device of this friend.
-      const others = [s.tokens?.[from] ?? []].flat().filter((known) => known !== m.token);
+      const others = [s.tokens?.[from] ?? []].flat().filter((known) => !sameDevice(known, m.token));
       (s.tokens ??= {})[from] = (m.off ? others : [...others, m.token]).slice(-MAX_DEVICES);
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
@@ -554,7 +555,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       }),
     requestFriend: (code) =>
       act(async (sk, s) => {
-        const [npub, secret] = code.trim().replace(/^.*\/add\//, '').split('.');
+        const [npub, secret] = code.trim().replace(/^[\s\S]*\/add\//, '').split('.');
         let to: string;
         try {
           const decoded = nip19.decode(npub);
@@ -648,7 +649,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
         await shareHistory(sk, s);
-        await wake(s, friendPubkeys(s), 'checkin');
+        await wake(s, friendPubkeys(s), { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt });
       }),
     endCheckin: (key) =>
       act(async (sk, s) => {
@@ -669,7 +670,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind, name: s.name, to: c.userId }, MAX_HOURS * 3600).catch(() => {});
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
-        await wake(s, [c.userId], 'response');
+        await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),
@@ -678,7 +679,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       if (!isToken(token) || (known.myToken === token && known.myTokens?.includes(token))) return;
       await act(async (sk, s) => {
         s.myToken = token;
-        s.myTokens = [...(s.myTokens ?? []).filter((other) => other !== token), token].slice(-MAX_DEVICES);
+        s.myTokens = [...(s.myTokens ?? []).filter((other) => !sameDevice(other, token)), token].slice(-MAX_DEVICES);
         await backUp(sk, s);
         await tell(sk, s, { t: 'push', token });
       });

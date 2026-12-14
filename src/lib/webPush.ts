@@ -15,5 +15,7 @@ export async function subscribe(): Promise<string> {
   const subscription =
     (await worker.pushManager.getSubscription()) ??
     (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(vapid!) }));
-  return subscription.endpoint;
+  const { keys } = subscription.toJSON();
+  // The keys let friends encrypt what the notification says.
+  return keys?.p256dh && keys.auth ? `${subscription.endpoint}#${keys.p256dh}.${keys.auth}` : subscription.endpoint;
 }

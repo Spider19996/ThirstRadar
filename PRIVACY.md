@@ -5,12 +5,12 @@ advertising, no analytics and no tracking.
 
 ## What is kept on your device
 Everything below is kept in your browser's storage: the secret key, friend list, history (up to 500
-entries), phone numbers, home, body data and your own drinks. It stays until you delete it, sign out or
+entries), phone numbers, home, your places, body data and your own drinks. It stays until you delete it, sign out or
 clear the site's data. Browsers may also clear it on their own after long disuse, so save your key.
 Home, body data and own drinks are removed individually in the app or by clearing the site's data.
 
 ## Your own devices
-Your history, the phone numbers you added, your home and your own drinks are also sent, encrypted to
+Your history, the phone numbers you added, your home, your places and your own drinks are also sent, encrypted to
 yourself, over the relays, so that your other devices and a restored account have them. Full copies are
 kept up to 1 year, changes 60 days. Body data and the blood alcohol estimate stay on the device.
 Signing in another device by QR code sends your secret key, encrypted for that device only, over the
@@ -31,10 +31,11 @@ history entries are sent end-to-end encrypted to your friends through public Nos
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.
 
 ## Notifications
-If you allow notifications, your browser creates a push address, which is sent, encrypted, to your
-friends. When one of them checks in or answers, their app hands that address to our forwarder (a
-Cloudflare Worker), which rings it through Apple's, Google's or Mozilla's push service. The push is
-empty. Forwarder and push service see the address, the time and an IP address, not who, where or what.
+If you allow notifications, your browser creates a push address and two keys, which are sent,
+encrypted, to your friends. When one of them checks in or answers, their app encrypts for your browser
+who, what, where (the place name, if given) and when, and hands that to our forwarder (a Cloudflare
+Worker), which passes it on through Apple's, Google's or Mozilla's push service. Forwarder and push
+service see the address, the time and an IP address; they cannot read the content.
 A removed friend keeps the address and could still ring it until you revoke the permission.
 
 ## Third parties
@@ -44,7 +45,8 @@ A removed friend keeps the address and could still ring it until you revoke the 
 - Navigation and WhatsApp buttons hand over to those services.
 
 ## Permissions
-Location (to attach it to a check-in), camera (to sign in another device), notifications. All optional.
+Location (to attach it to a check-in, and, while the app is open, to notice that you arrived at one of
+your places), camera (to sign in another device), notifications. All optional.
 
 ## Deleting your account
 In the app: Profile, "Account and backup", "Delete account". This removes the data from the device and

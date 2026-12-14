@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Choosing the square of a profile picture: drag to move, pinch, scroll or use the slider to zoom.
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Modal, View } from 'react-native';
+
+import { t } from '@/lib/i18n';
+import { Button, T, useColors } from '.';
+
+const VIEW = 280;
+const OUTPUT = 256;
+/** Longer pictures are refused by friends' apps. */
+const MAX_LENGTH = 20_000;
+const MAX_ZOOM = 6;
+
+type Job = { uri: string; done: (data: string | null) => void };
+let open: (job: Job) => void = () => {};
+
+export const cropPicture = (uri: string) => new Promise<string | null>((done) => open({ uri, done }));
+
+/** Mounted once in the root layout, like the dialogs. */
+export function CropHost() {
+  const [job, setJob] = useState<Job | null>(null);
+  useEffect(() => {
+    open = setJob;
+  }, []);
+  if (!job) return null;
+  const finish = (data: string | null) => {
+    job.done(data);
+    setJob(null);
+  };
+  return <Crop key={job.uri} uri={job.uri} finish={finish} />;
+}
+
+function Crop({ uri, finish }: { uri: string; finish: Job['done'] }) {
+  const colors = useColors();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [image, setImage] = useState<HTMLImageElement>();
+  /** `x` and `y` are the middle of the square, in pixels of the picture. */
+  const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+
+  useEffect(() => {
+    const picture = new window.Image();
+    picture.onload = () => {
+      setImage(picture);
+      setView({ zoom: 1, x: picture.width / 2, y: picture.height / 2 });
+    };
+    picture.src = uri;
+  }, [uri]);
+
+  /** Keeps the square inside the picture. */
+  const clamp = (v: typeof view) => {
+    if (!image) return v;
+    const zoom = Math.min(Math.max(v.zoom, 1), MAX_ZOOM);
+    const half = Math.min(image.width, image.height) / zoom / 2;
+    const within = (n: number, max: number) => Math.min(Math.max(n, half), max - half);
+    return { zoom, x: within(v.x, image.width), y: within(v.y, image.height) };
+  };
+
+  const draw = (target: HTMLCanvasElement) => {
+    if (!image) return;
+    const side = Math.min(image.width, image.height) / view.zoom;
+    target.getContext('2d')!.drawImage(image, view.x - side / 2, view.y - side / 2, side, side, 0, 0, target.width, target.height);
+  };
+  useEffect(() => {
+    if (canvas.current) draw(canvas.current);
+  });
+
+  const move = (e: PointerEvent) => {
+    const before = pointers.current.get(e.pointerId);
+    if (!before || !image) return;
+    const now = { x: e.clientX, y: e.clientY };
+    const other = [...pointers.current].find(([id]) => id !== e.pointerId)?.[1];
+    pointers.current.set(e.pointerId, now);
+    setView((v) => {
+      // Screen pixels to picture pixels; with two fingers each counts half.
+      const scale = Math.min(image.width, image.height) / v.zoom / VIEW / (other ? 2 : 1);
+      const zoom = other ? v.zoom * (Math.hypot(now.x - other.x, now.y - other.y) / (Math.hypot(before.x - other.x, before.y - other.y) || 1)) : v.zoom;
+      return clamp({ zoom, x: v.x - (now.x - before.x) * scale, y: v.y - (now.y - before.y) * scale });
+    });
+  };
+  const lift = (e: PointerEvent) => pointers.current.delete(e.pointerId);
+
+  const save = () => {
+    const output = document.createElement('canvas');
+    output.width = output.height = OUTPUT;
+    draw(output);
+    // Re-encoding also drops the metadata of the original.
+    let quality = 0.85;
+    let data = output.toDataURL('image/jpeg', quality).split(',')[1];
+    while (data.length > MAX_LENGTH && quality > 0.2) data = output.toDataURL('image/jpeg', (quality -= 0.1)).split(',')[1];
+    finish(data);
+  };
+
+  return (
+    <Modal visible transparent onRequestClose={() => finish(null)}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 16, gap: 12, alignItems: 'center' }}>
+          <T>{t('Ausschnitt wählen')}</T>
+          <canvas
+            ref={canvas}
+            width={VIEW * 2}
+            height={VIEW * 2}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            }}
+            onPointerMove={move}
+            onPointerUp={lift}
+            onPointerCancel={lift}
+            onWheel={(e) => {
+              const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+              setView((v) => clamp({ ...v, zoom: v.zoom * factor }));
+            }}
+            style={{ width: VIEW, height: VIEW, borderRadius: '50%', touchAction: 'none', cursor: 'grab' }}
+          />
+          <input
+            type="range"
+            aria-label={t('Vergrößern')}
+            min={1}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={view.zoom}
+            onChange={(e) => {
+              const zoom = Number(e.target.value);
+              setView((v) => clamp({ ...v, zoom }));
+            }}
+            style={{ width: VIEW, accentColor: colors.accent }}
+          />
+          {image && <Button title={t('Übernehmen')} onPress={save} />}
+          <Button title={t('Abbrechen')} secondary onPress={() => finish(null)} />
+        </View>
+      </View>
+    </Modal>
+  );
+}

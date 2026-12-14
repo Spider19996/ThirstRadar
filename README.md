@@ -8,9 +8,11 @@ account with anybody. In German it is called DurstRadar.
 **Status:** early development. German and English. The encryption has not been reviewed by anyone yet.
 
 ## Features
-- Check-ins with drink, place and location, answered with "I'm in" or "Cheers", with push notifications
+- Check-ins with drink, place and location, answered with "I'm in" or "Cheers"
+- Push notifications that say who, what, where and when, encrypted for the receiving browser
+- Your own places, which ask you to check in when you arrive (while the app is open)
 - Friends by QR code or invite link, local nicknames, profile pictures
-- Map inside the app (street, satellite, terrain), navigation to a friend
+- Map inside the app (street, satellite, terrain) with one pin per friend, navigation to a friend
 - History you can add to and delete from, shared with friends unless you switch that off
 - Ranking and badges that reward company and variety, never the amount
 - Your own drinks, and a private, rough blood alcohol estimate

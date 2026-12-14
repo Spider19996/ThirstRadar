@@ -150,7 +150,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Mittel', '🕊️', 'Friedensrunde', 'Insgesamt 10 Treffen, bei denen du „Alkoholfrei“ eingetragen hast', having('Alkoholfrei'), 10],
     ],
     'Kalender': [
-      ['Leicht', '🛌', 'Sonntagsrunde', 'Ein Treffen an irgendeinem Sonntag', on((d) => d.getDay() === 0), 1],
+      ['Leicht', '🛌', 'Frühschoppen', 'Ein Treffen an irgendeinem Sonntag', on((d) => d.getDay() === 0), 1],
       ['Mittel', '📅', 'Ganze Woche', 'Jeden Wochentag mindestens ein Treffen, egal in welcher Woche, Pausen sind erlaubt', weekdays, 7],
       ['Leicht', '🌸', 'Frühlingserwachen', 'Ein Treffen im März, April oder Mai', on((d) => d.getMonth() >= 2 && d.getMonth() <= 4), 1],
       ['Leicht', '☀️', 'Sommerabend', 'Ein Treffen im Juni, Juli oder August', on((d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
