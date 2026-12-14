@@ -283,3 +283,20 @@ test('glass sizes fit the drink and keep the own one', () => {
   assert.ok(sizesFor({ name: 'Bier', ml: 500, abv: 5 }).includes(300));
   assert.deepEqual(sizesFor({ name: 'Shot', ml: 30, abv: 40 }), [20, 30, 40]);
 });
+
+test('everybody at a spot shows up for mutual friends, and leaves it by reporting elsewhere', async () => {
+  const [micha, robin, cem] = [await account('Micha'), await account('Robin'), await account('Cem')];
+  for (const [a, b] of [[micha, robin], [micha, cem], [robin, cem]]) {
+    await b.api.requestFriend(a.code());
+    const request = (await a.api.friends()).find((f) => f.state === 'incoming');
+    await a.api.acceptFriend(request.id);
+    await b.api.friends();
+  }
+  await micha.api.checkIn({ drink: 'Bier', position: { lat: 50, lng: 8 } });
+  const theirs = (await robin.api.activeCheckins()).find((c) => c.userName === 'Micha');
+  await robin.api.respond(theirs.id, 'coming');
+  const where = async () => Object.fromEntries(whereabouts(await cem.api.activeCheckins()).map((p) => [p.name, p.position?.lat]));
+  assert.deepEqual(await where(), { Micha: 50, Robin: 50 });
+  await robin.api.checkIn({ drink: 'Bier', position: { lat: 51, lng: 8 } });
+  assert.deepEqual(await where(), { Micha: 50, Robin: 51 });
+});

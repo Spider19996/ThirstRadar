@@ -19,7 +19,8 @@ export type Checkin = {
   position?: Position;
   createdAt: string;
   expiresAt: string;
-  responses: { userId: string; name: string; kind: ResponseKind }[];
+  /** `at` is when they answered, in milliseconds. */
+  responses: { userId: string; name: string; kind: ResponseKind; at?: number }[];
 };
 
 export interface Api {

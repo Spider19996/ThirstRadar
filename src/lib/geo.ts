@@ -12,18 +12,25 @@ export function meters(a: Position, b: Position) {
 export const latestPerPerson = <T extends { userId: string }>(list: T[]) =>
   list.filter((entry, i) => list.findIndex((other) => other.userId === entry.userId) === i);
 
-type Out = { userId: string; userName: string; drink: string; position?: Position; createdAt: string; responses: { userId: string; name: string; kind: string }[] };
+type Out = { userId: string; userName: string; drink: string; position?: Position; createdAt: string; responses: { userId: string; name: string; kind: string; at?: number }[] };
 
 /**
- * Where everybody had their latest drink, from check-ins sorted newest first. Whoever said they are
- * coming drinks at that spot too, without a check-in of their own.
+ * Where everybody is now: what they reported last wins, whether that was a check-in of their own or
+ * saying they are coming to somebody else's.
  */
 export const whereabouts = (checkins: Out[]) =>
   latestPerPerson(
-    checkins.flatMap((c) => [
-      { userId: c.userId, name: c.userName, drink: c.drink, position: c.position, joined: false },
-      ...c.responses.filter((r) => r.kind === 'coming').map((r) => ({ userId: r.userId, name: r.name, drink: c.drink, position: c.position, joined: true })),
-    ]),
+    checkins
+      .flatMap((c) => {
+        const started = Date.parse(c.createdAt);
+        return [
+          { userId: c.userId, name: c.userName, drink: c.drink, position: c.position, joined: false, at: started },
+          ...c.responses
+            .filter((r) => r.kind === 'coming')
+            .map((r) => ({ userId: r.userId, name: r.name, drink: c.drink, position: c.position, joined: true, at: r.at ?? started })),
+        ];
+      })
+      .sort((a, b) => b.at - a.at),
   );
 
 export type Spot = Position & { name: string };
@@ -40,7 +47,7 @@ export function enterSpots(spots: Spot[], inside: string[], here: Position) {
 export type Marker = { lat: number; lng: number; label: string };
 
 /** Markers closer than `radius` become one, with a line for each. */
-export function groupMarkers(markers: Marker[], radius = 50) {
+export function groupMarkers(markers: Marker[], radius = 100) {
   const groups: { lat: number; lng: number; labels: string[] }[] = [];
   for (const m of markers) {
     const near = groups.find((g) => meters(g, m) <= radius);
