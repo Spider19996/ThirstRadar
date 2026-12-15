@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 
 import { api } from '@/data';
@@ -23,7 +24,9 @@ export async function currentPosition(): Promise<Position> {
   if (!granted) throw new Error(t('Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen.'));
   try {
     const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    return { lat: coords.latitude, lng: coords.longitude };
+    const here = { lat: coords.latitude, lng: coords.longitude };
+    AsyncStorage.setItem('lastPosition', JSON.stringify(here)).catch(console.warn);
+    return here;
   } catch {
     throw new Error(t('Der Standort ließ sich nicht bestimmen. Versuch es gleich noch einmal.'));
   }
@@ -33,4 +36,9 @@ export async function currentPosition(): Promise<Position> {
 export function navigateTo({ lat, lng }: Position) {
   if (/Android/.test(navigator.userAgent)) window.location.href = `geo:${lat},${lng}?q=${lat},${lng}`;
   else window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank', 'noopener');
+}
+
+/** Where you were last time the position could be found; the start for a map when it cannot be now. */
+export async function lastPosition(): Promise<Position | null> {
+  return JSON.parse((await AsyncStorage.getItem('lastPosition')) || 'null');
 }

@@ -32,6 +32,7 @@ type Body =
   | { t: 'backup'; data: Backup }
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
+  | { t: 'unlocked'; icons: string[] }
   | { t: 'history'; entries: Shared[] }
   | { t: 'push'; token: string; off?: boolean };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
@@ -43,7 +44,7 @@ type Contact = { name: string; nickname?: string; state: Friend['state'] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
-  avatars: Record<string, string>; worn: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
+  avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
   /** The diary as your other devices last got it, to send only what changed. */
   synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
 };
@@ -94,6 +95,7 @@ function trim(s: State) {
 }
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
+const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
 const icons = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))].slice(0, MAX_WORN) : []) as string[];
 const picture = (v: unknown) => (typeof v === 'string' && v.length <= 20_000 && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
 const place = (p?: Position) => {
@@ -278,6 +280,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
+    if (s.unlocked?.length) await tell(sk, s, { t: 'unlocked', icons: s.unlocked }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
     for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
   }
@@ -358,6 +361,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       delete s.friends[from];
       delete s.avatars[from];
       delete s.worn[from];
+      delete s.unlockedBy?.[from];
       delete s.histories[from];
       delete s.tokens?.[from];
       for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === from) delete s.checkins[key];
@@ -374,6 +378,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       (s.tokens ??= {})[from] = (m.off ? others : [...others, m.token]).slice(-MAX_DEVICES);
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
+    if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
       s.histories[from] = {
@@ -579,7 +584,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
           id, name: f.nickname || f.name || t('Neuer Kontakt'), ownName: f.nickname ? f.name : undefined, state: f.state,
-          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id],
+          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id], unlocked: s.unlockedBy?.[id],
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>
@@ -665,6 +670,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         await shareHistory(sk, s);
       });
       await publishProfile();
+    },
+    async setUnlocked(chosen) {
+      await act(async (sk, s) => {
+        const next = every(chosen).sort();
+        if (JSON.stringify(next) === JSON.stringify([...(s.unlocked ?? [])].sort())) return;
+        s.unlocked = next;
+        await tell(sk, s, { t: 'unlocked', icons: next });
+      });
     },
     async setBadges(chosen) {
       await act(async (sk, s) => {
@@ -773,6 +786,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     delete s.phones[id];
     delete s.avatars[id];
     delete s.worn[id];
+    delete s.unlockedBy?.[id];
     delete s.histories[id];
     delete s.tokens?.[id];
     for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === id) delete s.checkins[key];

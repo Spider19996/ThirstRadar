@@ -7,9 +7,12 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
-import type { Checkin, Friend, ResponseKind } from '@/data/types';
-import { currentPosition } from '@/lib/device';
-import { wornLabel } from '@/lib/badges';
+import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
+import { currentPosition, lastPosition } from '@/lib/device';
+import { mapHtml } from '@/lib/mapHtml';
+import { getHome } from '@/lib/prefs';
+import { Map } from '@/ui/Map';
+import { wornColor, wornLabel } from '@/lib/badges';
 import { addSip, removeSipSince } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { getNotifyName } from '@/lib/prefs';
@@ -36,6 +39,15 @@ export default function Home() {
   const maxWidth = useContentWidth();
   const wide = useWide();
   const [counted, setCounted] = useState(0);
+  // A spot chosen by hand: either because the position cannot be found, or because it should be elsewhere.
+  const [picked, setPicked] = useState<Position>();
+  const [page, setPage] = useState<string>();
+  const openMap = async () => {
+    const start = await currentPosition().catch(() => lastPosition().then((p) => p ?? getHome()));
+    setPicked(start ?? undefined);
+    setPage(mapHtml([], start ? { ...start, label: '' } : undefined, { pick: true, pin: !!start }));
+    setMore(true);
+  };
 
   // The last drink becomes the usual one, ready for a single tap next time.
   useEffect(() => {
@@ -69,7 +81,7 @@ export default function Home() {
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
                   {mine ? t('Du') : c.userName} · {t(c.drink)}
                 </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13 }}>{wornLabel(c.badges)}</Text>}
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
                   {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
                 </Text>
@@ -116,6 +128,15 @@ export default function Home() {
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <DrinkPicker value={drink} onChange={setDrink} />
             <T dim>{t('Sichtbar für')}</T>
+            <Button title={page ? t('Standort wieder automatisch') : t('📍 Standort auf der Karte anpassen')} secondary onPress={() => (page ? (setPage(undefined), setPicked(undefined)) : openMap())} />
+            {page && (
+              <>
+                <View style={{ height: 280, borderRadius: 16, overflow: 'hidden' }}>
+                  <Map html={page} onPick={setPicked} />
+                </View>
+                <T dim>{picked ? t('Zieh den Pin an die richtige Stelle oder suche oben einen Ort.') : t('Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.')}</T>
+              </>
+            )}
             <Row>
               {[1, 2, 4, 8].map((h) => (
                 <Button key={h} title={`${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
@@ -129,13 +150,24 @@ export default function Home() {
               title={`🍻 ${t(drink)} 📍 · ${t('Bescheid sagen')}`}
               onPress={async () => {
                 // Always with the spot, or friends could not find you; without one nothing is sent.
-                const position = await currentPosition();
+                let position = picked;
+                if (!position) {
+                  try {
+                    position = await currentPosition();
+                  } catch {
+                    // No spot found: show the map to put the pin on.
+                    await openMap();
+                    throw new Error(t('Dein Standort ließ sich nicht bestimmen. Setze den Pin auf der Karte und sag dann noch einmal Bescheid.'));
+                  }
+                }
                 await act(api.checkIn({ drink, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('shareHours', String(hours));
                 await AsyncStorage.setItem('usualDrink', drink);
                 setMore(false);
+                setPage(undefined);
+                setPicked(undefined);
               }}
             />
           </View>

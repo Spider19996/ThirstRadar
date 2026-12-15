@@ -42,6 +42,7 @@ A removed friend keeps the address and could still ring it until you revoke the 
 ## Third parties
 - Hosting: the app is served by GitHub Pages; GitHub sees your IP address when it loads.
 - Push forwarder: Cloudflare.
+- Place search on the map: what you type is sent to OpenStreetMap Nominatim, only when you search.
 - Map tiles: OpenStreetMap, OpenTopoMap, Esri. They see your IP address and the area shown.
 - Navigation and WhatsApp buttons hand over to those services.
 

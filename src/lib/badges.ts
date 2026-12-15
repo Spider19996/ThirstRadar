@@ -270,3 +270,5 @@ export const wornLabel = (icons?: string[]) => {
   const badge = icons?.[0] ? badges([]).find((b) => b.icon === icons[0]) : undefined;
   return badge ? `${badge.icon} ${badge.title}` : '';
 };
+/** The colour of the worn badge, so that others see how rare it is. */
+export const wornColor = (icons?: string[]) => (icons?.[0] ? known.find((b) => b.icon === icons[0])?.color : undefined);

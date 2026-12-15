@@ -8,7 +8,7 @@ import { leafletCss, leafletJs } from './leaflet.generated';
 export function mapHtml(
   markers: Marker[],
   focus?: Marker,
-  { pick = false, navigate = false, me }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number } } = {},
+  { pick = false, navigate = false, me, pin = false }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number }; pin?: boolean } = {},
 ) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
   const data = JSON.stringify(groupMarkers(markers)).replace(/</g, '\\u003c');
@@ -18,7 +18,8 @@ export function mapHtml(
 <style>${leafletCss}</style>
 <script>${leafletJs}</script>
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
-</head><body><div id="map"></div><script>
+<style>#find{position:absolute;top:8px;left:52px;right:8px;z-index:1000;font:15px sans-serif}#find input{box-sizing:border-box;width:100%;padding:10px 12px;border:2px solid #0004;border-radius:12px;font-size:16px}#hits{margin:4px 0 0;padding:0;list-style:none;background:#fff;color:#222;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}</style>
+</head><body><div id="find"><input id="q" type="search" enterkeyhint="search" placeholder="${t('🔍 Ort oder Adresse suchen').replace(/"/g, '')}"><ul id="hits"></ul></div><div id="map"></div><script>
 const markers = ${data};
 const map = L.map('map', { attributionControl: false });
 // Without the default prefix there is no link that would leave the map.
@@ -61,12 +62,46 @@ if (${!!me}) {
     html: '<svg width="30" height="42" viewBox="0 0 30 42"><path d="M15 41C11 33 2 24 2 15a13 13 0 0 1 26 0c0 9-9 18-13 26z" fill="#1a73e8" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' });
   L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, zIndexOffset: -1000, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(map);
 }
+// The pin can be set by tapping and moved by dragging.
+let chosen;
+const put = (latlng) => {
+  if (chosen) chosen.setLatLng(latlng);
+  else {
+    chosen = L.marker(latlng, { icon, draggable: true }).addTo(map);
+    chosen.on('dragend', () => post(chosen.getLatLng()));
+  }
+};
 if (${pick}) {
-  let chosen;
-  map.on('click', (e) => {
-    chosen = chosen ? chosen.setLatLng(e.latlng) : L.marker(e.latlng, { icon }).addTo(map);
-    post(e.latlng);
-  });
+  map.on('click', (e) => { put(e.latlng); post(e.latlng); });
+  if (${pin} && focus) put(L.latLng(focus));
 }
+// Search by name or address (OpenStreetMap Nominatim): a result moves the map, in pick mode also the pin.
+const box = document.getElementById('q');
+const hits = document.getElementById('hits');
+L.DomEvent.disableClickPropagation(document.getElementById('find'));
+box.addEventListener('keydown', async (ev) => {
+  if (ev.key !== 'Enter' || !box.value.trim()) return;
+  hits.textContent = '';
+  try {
+    const rows = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(box.value.trim()))).json();
+    if (!rows.length) rows.push(null);
+    for (const r of rows) {
+      const li = document.createElement('li');
+      li.textContent = r ? r.display_name : ${JSON.stringify(t('Nichts gefunden.'))};
+      li.onclick = () => {
+        hits.textContent = '';
+        if (!r) return;
+        const at = L.latLng(+r.lat, +r.lon);
+        map.setView(at, 17);
+        if (${pick}) { put(at); post(at); }
+      };
+      hits.appendChild(li);
+    }
+  } catch (e) {
+    const li = document.createElement('li');
+    li.textContent = ${JSON.stringify(t('Die Suche ist gerade nicht erreichbar.'))};
+    hits.appendChild(li);
+  }
+});
 </script></body></html>`;
 }

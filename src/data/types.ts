@@ -4,7 +4,7 @@ export type Profile = { id: string; name: string; friendCode: string; ageOk: boo
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[] };
 
-export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
 export type ResponseKind = 'coming' | 'cheers';
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
@@ -53,6 +53,8 @@ export interface Api {
   /** A small JPEG in base64, or null for the standard picture. */
   /** The unlocked badge to show next to your name. */
   setBadges(icons: string[]): Promise<void>;
+  /** All unlocked badges, so that friends can look at them. Only changes are sent. */
+  setUnlocked(icons: string[]): Promise<void>;
   setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
   /** Changes drink, time, place or spot of an entry; who was there stays. */

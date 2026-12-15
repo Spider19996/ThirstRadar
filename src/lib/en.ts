@@ -596,4 +596,13 @@ export const en: Record<string, string> = {
   'Schnellauswahl (Meine Orte und zuletzt benutzt)': 'Quick choice (My places and recently used)',
   'Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.': 'These places are also offered as a quick choice when adding entries, for example “At Anna’s”.',
   'Wieder bei 0,0 ‰ gegen {time} Uhr (Abbau ca. 0,15 ‰ pro Stunde, auch während du trinkst).': 'Back to 0.0 ‰ around {time} (about 0.15 ‰ break-down per hour, also while you drink).',
+  '🔍 Ort oder Adresse suchen': '🔍 Search a place or address',
+  'Nichts gefunden.': 'Nothing found.',
+  'Die Suche ist gerade nicht erreichbar.': 'The search is not available right now.',
+  'Standort wieder automatisch': 'Use my location again',
+  '📍 Standort auf der Karte anpassen': '📍 Adjust the spot on the map',
+  'Zieh den Pin an die richtige Stelle oder suche oben einen Ort.': 'Drag the pin to the right spot or search a place above.',
+  'Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.': 'Tap the map or search a place to set the pin.',
+  'Dein Standort ließ sich nicht bestimmen. Setze den Pin auf der Karte und sag dann noch einmal Bescheid.': 'Your location could not be found. Put the pin on the map and then announce again.',
+  'Noch nichts zu sehen: Dein Freund hat die Abzeichen noch nicht geteilt.': 'Nothing to see yet: your friend has not shared their badges.',
 };
