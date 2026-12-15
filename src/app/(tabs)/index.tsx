@@ -12,6 +12,8 @@ import { currentPosition } from '@/lib/device';
 import { wornLabel } from '@/lib/badges';
 import { addSip, removeSipSince } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
+import { getNotifyName } from '@/lib/prefs';
+import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
@@ -145,4 +147,8 @@ export default function Home() {
 }
 
 const load = () => api.activeCheckins();
-const loadFriends = () => api.friends();
+const loadFriends = async () => {
+  const friends = await api.friends();
+  shareNotifyNames(friends, await getNotifyName()).catch(console.warn);
+  return friends;
+};

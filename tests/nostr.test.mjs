@@ -151,7 +151,7 @@ function history(home) {
     log.push({ key: `${log.length}`, mine: log.length % 2 === 0, drink: drinks[log.length % drinks.length], at: at.getTime(), with: ['a'], ...more });
   // Every day of one year that a badge asks for, and every month and weekday.
   for (let m = 0; m < 12; m++) for (let d = 1; d <= 7; d++) add(new Date(2026, m, d, 12));
-  for (const [m, d] of [[2, 14], [3, 17], [4, 23], [4, 30], [10, 1], [10, 3], [10, 31], [11, 11], [12, 6], [12, 24], [12, 31], [11, 13]])
+  for (const [m, d] of [[2, 14], [5, 14], [4, 23], [4, 30], [10, 1], [10, 3], [10, 31], [11, 11], [12, 6], [12, 24], [12, 31], [11, 13]])
     add(new Date(2026, m - 1, d, 18));
   add(new Date(2027, 5, 1, 18));
   add(new Date(2028, 5, 1, 9), { drink: 'Kaffee' });

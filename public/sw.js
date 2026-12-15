@@ -3,9 +3,19 @@
 // already decrypted it. A push without content (from an older app) gets a general text.
 self.addEventListener('install', () => self.skipWaiting());
 
+/** The app leaves the nicknames here; a notification may show them instead of the real name. */
+async function nameFor(note) {
+  try {
+    const cached = await (await caches.open('notify')).match('names.json');
+    const { mode, names } = cached ? await cached.json() : {};
+    if (mode !== 'username' && names?.[note.from]) return names[note.from];
+  } catch {}
+  return note.name;
+}
+
 function words(note, german) {
   const time = new Date(note.at).toLocaleTimeString(german ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
-  const drinks = { Bier: 'Beer', Radler: 'Shandy', Wein: 'Wine', Alkoholfrei: 'Alcohol-free', Kaffee: 'Coffee' };
+  const drinks = { Bier: 'Beer', Radler: 'Shandy', Wein: 'Wine', Alkoholfrei: 'Alcohol-free', Kaffee: 'Coffee', Sekt: 'Sparkling wine', Longdrink: 'Long drink', Likör: 'Liqueur', Schnaps: 'Schnapps' };
   const drink = german ? note.drink : (drinks[note.drink] ?? note.drink);
   const name = note.name || (german ? 'Jemand' : 'Somebody');
   const place = note.place || (note.spot ? (german ? 'Standort auf der Karte' : 'location on the map') : '');
@@ -23,16 +33,21 @@ function words(note, german) {
   return { title, body: [drink, place, german ? `${time} Uhr` : time].filter(Boolean).join(' · ') };
 }
 
+async function show(note, german) {
+  if (note?.kind) note.name = await nameFor(note);
+  const { title, body } = note?.kind
+    ? words(note, german)
+    : { title: german ? 'DurstRadar' : 'ThirstRadar', body: german ? '🍻 Bei deinen Freunden gibt es Neues.' : '🍻 News from your friends.' };
+  await self.registration.showNotification(title, { body, icon: 'notification-icon.png', badge: 'notification-badge.png', tag: note?.from ?? 'news', renotify: true });
+}
+
 self.addEventListener('push', (event) => {
   const german = self.navigator.language.startsWith('de');
   let note;
   try {
     note = event.data?.json();
   } catch {}
-  const { title, body } = note?.kind
-    ? words(note, german)
-    : { title: german ? 'DurstRadar' : 'ThirstRadar', body: german ? '🍻 Bei deinen Freunden gibt es Neues.' : '🍻 News from your friends.' };
-  event.waitUntil(self.registration.showNotification(title, { body, icon: 'icon.png', tag: note?.from ?? 'news', renotify: true }));
+  event.waitUntil(show(note, german));
 });
 
 self.addEventListener('notificationclick', (event) => {

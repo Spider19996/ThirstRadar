@@ -5,7 +5,12 @@ import type { LogEntry, Position } from '../data/types';
 import { meters } from './geo.ts';
 
 export type Level = 'Leicht' | 'Mittel' | 'Schwer';
-export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string };
+export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string };
+
+const WORDS = /\b(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)(mal)?\b/gi;
+/** Goals that differ only in the number are levels of one series. */
+const seriesOf = (category: string, goal: string) =>
+  `${category}|${goal.replace(/, eigene zählen mit/, '').replace(/\d+(-mal)?/g, '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
 
 const key = (v: string) => v.trim().toLowerCase();
 const distinct = (values: (string | number | undefined)[]) => new Set(values.filter((v) => v !== undefined && v !== '').map((v) => key(String(v)))).size;
@@ -20,6 +25,19 @@ const atLeast = (values: (string | undefined)[], n: number) => {
   for (const v of values) if (v) counts.set(key(v), (counts.get(key(v)) ?? 0) + 1);
   return [...counts.values()].filter((c) => c >= n).length;
 };
+
+/** Christi Himmelfahrt, the German Father's Day: 39 days after Easter Sunday (Gauss' algorithm). */
+function isAscensionDay(d: Date) {
+  const y = d.getFullYear();
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30;
+  const m = Math.floor((a + 11 * h) / 319), j = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * (b % 4) + 2 * j - h - k) % 7;
+  const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  const easter = new Date(y, Math.floor((h + l - 7 * mm + 114) / 31) - 1, ((h + l - 7 * mm + 114) % 31) + 1);
+  const ascension = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 39);
+  return d.getMonth() === ascension.getMonth() && d.getDate() === ascension.getDate();
+}
 
 /** `level`, icon, title, goal, how far you are, how far to go. */
 type Row = [Level, string, string, string, number, number];
@@ -193,7 +211,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
     'Feiertage': [
       ['Mittel', '🥳', 'Neujahrsbegrüßer', 'Ein Treffen am 1. Januar', date(1, 1), 1],
       ['Mittel', '💘', 'Herzensbrecher', 'Ein Treffen am 14. Februar (Valentinstag)', date(2, 14), 1],
-      ['Mittel', '☘️', 'Kobold', 'Ein Treffen am 17. März (St. Patrick\'s Day)', date(3, 17), 1],
+      ['Mittel', '🛒', 'Bollerwagenfahrer', 'Ein Treffen am Vatertag (Christi Himmelfahrt)', on((d) => isAscensionDay(d)), 1],
       ['Mittel', '📜', 'Braumeister', 'Ein Treffen am Tag des Bieres (23. April)', date(4, 23), 1],
       ['Mittel', '🧹', 'Maitänzer', 'Ein Treffen am 30. April', date(4, 30), 1],
       ['Mittel', '🥐', 'Kaffeefeierer', 'Ein Treffen am Tag des Kaffees (1. Oktober)', date(10, 1), 1],
@@ -212,7 +230,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
   };
 
   return Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(category) })));
+    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(category), series: seriesOf(category, goal) })));
 }
 
 const known = badges([]);

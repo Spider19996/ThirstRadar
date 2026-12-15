@@ -9,12 +9,12 @@ import type { Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { BASE_DRINKS } from '@/lib/drinks';
-import { getBody, getDrinks, setAbv, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
+import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
-import { webPushAllowed, webPushPossible } from '@/lib/webPush';
+import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Button, confirm, Input, Row, Screen, T, useColors } from '@/ui';
@@ -105,11 +105,31 @@ function Home() {
 
 function Notify() {
   const [granted, setGranted] = useState(webPushAllowed);
+  const [mode, setMode] = useState<'nickname' | 'username'>('nickname');
+  useEffect(() => {
+    getNotifyName().then(setMode);
+  }, []);
   if (!webPushPossible()) return null;
   return (
     <>
       <T big>{t('Benachrichtigungen')}</T>
       <T dim>{granted ? t('Erlaubt.') : t('Nicht erlaubt.')}</T>
+      <T dim>{t('Welcher Name steht in der Benachrichtigung?')}</T>
+      <Row>
+        {([['nickname', 'Nickname (von dir vergeben)'], ['username', 'Nutzername (den der Freund gewählt hat)']] as const).map(([value, title]) => (
+          <Button
+            key={value}
+            title={t(title)}
+            secondary
+            selected={mode === value}
+            onPress={async () => {
+              setMode(value);
+              await setNotifyName(value);
+              await shareNotifyNames(await api.friends(), value);
+            }}
+          />
+        ))}
+      </Row>
       {!granted && (
         <Button
           title={t('Erlauben')}

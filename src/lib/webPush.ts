@@ -19,3 +19,10 @@ export async function subscribe(): Promise<string> {
   // The keys let friends encrypt what the notification says.
   return keys?.p256dh && keys.auth ? `${subscription.endpoint}#${keys.p256dh}.${keys.auth}` : subscription.endpoint;
 }
+
+/** Leaves the names for the service worker, which builds the notification text and cannot read the app's storage. */
+export async function shareNotifyNames(friends: { id: string; name: string; ownName?: string }[], mode: 'nickname' | 'username') {
+  if (typeof caches === 'undefined' || !webPushPossible()) return;
+  const names = Object.fromEntries(friends.filter((f) => f.ownName).map((f) => [f.id, f.name]));
+  await (await caches.open('notify')).put('names.json', new Response(JSON.stringify({ mode, names })));
+}

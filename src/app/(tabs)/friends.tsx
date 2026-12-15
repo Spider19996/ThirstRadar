@@ -8,6 +8,8 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
 import { wornLabel } from '@/lib/badges';
+import { getNotifyName } from '@/lib/prefs';
+import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, Screen, T, useColors } from '@/ui';
@@ -128,7 +130,11 @@ export default function Friends() {
   );
 }
 
-const load = () => api.friends();
+const load = async () => {
+  const friends = await api.friends();
+  shareNotifyNames(friends, await getNotifyName()).catch(console.warn);
+  return friends;
+};
 
 /** The line under a name: the state of a request, the badge, and what tells people apart. */
 const details = (f: Friend, all: Friend[]) =>

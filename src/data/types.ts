@@ -55,6 +55,8 @@ export interface Api {
   setBadges(icons: string[]): Promise<void>;
   setAvatar(data: string | null): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
+  /** Changes drink, time, place or spot of an entry; who was there stays. */
+  editEntry(key: string, entry: Pick<LogEntry, 'drink' | 'at' | 'until' | 'place' | 'position'>): Promise<void>;
   deleteEntry(key: string): Promise<void>;
   /** For the WhatsApp button; only your own devices get it. An empty value removes the number. */
   setPhone(id: string, phone: string): Promise<void>;

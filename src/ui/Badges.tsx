@@ -10,12 +10,15 @@ import { getHome } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { Button, Card, Input, T, useColors } from '.';
 
+const seriesOf = (b: { series: string }) => b.series;
+
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
   const worn = useSession()?.badges ?? [];
   const [home, setHome] = useState<Position | null>(null);
   const [open, setOpen] = useState<string>();
   const [query, setQuery] = useState('');
+  const [tiers, setTiers] = useState<string[]>([]);
   useEffect(() => {
     getHome().then(setHome);
   }, [log]);
@@ -55,12 +58,32 @@ export function Badges({ log }: { log: LogEntry[] }) {
       {!needle &&
         [...new Set(all.map((b) => b.category))].map((category) => {
           const list = all.filter((b) => b.category === category);
+          // One entry for each series: the lowest tier not reached yet, or the top one when all are.
+          const series = [...new Set(list.map(seriesOf))].map((key) => list.filter((b) => seriesOf(b) === key).sort((a, b) => a.need - b.need));
           const shown = open === category;
           return (
             <View key={category} style={{ gap: 8 }}>
               <Button title={`${shown ? '▾' : '▸'} ${category} · ${done(list)}/${list.length}`} secondary onPress={() => setOpen(shown ? undefined : category)} />
               {shown && (category === t('Zuhause') || category === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Privatsphäre dein Zuhause fest.')}</T>}
-              {shown && list.map(card)}
+              {shown &&
+                series.map((tier) => {
+                  const next = tier.find((b) => b.have < b.need) ?? tier[tier.length - 1];
+                  const key = seriesOf(tier[0]);
+                  const all = tiers.includes(key);
+                  return (
+                    <View key={key} style={{ gap: 8 }}>
+                      {card(next)}
+                      {tier.length > 1 && (
+                        <Button
+                          title={`${all ? '▾' : '▸'} ${t('Alle Stufen')} · ${done(tier)}/${tier.length}`}
+                          secondary
+                          onPress={() => setTiers(all ? tiers.filter((k) => k !== key) : [...tiers, key])}
+                        />
+                      )}
+                      {all && tier.filter((b) => b !== next).map(card)}
+                    </View>
+                  );
+                })}
             </View>
           );
         })}

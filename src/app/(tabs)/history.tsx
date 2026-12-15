@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
 import { navigateTo } from '@/lib/device';
+import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
 import { lasted, ranking } from '@/lib/stats';
 import { useData } from '@/lib/useData';
@@ -36,7 +37,7 @@ export default function History() {
   );
 
   if (view === 'Karte') {
-    const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, label: `${t(e.drink)} · ${when(e.at)}` }] : []));
+    const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, icon: drinkIcon(e.drink), label: `${t(e.drink)} · ${when(e.at)}` }] : []));
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={{ padding: 12, gap: 8 }}>
@@ -66,6 +67,7 @@ export default function History() {
                     {when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}{names(e.with) ? ` · ${t('mit {names}', { names: names(e.with) })}` : ''}
                   </Text>
                 </View>
+                <Chip icon="✏️" label={t('Eintrag bearbeiten')} onPress={() => router.push({ pathname: '/entry', params: { key: e.key } })} />
                 <Chip
                   icon="✕"
                   label={t('Eintrag löschen')}

@@ -58,3 +58,7 @@ export async function removeSipSince(time: number) {
 }
 export const clearSips = () => write('sips', []);
 export const removeLastSip = async () => write('sips', (await getSips()).slice(0, -1));
+
+/** Whose name a notification shows: the nickname you gave a friend (default) or the name they chose themselves. */
+export const getNotifyName = async () => (await read<'nickname' | 'username'>('notifyName', 'nickname'));
+export const setNotifyName = (mode: 'nickname' | 'username') => write('notifyName', mode);

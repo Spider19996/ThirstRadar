@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
 import { navigateTo } from '@/lib/device';
+import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
 import { wornLabel } from '@/lib/badges';
 import { lasted } from '@/lib/stats';
@@ -36,7 +37,7 @@ export default function FriendHistory() {
   const title = <Stack.Screen options={{ title: friend ? `${friend.name} ${wornLabel(friend.badges)}`.trim() : t('Verlauf') }} />;
 
   if (map) {
-    const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, label: `${t(e.drink)} · ${when(e.at)}` }] : []));
+    const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, icon: drinkIcon(e.drink), label: `${t(e.drink)} · ${when(e.at)}` }] : []));
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         {title}

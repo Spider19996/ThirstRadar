@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
-import { router } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -19,6 +19,7 @@ const day = (d: Date) => `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFu
 
 /** Adds something to the history afterwards. */
 export default function Entry() {
+  const { key } = useLocalSearchParams<{ key?: string }>();
   const [friends] = useData<Friend[]>(load, []);
   const [drink, setDrink] = useState('Bier');
   const [date, setDate] = useState(() => day(new Date()));
@@ -36,19 +37,38 @@ export default function Entry() {
       .then((p) => p && setPage(mapHtml([], { ...p, label: '' }, { pick: true })))
       .catch(console.warn);
   }, []);
+  // Editing: start from what is there.
+  useEffect(() => {
+    if (!key) return;
+    api.history().then((log) => {
+      const e = log.find((x) => x.key === key);
+      if (!e) return;
+      const from = new Date(e.at);
+      setDrink(e.drink);
+      setDate(day(from));
+      setTime(`${two(from.getHours())}:${two(from.getMinutes())}`);
+      if (e.until && e.until > e.at) setHours((e.until - e.at) / 3600_000);
+      setPlace(e.place ?? '');
+      setPosition(e.position);
+      if (e.position) setPage(mapHtml([], { ...e.position, label: '' }, { pick: true }));
+    });
+  }, [key]);
   const yesterday = () => setDate(day(new Date(Date.now() - 24 * 3600_000)));
 
   return (
     <Screen>
+      {key && <Stack.Screen options={{ title: t('Eintrag bearbeiten') }} />}
       <Card>
         <T>{t('Was?')}</T>
         <DrinkPicker value={drink} onChange={setDrink} />
-        <T dim>{t('Wie viele nacheinander?')}</T>
-        <Row>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <Button key={n} title={`${n}×`} secondary selected={n === count} onPress={() => setCount(n)} />
-          ))}
-        </Row>
+        {!key && <T dim>{t('Wie viele nacheinander?')}</T>}
+        {!key && (
+          <Row>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <Button key={n} title={`${n}×`} secondary selected={n === count} onPress={() => setCount(n)} />
+            ))}
+          </Row>
+        )}
       </Card>
       <Card>
         <T>{t('Wann?')}</T>
@@ -73,7 +93,7 @@ export default function Entry() {
         </View>
         <T dim>{position ? t('Ort gewählt.') : t('Wo war das? Auf die Stelle auf der Karte tippen.')}</T>
       </Card>
-      {friends.some((f) => f.state === 'friend') && (
+      {!key && friends.some((f) => f.state === 'friend') && (
         <Card>
           <T>{t('Wer war dabei?')}</T>
           <Row>
@@ -92,7 +112,7 @@ export default function Entry() {
         </Card>
       )}
       {saved > 0 && <T dim>{t('{n} Einträge gespeichert. Du kannst gleich weitere nachtragen.', { n: saved })}</T>}
-      <Button title={t('Speichern und noch eins')} secondary onPress={() => save(false)} />
+      {!key && <Button title={t('Speichern und noch eins')} secondary onPress={() => save(false)} />}
       <Button title={t('Speichern')} onPress={() => save(true)} />
     </Screen>
   );
@@ -101,6 +121,12 @@ export default function Entry() {
     const at = parseWhen(date, time);
     if (at === null) throw new Error(t('Bitte Datum (TT.MM.) und Uhrzeit (HH:MM) prüfen. Die Zukunft geht nicht.'));
     if (!position) throw new Error(t('Bitte den Ort auf der Karte antippen.'));
+    if (key) {
+      await api.editEntry(key, { drink, at, until: at + hours * 3600_000, place: place.trim() || undefined, position });
+      if (router.canGoBack()) router.back();
+      else router.replace('/history');
+      return;
+    }
     // Several in a row follow each other, each one after the one before.
     for (let i = 0; i < count; i++) {
       const from = at + i * hours * 3600_000;

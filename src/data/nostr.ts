@@ -644,6 +644,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         trim(s);
         return shareHistory(sk, s);
       }),
+    editEntry: (key, entry) =>
+      act(async (sk, s) => {
+        const found = s.log.find((e) => e.key === key);
+        if (!found) throw new Error(t('Diesen Eintrag gibt es nicht mehr.'));
+        Object.assign(found, { drink: text(entry.drink, 30), at: entry.at, until: entry.until, place: entry.place, position: entry.position });
+        trim(s);
+        await shareHistory(sk, s);
+      }),
     deleteEntry: (key) =>
       act(async (sk, s) => {
         s.log = s.log.filter((e) => e.key !== key);

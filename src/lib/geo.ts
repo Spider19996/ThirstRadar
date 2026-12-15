@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { drinkIcon } from './drinks.ts';
 import { t } from './i18n.ts';
 import type { Position } from '../data/types';
 
@@ -46,7 +47,7 @@ export function enterSpots(spots: Spot[], inside: string[], here: Position) {
 }
 
 /** A marker is either a finished line of text, or somebody and what they drink. */
-export type Marker = Position & ({ label: string; name?: never; drink?: never } | { name: string; drink: string; label?: never });
+export type Marker = Position & ({ label: string; icon?: string; name?: never; drink?: never } | { name: string; drink: string; label?: never; icon?: never });
 
 /** "Micha, Robin trinken Bier": one line for each drink. */
 function drinkLines(people: Marker[]) {
@@ -69,6 +70,8 @@ export function groupMarkers(markers: Marker[], radius = 100) {
     lat,
     lng,
     count: all.length,
+    // One drink for everybody here shows as that drink; a mix shows the toast.
+    icon: [...new Set(all.map((m) => m.icon ?? drinkIcon(m.drink)))].length === 1 ? (all[0].icon ?? drinkIcon(all[0].drink)) : '🍻',
     labels: [...drinkLines(all.filter((m) => m.name !== undefined)), ...all.flatMap((m) => (m.label !== undefined ? [m.label] : []))],
   }));
 }

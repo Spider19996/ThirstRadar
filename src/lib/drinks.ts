@@ -16,6 +16,12 @@ export const BASE_DRINKS: Drink[] = [
   { name: 'Kaffee', ml: 200, abv: 0 },
 ];
 
+const ICONS: Record<string, string> = {
+  Bier: '🍺', Radler: '🍋', Wein: '🍷', Sekt: '🥂', Cocktail: '🍹', Longdrink: '🍸', Likör: '🍸', Schnaps: '🥃', Whisky: '🥃', Alkoholfrei: '🥤', Kaffee: '☕',
+};
+/** What a drink looks like on the map; your own drinks get the mug. */
+export const drinkIcon = (name?: string) => (name && ICONS[name]) || '🍺';
+
 /** The glasses and bottles to choose from, by how strong the drink is. */
 export function sizesFor({ ml, abv }: Drink): number[] {
   const usual = abv >= 25 ? [20, 40] : abv >= 9 ? [100, 125, 200, 250, 300, 400] : [200, 300, 330, 400, 500, 1000];
