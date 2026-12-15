@@ -18,8 +18,8 @@ export function mapHtml(
 <style>${leafletCss}</style>
 <script>${leafletJs}</script>
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
-<style>#find{position:absolute;top:8px;left:52px;right:8px;z-index:1000;font:15px sans-serif}#find input{box-sizing:border-box;width:100%;padding:10px 12px;border:2px solid #0004;border-radius:12px;font-size:16px}#hits{margin:4px 0 0;padding:0;list-style:none;background:#fff;color:#222;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}</style>
-</head><body><div id="find"><input id="q" type="search" enterkeyhint="search" placeholder="${t('🔍 Ort oder Adresse suchen').replace(/"/g, '')}"><ul id="hits"></ul></div><div id="map"></div><script>
+<style>#find{position:absolute;top:8px;left:52px;right:60px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid #0004;border-radius:12px;font-size:16px}#find button{border:0;border-radius:12px;background:#231c0a;color:#fff;font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:#231c0a;color:#fff;font:bold 15px sans-serif;padding:10px}#hits{margin:4px 0 0;padding:0;list-style:none;background:#fff;color:#222;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}</style>
+</head><body><div id="find"><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div><ul id="hits"></ul></div><div id="map"></div><script>
 const markers = ${data};
 const map = L.map('map', { attributionControl: false });
 // Without the default prefix there is no link that would leave the map.
@@ -79,8 +79,9 @@ if (${pick}) {
 const box = document.getElementById('q');
 const hits = document.getElementById('hits');
 L.DomEvent.disableClickPropagation(document.getElementById('find'));
-box.addEventListener('keydown', async (ev) => {
-  if (ev.key !== 'Enter' || !box.value.trim()) return;
+let found;
+const search = async () => {
+  if (!box.value.trim()) return;
   hits.textContent = '';
   try {
     const rows = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(box.value.trim()))).json();
@@ -93,7 +94,18 @@ box.addEventListener('keydown', async (ev) => {
         if (!r) return;
         const at = L.latLng(+r.lat, +r.lon);
         map.setView(at, 17);
-        if (${pick}) { put(at); post(at); }
+        if (found) found.remove();
+        if (!${pick}) return;
+        // First only jump there; the spot is set when you confirm.
+        const text = document.createElement('div');
+        const name = document.createElement('b');
+        name.textContent = r.display_name;
+        const ok = document.createElement('button');
+        ok.className = 'ok';
+        ok.textContent = ${JSON.stringify(t('✓ Diesen Ort übernehmen'))};
+        ok.onclick = () => { found.remove(); found = null; put(at); post(at); };
+        text.append(name, ok);
+        found = L.marker(at, { icon }).addTo(map).bindPopup(text, { closeOnClick: false }).openPopup();
       };
       hits.appendChild(li);
     }
@@ -102,6 +114,8 @@ box.addEventListener('keydown', async (ev) => {
     li.textContent = ${JSON.stringify(t('Die Suche ist gerade nicht erreichbar.'))};
     hits.appendChild(li);
   }
-});
+};
+box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') search(); });
+document.getElementById('go').addEventListener('click', search);
 </script></body></html>`;
 }

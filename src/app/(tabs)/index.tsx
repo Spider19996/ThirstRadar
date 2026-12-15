@@ -10,7 +10,7 @@ import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, lastPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
-import { getHome } from '@/lib/prefs';
+import { getHome, getSpots } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
 import { wornColor, wornLabel } from '@/lib/badges';
 import { addSip, removeSipSince } from '@/lib/prefs';
@@ -24,7 +24,7 @@ import { DrinkPicker } from '@/ui/DrinkPicker';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, Input, Row, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, notice, Row, Screen, T, useColors } from '@/ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
@@ -42,7 +42,21 @@ export default function Home() {
   // A spot chosen by hand: either because the position cannot be found, or because it should be elsewhere.
   const [picked, setPicked] = useState<Position>();
   const [page, setPage] = useState<string>();
+  const [placeName, setPlaceName] = useState<string>();
+  const [saved, setSaved] = useState<{ name: string; position: Position }[]>([]);
+  const [home, setHomePos] = useState<Position | null>(null);
+  useEffect(() => {
+    if (!more) return;
+    getSpots().then((spots) => setSaved(spots.map((s) => ({ name: s.name, position: { lat: s.lat, lng: s.lng } }))));
+    getHome().then(setHomePos);
+  }, [more]);
+  const choose = (name: string, position: Position) => {
+    setPlaceName(name);
+    setPicked(position);
+    setPage(mapHtml([], { ...position, label: '' }, { pick: true, pin: true }));
+  };
   const openMap = async () => {
+    setPlaceName(undefined);
     const start = await currentPosition().catch(() => lastPosition().then((p) => p ?? getHome()));
     setPicked(start ?? undefined);
     setPage(mapHtml([], start ? { ...start, label: '' } : undefined, { pick: true, pin: !!start }));
@@ -126,22 +140,32 @@ export default function Home() {
       <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '75%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
         {more && (
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <T big>{t('Was trinkst du?')}</T>
             <DrinkPicker value={drink} onChange={setDrink} />
-            <T dim>{t('Sichtbar für')}</T>
-            <Button title={page ? t('Standort wieder automatisch') : t('📍 Standort auf der Karte anpassen')} secondary onPress={() => (page ? (setPage(undefined), setPicked(undefined)) : openMap())} />
-            {page && (
-              <>
-                <View style={{ height: 280, borderRadius: 16, overflow: 'hidden' }}>
-                  <Map html={page} onPick={setPicked} />
-                </View>
-                <T dim>{picked ? t('Zieh den Pin an die richtige Stelle oder suche oben einen Ort.') : t('Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.')}</T>
-              </>
-            )}
+            <T big>{t('Wie lange sollen Freunde es sehen?')}</T>
             <Row>
               {[1, 2, 4, 8].map((h) => (
-                <Button key={h} title={`${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
+                <Button key={h} title={h === 1 ? t('1 Stunde') : t('{n} Stunden', { n: h })} secondary selected={h === hours} onPress={() => setHours(h)} />
               ))}
             </Row>
+            <T big>{t('Wo bist du?')}</T>
+            <T dim>{page ? (picked ? t('Zieh den Pin an die richtige Stelle oder suche oben einen Ort.') : t('Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.')) : t('Dein Standort wird automatisch bestimmt.')}</T>
+            <Row>
+              {home ? (
+                <Button title={t('🏠 Zuhause')} secondary selected={placeName === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
+              ) : (
+                <Button title={t('🏠 Zuhause festlegen')} secondary onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'home' } })} />
+              )}
+              {saved.map((s) => (
+                <Button key={`${s.name}${s.position.lat}`} title={`📍 ${s.name}`} secondary selected={placeName === s.name} onPress={() => choose(s.name, s.position)} />
+              ))}
+            </Row>
+            {page && (
+              <View style={{ height: 280, borderRadius: 16, overflow: 'hidden' }}>
+                <Map html={page} onPick={(p) => (setPlaceName(undefined), setPicked(p))} />
+              </View>
+            )}
+            <Button title={page ? t('Standort wieder automatisch') : t('📍 Auf der Karte anpassen')} secondary onPress={() => (page ? (setPage(undefined), setPicked(undefined)) : openMap())} />
           </ScrollView>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -157,10 +181,11 @@ export default function Home() {
                   } catch {
                     // No spot found: show the map to put the pin on.
                     await openMap();
-                    throw new Error(t('Dein Standort ließ sich nicht bestimmen. Setze den Pin auf der Karte und sag dann noch einmal Bescheid.'));
+                    notice(t('Standort nicht gefunden. Setze den Pin auf der Karte und sag dann noch einmal Bescheid.'));
+                    return;
                   }
                 }
-                await act(api.checkIn({ drink, position, hours }));
+                await act(api.checkIn({ drink, place: placeName, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('shareHours', String(hours));
@@ -168,6 +193,7 @@ export default function Home() {
                 setMore(false);
                 setPage(undefined);
                 setPicked(undefined);
+                setPlaceName(undefined);
               }}
             />
           </View>

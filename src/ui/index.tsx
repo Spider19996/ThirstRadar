@@ -21,6 +21,10 @@ export function showError(e: unknown) {
   });
 }
 
+let showNotice: (text: string) => void = () => {};
+/** A short note that vanishes by itself: no button, nothing to copy. */
+export const notice = (text: string) => showNotice(text);
+
 /** `label` names what the confirming button does. */
 export function confirm(title: string, message: string, label: string, action: () => unknown) {
   openDialog({ title, message, confirmLabel: label, action });
@@ -30,11 +34,24 @@ export function confirm(title: string, message: string, label: string, action: (
 export function DialogHost() {
   const c = useColors();
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [note, setNote] = useState<string>();
   useEffect(() => {
     openDialog = setDialog;
+    showNotice = setNote;
   }, []);
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(undefined), 4000);
+    return () => clearTimeout(timer);
+  }, [note]);
   const close = () => setDialog(null);
   return (
+    <>
+    {!!note && (
+      <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 100, alignItems: 'center', zIndex: 10000 }}>
+        <Text style={{ backgroundColor: c.text, color: c.bg, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, fontSize: 15, overflow: 'hidden', textAlign: 'center' }}>{note}</Text>
+      </View>
+    )}
     <Modal visible={!!dialog} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close}>
         {/* Swallows taps, so that only the area around the box closes it. */}
@@ -60,6 +77,7 @@ export function DialogHost() {
         </Pressable>
       </Pressable>
     </Modal>
+    </>
   );
 }
 

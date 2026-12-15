@@ -35,6 +35,7 @@ export default function ProfileScreen() {
       {item('profile', '🙂', 'Name und Bild')}
       {item('body', '⚖️', 'Körperdaten')}
       {item('drinks', '🍺', 'Getränke und Umdrehungen')}
+      {item('home', '🏠', 'Zuhause')}
       {item('spots', '📍', 'Meine Orte')}
       {item('look', '🎨', 'Darstellung')}
       {item('privacy', '🔒', 'Privatsphäre')}

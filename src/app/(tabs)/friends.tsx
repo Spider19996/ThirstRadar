@@ -7,7 +7,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
-import { wornLabel } from '@/lib/badges';
+import { wornColor, wornLabel } from '@/lib/badges';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
@@ -45,6 +45,7 @@ export default function Friends() {
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}</Text>
+              {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
             {f.state === 'friend' && f.phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
@@ -140,7 +141,6 @@ const load = async () => {
 const details = (f: Friend, all: Friend[]) =>
   [
     f.state === 'incoming' ? t('Möchte dein Freund sein') : f.state === 'outgoing' ? t('Anfrage gesendet') : '',
-    wornLabel(f.badges),
     f.ownName ? t('nennt sich {name}', { name: f.ownName }) : '',
     // Names are free to choose; the end of the key tells namesakes apart.
     all.some((o) => o.id !== f.id && o.name === f.name) ? t('Kennung {id}', { id: f.id.slice(-6) }) : '',

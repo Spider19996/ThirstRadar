@@ -17,6 +17,8 @@ export function Spots() {
   const [spots, setList] = useState<Spot[]>([]);
   const [name, setName] = useState('');
   const [page, setPage] = useState<string>();
+  // Editing a place: a new name, and the pin can be moved on the map.
+  const [edit, setEdit] = useState<{ spot: Spot; name: string; position: Position; map: boolean }>();
   useEffect(() => {
     getSpots().then(setList);
   }, []);
@@ -46,8 +48,29 @@ export function Spots() {
             <View style={{ flex: 1 }}>
               <T>{`📍 ${s.name}`}</T>
             </View>
+            <Chip icon="✏️" label={t('Bearbeiten')} onPress={() => setEdit({ spot: s, name: s.name, position: { lat: s.lat, lng: s.lng }, map: false })} />
             <Chip icon="✕" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
           </View>
+          {edit?.spot === s && (
+            <>
+              <Input placeholder={t('Name des Ortes')} value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={60} />
+              <Button title={edit.map ? t('Karte schließen') : t('📍 Auf der Karte verschieben')} secondary onPress={() => setEdit({ ...edit, map: !edit.map })} />
+              {edit.map && (
+                <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
+                  <Map html={mapHtml([], { ...edit.position, label: '' }, { pick: true, pin: true })} onPick={(position) => setEdit((e) => e && { ...e, position })} />
+                </View>
+              )}
+              <Button
+                title={t('Speichern')}
+                onPress={async () => {
+                  if (!edit.name.trim()) throw new Error(t('Bitte zuerst einen Namen für den Ort eingeben.'));
+                  await save(spots.map((o) => (o === s ? { name: edit.name.trim(), lat: edit.position.lat, lng: edit.position.lng } : o)));
+                  setEdit(undefined);
+                }}
+              />
+              <Button title={t('Abbrechen')} secondary onPress={() => setEdit(undefined)} />
+            </>
+          )}
         </Card>
       ))}
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
