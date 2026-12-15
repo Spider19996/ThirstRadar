@@ -6,7 +6,12 @@ export const BASE_DRINKS: Drink[] = [
   { name: 'Bier', ml: 500, abv: 5 },
   { name: 'Radler', ml: 500, abv: 2.5 },
   { name: 'Wein', ml: 200, abv: 12 },
+  { name: 'Sekt', ml: 100, abv: 11 },
   { name: 'Cocktail', ml: 300, abv: 12 },
+  { name: 'Longdrink', ml: 300, abv: 8 },
+  { name: 'Likör', ml: 40, abv: 20 },
+  { name: 'Schnaps', ml: 40, abv: 38 },
+  { name: 'Whisky', ml: 40, abv: 40 },
   { name: 'Alkoholfrei', ml: 330, abv: 0 },
   { name: 'Kaffee', ml: 200, abv: 0 },
 ];

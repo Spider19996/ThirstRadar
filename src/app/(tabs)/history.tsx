@@ -15,12 +15,14 @@ import { Badges } from '@/ui/Badges';
 import { Map } from '@/ui/Map';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
-const VIEWS = ['Verlauf', 'Karte', 'Rangliste'] as const;
+const VIEWS = ['Verlauf', 'Karte', 'Rangliste', 'Abzeichen'] as const;
+const SORTS = ['Treffen', 'Zuletzt', 'Verschiedene Orte', 'Name'] as const;
 const when = (at: number) =>
   new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export default function History() {
   const colors = useColors();
+  const [sort, setSort] = useState<(typeof SORTS)[number]>('Treffen');
   const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
@@ -79,15 +81,23 @@ export default function History() {
           ))}
           <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
         </>
+      ) : view === 'Abzeichen' ? (
+        <Badges log={log} />
       ) : (
         <>
-          {ranking(log, friends).map((r, i) => (
+          <T dim>{t('Sortieren nach')}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {SORTS.map((s) => (
+              <Chip key={s} label={t(s)} selected={s === sort} onPress={() => setSort(s)} />
+            ))}
+          </View>
+          {ranking(log, friends, sort).map((r, i) => (
             <Card key={r.id}>
-              <T big>{`${r.together ? (MEDALS[i] ?? `${i + 1}.`) : '·'} ${r.name}`}</T>
-              <T dim>{t('{n}× gemeinsam angestoßen', { n: r.together })}</T>
+              <T big>{`${sort !== 'Name' && r.together ? (MEDALS[i] ?? `${i + 1}.`) : '·'} ${r.name}`}</T>
+              <T dim>{t('{n}× gemeinsam angestoßen', { n: r.together })}{r.places ? ` · ${t('{n} Orte', { n: r.places })}` : ''}{r.last ? ` · ${t('zuletzt {when}', { when: when(r.last) })}` : ''}</T>
             </Card>
           ))}
-          <Badges log={log} />
+          <T dim>{t('„Treffen“ heißt: Mindestens ein Freund war mit dabei. Gleichstand sortiert nach Name.')}</T>
         </>
       )}
     </Screen>

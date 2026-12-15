@@ -10,7 +10,7 @@ import { currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { parseWhen } from '@/lib/stats';
 import { useData } from '@/lib/useData';
-import { Button, Input, Row, Screen, T } from '@/ui';
+import { Button, Card, Input, Row, Screen, T } from '@/ui';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { Map } from '@/ui/Map';
 
@@ -23,7 +23,9 @@ export default function Entry() {
   const [drink, setDrink] = useState('Bier');
   const [date, setDate] = useState(() => day(new Date()));
   const [time, setTime] = useState(() => `${two(new Date().getHours())}:${two(new Date().getMinutes())}`);
-  const [hours, setHours] = useState(2);
+  const [hours, setHours] = useState(0.5);
+  const [count, setCount] = useState(1);
+  const [saved, setSaved] = useState(0);
   const [place, setPlace] = useState('');
   const [present, setPresent] = useState<string[]>([]);
   const [position, setPosition] = useState<Position>();
@@ -38,54 +40,84 @@ export default function Entry() {
 
   return (
     <Screen>
-      <DrinkPicker value={drink} onChange={setDrink} />
-      <Row>
-        <Button title={t('Heute')} secondary selected={date === day(new Date())} onPress={() => setDate(day(new Date()))} />
-        <Button title={t('Gestern')} secondary onPress={yesterday} />
-      </Row>
-      <Input placeholder={t('Datum, z. B. 12.12.')} value={date} onChangeText={setDate} />
-      <Input placeholder={t('Uhrzeit, z. B. 20:30')} value={time} onChangeText={setTime} />
-      <T dim>{t('Wie lange?')}</T>
-      <Row>
-        {[0.5, 1, 2, 3, 5, 8].map((h) => (
-          <Button key={h} title={h < 1 ? '30 min' : `${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
-        ))}
-      </Row>
-      <Input placeholder={t('Wo? (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
-
-      <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
-        <Map html={page} onPick={setPosition} />
-      </View>
-      <T dim>{position ? t('Ort gewählt.') : t('Wo war das? Auf die Stelle auf der Karte tippen.')}</T>
-
-      {friends.some((f) => f.state === 'friend') && <T>{t('Wer war dabei?')}</T>}
-      <Row>
-        {friends
-          .filter((f) => f.state === 'friend')
-          .map((f) => (
-            <Button
-              key={f.id}
-              title={f.name}
-              secondary
-              selected={present.includes(f.id)}
-              onPress={() => setPresent((p) => (p.includes(f.id) ? p.filter((id) => id !== f.id) : [...p, f.id]))}
-            />
+      <Card>
+        <T>{t('Was?')}</T>
+        <DrinkPicker value={drink} onChange={setDrink} />
+        <T dim>{t('Wie viele nacheinander?')}</T>
+        <Row>
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <Button key={n} title={`${n}×`} secondary selected={n === count} onPress={() => setCount(n)} />
           ))}
-      </Row>
-
-      <Button
-        title={t('Speichern')}
-        onPress={async () => {
-          const at = parseWhen(date, time);
-          if (at === null) throw new Error(t('Bitte Datum (TT.MM.) und Uhrzeit (HH:MM) prüfen. Die Zukunft geht nicht.'));
-          if (!position) throw new Error(t('Bitte den Ort auf der Karte antippen.'));
-          await api.addEntry({ drink, at, until: at + hours * 3600_000, place: place.trim() || undefined, position, with: present });
-          if (router.canGoBack()) router.back();
-          else router.replace('/history');
-        }}
-      />
+        </Row>
+      </Card>
+      <Card>
+        <T>{t('Wann?')}</T>
+        <Row>
+          <Button title={t('Heute')} secondary selected={date === day(new Date())} onPress={() => setDate(day(new Date()))} />
+          <Button title={t('Gestern')} secondary selected={date === day(new Date(Date.now() - 24 * 3600_000))} onPress={yesterday} />
+        </Row>
+        <Input placeholder={t('Datum, z. B. 12.12.')} value={date} onChangeText={setDate} />
+        <Input placeholder={t('Uhrzeit, z. B. 20:30')} value={time} onChangeText={setTime} />
+        <T dim>{t('Wie lange pro Getränk?')}</T>
+        <Row>
+          {[0.5, 1, 2, 3].map((h) => (
+            <Button key={h} title={h < 1 ? '30 min' : `${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
+          ))}
+        </Row>
+      </Card>
+      <Card>
+        <T>{t('Wo?')}</T>
+        <Input placeholder={t('Name des Ortes (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
+        <View style={{ height: 260, borderRadius: 16, overflow: 'hidden' }}>
+          <Map html={page} onPick={setPosition} />
+        </View>
+        <T dim>{position ? t('Ort gewählt.') : t('Wo war das? Auf die Stelle auf der Karte tippen.')}</T>
+      </Card>
+      {friends.some((f) => f.state === 'friend') && (
+        <Card>
+          <T>{t('Wer war dabei?')}</T>
+          <Row>
+            {friends
+              .filter((f) => f.state === 'friend')
+              .map((f) => (
+                <Button
+                  key={f.id}
+                  title={f.name}
+                  secondary
+                  selected={present.includes(f.id)}
+                  onPress={() => setPresent((p) => (p.includes(f.id) ? p.filter((id) => id !== f.id) : [...p, f.id]))}
+                />
+              ))}
+          </Row>
+        </Card>
+      )}
+      {saved > 0 && <T dim>{t('{n} Einträge gespeichert. Du kannst gleich weitere nachtragen.', { n: saved })}</T>}
+      <Button title={t('Speichern und noch eins')} secondary onPress={() => save(false)} />
+      <Button title={t('Speichern')} onPress={() => save(true)} />
     </Screen>
   );
+
+  async function save(leave: boolean) {
+    const at = parseWhen(date, time);
+    if (at === null) throw new Error(t('Bitte Datum (TT.MM.) und Uhrzeit (HH:MM) prüfen. Die Zukunft geht nicht.'));
+    if (!position) throw new Error(t('Bitte den Ort auf der Karte antippen.'));
+    // Several in a row follow each other, each one after the one before.
+    for (let i = 0; i < count; i++) {
+      const from = at + i * hours * 3600_000;
+      await api.addEntry({ drink, at: from, until: from + hours * 3600_000, place: place.trim() || undefined, position, with: present });
+    }
+    if (leave) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/history');
+      return;
+    }
+    // Ready for the next one: starts where this series ended.
+    const next = new Date(at + count * hours * 3600_000);
+    setDate(day(next));
+    setTime(`${two(next.getHours())}:${two(next.getMinutes())}`);
+    setCount(1);
+    setSaved((n) => n + count);
+  }
 }
 
 const load = () => api.friends();

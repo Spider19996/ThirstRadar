@@ -25,7 +25,15 @@ export const setBody = (b: Body | null) => write('body', b);
 /** With the size you last chose for each. */
 export async function getDrinks(): Promise<Drink[]> {
   const sizes = await read<Record<string, number>>('sizes', {});
-  return [...BASE_DRINKS, ...(await read<Drink[]>('drinks', []))].map((d) => ({ ...d, ml: sizes[d.name] ?? d.ml }));
+  const abvs = await read<Record<string, number>>('abvs', {});
+  return [...BASE_DRINKS, ...(await read<Drink[]>('drinks', []))].map((d) => ({ ...d, ml: sizes[d.name] ?? d.ml, abv: abvs[d.name] ?? d.abv }));
+}
+/** Your own alcohol content for a drink; `null` restores the usual one. */
+export async function setAbv(name: string, abv: number | null) {
+  const abvs = await read<Record<string, number>>('abvs', {});
+  if (abv === null) delete abvs[name];
+  else abvs[name] = abv;
+  await write('abvs', abvs);
 }
 export const setSize = async (name: string, ml: number) => write('sizes', { ...(await read<Record<string, number>>('sizes', {})), [name]: ml });
 export async function addDrink(drink: Drink) {

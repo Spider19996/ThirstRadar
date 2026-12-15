@@ -28,7 +28,6 @@ export default function Home() {
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
-  const [place, setPlace] = useState('');
   const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -55,11 +54,11 @@ export default function Home() {
       <Promille changed={counted} />
       <T big>{t('Gerade unterwegs')}</T>
       {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
-      {checkins.map((c) => {
+      {checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i).map((c) => {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
         const phone = friends.find((f) => f.id === c.userId)?.phone;
-        const reply = (kind: ResponseKind) => act(api.respond(c.id, kind));
+        const reply = (kind: ResponseKind) => act(api.respond(c.id, answer === kind ? null : kind));
         return (
           <Card key={c.id}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -120,7 +119,6 @@ export default function Home() {
                 <Button key={h} title={`${h} h`} secondary selected={h === hours} onPress={() => setHours(h)} />
               ))}
             </Row>
-            <Input placeholder={t('Wo? (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
           </ScrollView>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -130,12 +128,11 @@ export default function Home() {
               onPress={async () => {
                 // Always with the spot, or friends could not find you; without one nothing is sent.
                 const position = await currentPosition();
-                await act(api.checkIn({ drink, place: place.trim() || undefined, position, hours }));
+                await act(api.checkIn({ drink, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('shareHours', String(hours));
                 await AsyncStorage.setItem('usualDrink', drink);
-                setPlace('');
                 setMore(false);
               }}
             />

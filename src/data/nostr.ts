@@ -22,7 +22,7 @@ type Body =
   /** `retract`: it never happened, so it leaves the diary too. */
   | { t: 'end'; id: string; retract?: boolean }
   /** `to` is set in the copies for your own devices and your friends: whose check-in you answered. */
-  | { t: 'response'; id: string; kind: ResponseKind; name: string; to?: string }
+  | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string }
   /** Only between your own devices: what changed in the diary and the settings. */
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
   /** The secret key, for a device that shows its sign-in code. */
@@ -320,7 +320,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
-      if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind: m.kind, at: m.at }];
+      if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), ...(m.kind === 'none' ? [] : [{ userId: me, name: s.name, kind: m.kind, at: m.at }])];
     }
   }
 
@@ -404,12 +404,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     // A friend answered somebody else's check-in that you can see too.
     if (m.t === 'response' && m.to && m.to !== me) {
       const c = s.checkins[`${m.to}:${text(m.id, 20)}`];
-      if (c && (m.kind === 'coming' || m.kind === 'cheers'))
+      if (c && m.kind === 'none') c.responses = c.responses.filter((r) => r.userId !== from);
+      else if (c && (m.kind === 'coming' || m.kind === 'cheers'))
         c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
       return;
     }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
+      if (c && m.kind === 'none') {
+        meet(s, c, true, from, false);
+        c.responses = c.responses.filter((r) => r.userId !== from);
+      }
       if (c && (m.kind === 'coming' || m.kind === 'cheers')) meet(s, c, true, from, m.kind === 'coming');
       if (c && (m.kind === 'coming' || m.kind === 'cheers'))
         c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
@@ -730,15 +735,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         const c = s.checkins[key];
         if (!c) return;
         const me = getPublicKey(sk);
-        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind, name: s.name }, MAX_HOURS * 3600);
-        c.responses = [...c.responses.filter((r) => r.userId !== me), { userId: me, name: s.name, kind, at: Date.now() }];
-        await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind, name: s.name, to: c.userId }, MAX_HOURS * 3600).catch(() => {});
+        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name }, MAX_HOURS * 3600);
+        c.responses = [...c.responses.filter((r) => r.userId !== me), ...(kind ? [{ userId: me, name: s.name, kind, at: Date.now() }] : [])];
+        await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId }, MAX_HOURS * 3600).catch(() => {});
         // Your friends see where you are now, if they can see that check-in.
         const others = friendPubkeys(s).filter((pk) => pk !== c.userId);
-        await tell(sk, s, { t: 'response', id: key.split(':')[1], kind, name: s.name, to: c.userId }, others);
+        await tell(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId }, others);
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
-        await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
+        if (kind) await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),

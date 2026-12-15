@@ -63,7 +63,8 @@ export interface Api {
   endCheckin(id: string): Promise<void>;
   /** Ends it and removes it from the diaries, as if it had not happened. */
   retractCheckin(id: string): Promise<void>;
-  respond(checkinId: string, kind: ResponseKind): Promise<void>;
+  /** `null` takes the answer back. */
+  respond(checkinId: string, kind: ResponseKind | null): Promise<void>;
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;
   /** Signs in the device that shows this code with your account. */

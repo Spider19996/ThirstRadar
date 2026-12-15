@@ -2,14 +2,25 @@
 // Rankings and badges reward company and variety, never how much somebody drinks.
 import type { Friend, LogEntry } from '../data/types';
 
-export type Rank = { id: string; name: string; together: number };
+export type Rank = { id: string; name: string; together: number; places: number; last: number };
+export type RankSort = 'Treffen' | 'Zuletzt' | 'Verschiedene Orte' | 'Name';
 
-/** How often you actually met each friend, most often first. */
-export function ranking(log: LogEntry[], friends: Friend[]): Rank[] {
+/** How often you met each friend, sorted by meetings, most recent meeting, number of different places, or name. */
+export function ranking(log: LogEntry[], friends: Friend[], sort: RankSort = 'Treffen'): Rank[] {
+  const by: Record<RankSort, (a: Rank, b: Rank) => number> = {
+    Treffen: (a, b) => b.together - a.together,
+    Zuletzt: (a, b) => b.last - a.last,
+    'Verschiedene Orte': (a, b) => b.places - a.places || b.together - a.together,
+    Name: () => 0,
+  };
   return friends
     .filter((f) => f.state === 'friend')
-    .map((f) => ({ id: f.id, name: f.name, together: log.filter((e) => e.with.includes(f.id)).length }))
-    .sort((a, b) => b.together - a.together || a.name.localeCompare(b.name));
+    .map((f) => {
+      const met = log.filter((e) => e.with.includes(f.id));
+      const places = new Set(met.flatMap((e) => (e.place ? [e.place.trim().toLowerCase()] : [])));
+      return { id: f.id, name: f.name, together: met.length, places: places.size, last: Math.max(0, ...met.map((e) => e.at)) };
+    })
+    .sort((a, b) => by[sort](a, b) || a.name.localeCompare(b.name));
 }
 
 /** "12.12." or "12.12.2025" plus "20:30" as a point in the past, otherwise null. */

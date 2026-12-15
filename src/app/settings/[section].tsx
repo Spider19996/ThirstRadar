@@ -8,7 +8,8 @@ import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import type { Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
-import { getBody, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
+import { BASE_DRINKS } from '@/lib/drinks';
+import { getBody, getDrinks, setAbv, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
@@ -24,8 +25,8 @@ import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { spots: Spots, profile: Me, look: Look, body: BodyData, privacy: Privacy, account: Account };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
+const SECTIONS = { spots: Spots, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, account: Account };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -283,6 +284,42 @@ function BodyData() {
           }}
         />
       )}
+    </>
+  );
+}
+
+/** The alcohol content of each drink, for the blood alcohol estimate. */
+function DrinkStrength() {
+  const colors = useColors();
+  const [abvs, setAbvs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    getDrinks().then((all) => setAbvs(Object.fromEntries(all.filter((d) => d.abv > 0 || BASE_DRINKS.some((b) => b.name === d.name && b.abv > 0)).map((d) => [d.name, String(d.abv)]))));
+  }, []);
+  return (
+    <>
+      <T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>
+      {Object.entries(abvs).map(([name, value]) => (
+        <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T>{t(name)}</T>
+          </View>
+          <select
+            aria-label={t(name)}
+            value={value}
+            onChange={async (e) => {
+              setAbvs({ ...abvs, [name]: e.target.value });
+              await setAbv(name, Number(e.target.value));
+              api.syncSettings().catch(console.warn);
+            }}
+            style={{ width: 110, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.card, color: colors.text }}>
+            {[...new Set([...Array.from({ length: 96 }, (_, i) => (i + 1) / 2).concat(Array.from({ length: 48 }, (_, i) => 49 + i)), Number(value)])]
+              .sort((a, b) => a - b)
+              .map((v) => (
+                <option key={v} value={v}>{`${v.toLocaleString()} %`}</option>
+              ))}
+          </select>
+        </View>
+      ))}
     </>
   );
 }
