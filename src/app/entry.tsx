@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend, Position } from '@/data/types';
+import { getSpots } from '@/lib/prefs';
 import { currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { parseWhen } from '@/lib/stats';
@@ -53,6 +54,16 @@ export default function Entry() {
       if (e.position) setPage(mapHtml([], { ...e.position, label: '' }, { pick: true }));
     });
   }, [key]);
+  // Quick choice: your own places (for example at friends') and the places you used before.
+  const [quick, setQuick] = useState<{ name: string; position: Position }[]>([]);
+  useEffect(() => {
+    Promise.all([getSpots(), api.history()]).then(([spots, log]) => {
+      const list = spots.map((s) => ({ name: s.name, position: { lat: s.lat, lng: s.lng } }));
+      for (const e of [...log].sort((a, b) => b.at - a.at))
+        if (e.place && e.position && !list.some((q) => q.name.toLowerCase() === e.place!.trim().toLowerCase())) list.push({ name: e.place.trim(), position: e.position });
+      setQuick(list.slice(0, 12));
+    });
+  }, []);
   const yesterday = () => setDate(day(new Date(Date.now() - 24 * 3600_000)));
 
   return (
@@ -87,6 +98,26 @@ export default function Entry() {
       </Card>
       <Card>
         <T>{t('Wo?')}</T>
+        {quick.length > 0 && (
+          <>
+            <T dim>{t('Schnellauswahl (Meine Orte und zuletzt benutzt)')}</T>
+            <Row>
+              {quick.map((q) => (
+                <Button
+                  key={q.name}
+                  title={`📍 ${q.name}`}
+                  secondary
+                  selected={place === q.name}
+                  onPress={() => {
+                    setPlace(q.name);
+                    setPosition(q.position);
+                    setPage(mapHtml([], { ...q.position, label: '' }, { pick: true }));
+                  }}
+                />
+              ))}
+            </Row>
+          </>
+        )}
         <Input placeholder={t('Name des Ortes (optional)')} value={place} onChangeText={setPlace} maxLength={60} />
         <View style={{ height: 260, borderRadius: 16, overflow: 'hidden' }}>
           <Map html={page} onPick={setPosition} />

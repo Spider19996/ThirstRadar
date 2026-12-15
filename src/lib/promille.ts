@@ -28,3 +28,9 @@ export function promille(sips: Sip[], body: Body, now = Date.now()): number {
   }
   return Math.max(0, level - (PER_HOUR * (now - last)) / 3_600_000);
 }
+
+/** Roughly when the estimate reaches zero, or null if it already has. */
+export function soberAt(sips: Sip[], body: Body, now = Date.now()): number | null {
+  const level = promille(sips, body, now);
+  return level > 0 ? now + (level / PER_HOUR) * 3_600_000 : null;
+}

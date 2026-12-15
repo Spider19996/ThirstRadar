@@ -38,6 +38,7 @@ export function Spots() {
 
   return (
     <>
+      <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
       <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
       {spots.map((s) => (
         <Card key={spotKey(s)}>

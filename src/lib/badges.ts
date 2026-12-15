@@ -5,7 +5,12 @@ import type { LogEntry, Position } from '../data/types';
 import { meters } from './geo.ts';
 
 export type Level = 'Leicht' | 'Mittel' | 'Schwer';
-export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string };
+export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string; rarity: number; color: string };
+
+/** Like in games: white is easy, orange is very hard. */
+export const COLORS = ['#d9d9d9', '#eab308', '#3fb950', '#3b82f6', '#ef4444', '#a855f7', '#f97316'];
+const BASE: Record<string, number> = { Leicht: 0, Mittel: 2, Schwer: 4 };
+const TOP: Record<string, number> = { Leicht: 1, Mittel: 3, Schwer: 6 };
 
 const WORDS = /\b(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)(mal)?\b/gi;
 /** Goals that differ only in the number are levels of one series. */
@@ -67,6 +72,10 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
   const areas = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 10)},${Math.round(e.position.lng * 10)}`));
+
+  // The longest stretch without an entry, including the one that is running now.
+  const stamps = log.map((e) => e.at).sort((a, b) => a - b);
+  const pause = Math.floor(Math.max(0, ...stamps.slice(1).map((s, i) => s - stamps[i]), stamps.length ? Date.now() - stamps[stamps.length - 1] : 0) / 86_400_000);
 
   const categories: Record<string, Row[]> = {
     'Erste Schritte': [
@@ -222,6 +231,15 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Mittel', '🎁', 'Christkind', 'Ein Treffen am 24. Dezember (Heiligabend)', date(12, 24), 1],
       ['Mittel', '🐈‍⬛', 'Glückspilz', 'Ein Treffen an einem Freitag, dem 13.', on((d) => d.getDay() === 5 && d.getDate() === 13), 1],
     ],
+    'Pausen': [
+      ['Leicht', '🌬️', 'Durchatmer', 'Eine Pause von mindestens 3 Tagen ohne Eintrag', pause, 3],
+      ['Leicht', '🧘', 'Wochenpause', 'Eine Pause von mindestens 7 Tagen ohne Eintrag', pause, 7],
+      ['Mittel', '🫀', 'Leberfreund', 'Eine Pause von mindestens 14 Tagen ohne Eintrag', pause, 14],
+      ['Mittel', '🌵', 'Trockener Monat', 'Eine Pause von mindestens 30 Tagen ohne Eintrag', pause, 30],
+      ['Schwer', '🪷', 'Mönch', 'Eine Pause von mindestens 60 Tagen ohne Eintrag', pause, 60],
+      ['Schwer', '🏕️', 'Eremit', 'Eine Pause von mindestens 100 Tagen ohne Eintrag', pause, 100],
+      ['Schwer', '🪨', 'Felsenfest', 'Eine Pause von mindestens 180 Tagen ohne Eintrag', pause, 180],
+    ],
     'Tageszeit': [
       ['Leicht', '🥪', 'Mittagspäusler', 'Ein Treffen zwischen 11 und 14 Uhr', on((d) => d.getHours() >= 11 && d.getHours() < 14), 1],
       ['Leicht', '🌆', 'Feierabendheld', 'Ein Treffen zwischen 17 und 19 Uhr an einem Werktag', on((d) => d.getDay() % 6 !== 0 && d.getHours() >= 17 && d.getHours() < 19), 1],
@@ -229,8 +247,18 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
     ],
   };
 
-  return Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(category), series: seriesOf(category, goal) })));
+  const all = Object.entries(categories).flatMap(([category, rows]) =>
+    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(category), series: seriesOf(category, goal), rarity: BASE[level], color: '', raw: level })));
+  // Within a series each level of the same difficulty is one step rarer than the one before.
+  const seen = new Map<string, number>();
+  for (const b of [...all].sort((x, y) => x.need - y.need)) {
+    const k = `${b.series}|${b.raw}`;
+    const rank = seen.get(k) ?? 0;
+    seen.set(k, rank + 1);
+    b.rarity = Math.min(BASE[b.raw] + rank, TOP[b.raw]);
+    b.color = COLORS[b.rarity];
+  }
+  return all.map(({ raw: _raw, ...b }) => b);
 }
 
 const known = badges([]);
