@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
 import { Tabs } from 'expo-router/js-tabs';
-import { Text } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { useColors } from '@/ui';
 import { useWide } from '@/ui/layout';
@@ -23,7 +23,19 @@ export default function TabsLayout() {
       } as const)
     : {};
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: c.text, ...side }}>
+    <Tabs screenOptions={{
+      tabBarActiveTintColor: c.text,
+      headerTitleAlign: 'center',
+      // App icon and name, with the page behind it.
+      headerTitle: ({ children }) => (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Image source={require('../../../assets/images/logo.png')} style={{ width: 30, height: 30 }} />
+          <Text numberOfLines={1} style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{t('DurstRadar')}</Text>
+          <Text numberOfLines={1} style={{ color: c.dim, fontSize: 16 }}>· {children}</Text>
+        </View>
+      ),
+      ...side,
+    }}>
       <Tabs.Screen name="index" options={{ title: t('Jetzt'), tabBarIcon: icon('🍺') }} />
       <Tabs.Screen name="map" options={{ title: t('Karte'), tabBarIcon: icon('🗺️') }} />
       <Tabs.Screen name="friends" options={{ title: t('Freunde'), tabBarIcon: icon('👥') }} />

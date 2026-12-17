@@ -626,4 +626,6 @@ export const en: Record<string, string> = {
   '🗺️ Karte': '🗺️ Map',
   '➕ Zuhause': '➕ Home',
   'Zieh den Pin an die richtige Stelle oder suche einen Ort.': 'Drag the pin to the right spot or search for a place.',
+  '📋 Schlüssel kopieren': '📋 Copy key',
+  'Kopiert. Füge ihn in deinem Passwortmanager als neues Passwort ein.': 'Copied. Paste it into your password manager as a new password.',
 };

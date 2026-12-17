@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Self-contained Leaflet page, shown in a WebView on Android and an iframe on the web.
 import { t } from '@/lib/i18n';
+import { palette } from '@/lib/theme';
 import { groupMarkers, type Marker } from './geo';
 import { leafletCss, leafletJs } from './leaflet.generated';
 
@@ -12,14 +13,15 @@ export function mapHtml(
 ) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
   const data = JSON.stringify(groupMarkers(markers)).replace(/</g, '\\u003c');
+  const c = palette;
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <style>${leafletCss}</style>
 <script>${leafletJs}</script>
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
-<style>#find{position:absolute;top:8px;left:52px;right:60px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid #0004;border-radius:12px;font-size:16px}#find button{border:0;border-radius:12px;background:#231c0a;color:#fff;font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:#231c0a;color:#fff;font:bold 15px sans-serif;padding:10px}#hits{margin:4px 0 0;padding:0;list-style:none;background:#fff;color:#222;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}</style>
-</head><body><div id="find"><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div><ul id="hits"></ul></div><div id="map"></div><script>
+<style>#find{position:absolute;bottom:26px;left:8px;right:8px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid ${c.accent};border-radius:12px;font-size:16px;background:${c.card};color:${c.text}}#find button{border:0;border-radius:12px;background:${c.accent};color:${c.onAccent};font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#hits{margin:0 0 4px;padding:0;max-height:40vh;overflow:auto;list-style:none;background:${c.card};color:${c.text};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}.leaflet-bar a,.leaflet-bar a:hover,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip,.leaflet-container .leaflet-control-attribution,.leaflet-control-attribution a{background:${c.card};color:${c.text};border-color:${c.bg}}.leaflet-tooltip-top:before{border-top-color:${c.card}}</style>
+</head><body><div id="find"><ul id="hits"></ul><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div></div><div id="map"></div><script>
 const markers = ${data};
 const map = L.map('map', { attributionControl: false });
 // Without the default prefix there is no link that would leave the map.

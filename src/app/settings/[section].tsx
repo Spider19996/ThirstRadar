@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -17,10 +18,9 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, confirm, Input, Row, Screen, T, useColors } from '@/ui';
+import { Button, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
-import { KeyForm } from '@/ui/KeyForm';
 import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
@@ -211,7 +211,14 @@ function Account() {
       {backup && (
         <>
           <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
-          <KeyForm name={me.name} value={backup} />
+          <Button
+            title={t('📋 Schlüssel kopieren')}
+            secondary
+            onPress={async () => {
+              await Clipboard.setStringAsync(backup);
+              notice(t('Kopiert. Füge ihn in deinem Passwortmanager als neues Passwort ein.'));
+            }}
+          />
         </>
       )}
       <LinkDevice />
