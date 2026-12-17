@@ -1,12 +1,13 @@
 name: Android APK
-# Started by hand (Actions → Android APK → Run workflow). The APK is attached to the run.
+# Started by hand (Actions → Android APK → Run workflow). The APK is attached to the run,
+# and a signed one is also published as a release.
 # Signed with the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and
 # KEY_PASSWORD (KEY_ALIAS defaults to thirstradar, KEY_PASSWORD to the store password); without them
 # a test build is made, which cannot be updated by a later one.
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # for the release
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -58,3 +59,13 @@ jobs:
         with:
           name: ThirstRadar-apk
           path: out/*.apk
+      # A test build is not published: it could not be updated.
+      - name: Release
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-$GITHUB_RUN_NUMBER" out/ThirstRadar.apk \
+            --target "$GITHUB_SHA" \
+            --title "Android 1.0.$GITHUB_RUN_NUMBER" \
+            --notes "The Android app. It shows the web app, so it only needs installing once; later changes arrive by themselves."
