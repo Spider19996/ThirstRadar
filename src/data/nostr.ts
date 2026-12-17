@@ -54,6 +54,8 @@ type Contact = { name: string; nickname?: string; state: Friend['state'] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
+  /** Wrapped messages that still have to reach a mailbox. */
+  outbox?: Event[];
   avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
@@ -75,6 +77,8 @@ const BACKUP_EVERY = 30 * 24 * HOUR;
 /** Changes between your devices only have to outlast the next full copy. */
 const CHANGES_TTL = 60 * 24 * 3600;
 /** Entries per message: one message must stay below 64 KB. */
+/** More than this never waits; the oldest give way. */
+const OUTBOX = 300;
 const CHUNK = 80;
 const MAX_DEVICES = 5;
 const LINK = 'durstradar-link:';
@@ -256,13 +260,55 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     listeners.forEach((l) => l(profile));
   };
 
-  async function send(sk: Uint8Array, s: State, to: string, body: Body, ttl = 14 * 24 * 3600) {
-    const event = wrap({ ...body, at: Date.now() }, sk, to, ttl);
-    await Promise.any(pool.publish(defaultRelays, event)).catch(() => {
+  const publish = (event: Event) =>
+    Promise.any(pool.publish(defaultRelays, event)).catch(() => {
       throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
     });
+  // In the app messages wait in the outbox, so that nobody waits for a mailbox. What has to have
+  // arrived before going on, such as before an account is deleted, is sent at once.
+  let atOnce = !reuseMs;
+  async function send(sk: Uint8Array, s: State, to: string, body: Body, ttl = 14 * 24 * 3600) {
+    const event = wrap({ ...body, at: Date.now() }, sk, to, ttl);
+    if (atOnce) await publish(event);
+    else s.outbox = [...(s.outbox ?? []), event].slice(-OUTBOX);
     // A device must not apply its own messages to itself later on.
     s.seen.push(event.id);
+  }
+
+  /** Rings that wait until what they announce is in the mailbox. */
+  let rings: (() => unknown)[] = [];
+  let pumping = false;
+  /** Empties the outbox, in order. What no mailbox takes stays for the next time. */
+  async function pump() {
+    if (pumping || !reuseMs) return;
+    pumping = true;
+    try {
+      for (;;) {
+        const waiting = (await load()).outbox ?? [];
+        const done = new Set<string>();
+        // One that no mailbox takes must not hold back the rest; three in a row means offline.
+        let failed = 0;
+        for (const event of waiting) {
+          const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
+          if (expires && expires < now()) done.add(event.id);
+          else if (await publish(event).then(() => true, () => false)) {
+            done.add(event.id);
+            failed = 0;
+          } else if (++failed === 3) break;
+        }
+        if (done.size)
+          await queued(async () => {
+            const s = await load();
+            s.outbox = s.outbox?.filter((event) => !done.has(event.id));
+            await save(s);
+          });
+        if (done.size < waiting.length) return;
+        if (!waiting.length) break;
+      }
+      rings.splice(0).forEach((ring) => ring());
+    } finally {
+      pumping = false;
+    }
   }
 
   /** Best effort: a copy for your other devices. */
@@ -335,7 +381,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       (s.rung ??= {})[pk] = { at: note.at, place: spot, drink: note.drink };
       return true;
     });
-    return push?.(ring.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), note).catch(() => {});
+    const tokens = ring.flatMap((pk) => s.tokens?.[pk] ?? []).flat();
+    const call = () => push?.(tokens, note).catch(() => {});
+    if (atOnce) return call();
+    rings.push(call);
   };
 
   /** What a new friend gets right away. */
@@ -515,12 +564,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   function refresh(sk: Uint8Array) {
     if (refreshing) return void (again = true);
     refreshing = true;
-    queued(async () => {
+    // Fetched outside the queue: whatever you do meanwhile does not wait for the mailboxes.
+    fetchMail(getPublicKey(sk)).then((events) => queued(async () => {
       // Signed out or switched in the meantime: nothing to fetch for.
       if ((await keyStore.get()) !== toHex(sk)) return;
-      await sync(sk);
+      await sync(sk, events);
       synced.forEach((l) => l());
-    }).catch(console.warn).finally(() => {
+    })).then(pump).catch(console.warn).finally(() => {
       refreshing = false;
       // News arrived while the answer was on its way.
       if (again) {
@@ -564,10 +614,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     return [...found.values()];
   }
 
-  async function sync(sk: Uint8Array) {
-    const s = await load();
+  async function sync(sk: Uint8Array, fetched?: Awaited<ReturnType<typeof fetchMail>>) {
     const me = getPublicKey(sk);
-    const events = await fetchMail(me);
+    const events = fetched ?? (await fetchMail(me));
+    const s = await load();
     const seen = new Set(s.seen);
     const fresh = events
       .filter((e) => !seen.has(e.id))
@@ -599,16 +649,30 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     return s;
   }
 
-  /** Fetch first, then change and persist. */
-  const act = (fn: (sk: Uint8Array, s: State) => Promise<void> | void) =>
-    queued(async () => {
+  /**
+   * Changes and persists. In the app it works on what is stored, once that has been brought up to date
+   * after starting; the mailboxes are written to and read behind its back. With `direct` everything has
+   * been fetched and sent when it returns.
+   */
+  const act = async (fn: (sk: Uint8Array, s: State) => Promise<void> | void, direct = false) => {
+    await queued(async () => {
       const sk = await secretKey();
       if (!sk) throw new Error(t('Nicht angemeldet'));
-      const s = await sync(sk);
-      await fn(sk, s);
-      await syncLog(sk, s).catch(() => {});
+      const s = !direct && reuseMs && syncedAt ? await load() : await sync(sk);
+      atOnce = direct || !reuseMs;
+      try {
+        await fn(sk, s);
+        await syncLog(sk, s).catch(() => {});
+      } finally {
+        atOnce = !reuseMs;
+      }
       await save(s);
     });
+    if (!reuseMs) return;
+    pump().catch(console.warn);
+    const sk = await secretKey();
+    if (sk && Date.now() - syncedAt >= reuseMs) refresh(sk);
+  };
   // Signed out there is simply nothing to see: a screen may still be refreshing at that moment.
   const read = <T>(fn: (s: State) => T) =>
     queued(async () => {
@@ -677,7 +741,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         s.myTokens = s.myTokens?.filter((known) => known !== token);
         await tell(sk, s, { t: 'push', token, off: true });
         await backUp(sk, s);
-      }).catch(() => {});
+      }, true).catch(() => {});
       await forget();
     },
     linkDevice: (code) =>
@@ -693,7 +757,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await snapshot(sk, s);
         await backUp(sk, s);
         await send(sk, s, to, { t: 'link', key: nip19.nsecEncode(sk) }, 300);
-      }),
+      }, true),
     syncSettings: () =>
       act(async (sk, s) => {
         const own = await extras?.get();
@@ -704,7 +768,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     async deleteAccount() {
       await act(async (sk, s) => {
         for (const pk of friendPubkeys(s)) await send(sk, s, pk, { t: 'remove' });
-      });
+      }, true);
       await forget();
     },
     async saveProfile(name) {

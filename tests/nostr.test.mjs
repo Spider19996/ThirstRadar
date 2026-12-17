@@ -511,3 +511,20 @@ test('news reaches an open screen without waiting for the next look', async () =
   await new Promise((r) => setTimeout(r, 400));
   assert.equal((await a.friends()).length, 1);
 });
+
+test('the app does not wait for a mailbox and delivers later', async () => {
+  const [key, data] = [memory(), memory()];
+  const open = (relay) => createNostrApi({ keyStore: key, data, defaultRelays: [relay], reuseMs: 60_000 });
+  // Nothing listens there: whatever you do works all the same, and is kept.
+  const offline = open('ws://localhost:1');
+  await offline.createAccount();
+  await offline.saveProfile('Uli');
+  await offline.setMood('😎', 1);
+  assert.equal((await offline.moods())[0].emoji, '😎');
+  assert.ok(JSON.parse(await data.get()).outbox.length > 0);
+  // Back online it goes out by itself.
+  const online = open('ws://localhost:7799');
+  await online.setMood('🥳', 1);
+  for (let i = 0; i < 100 && JSON.parse(await data.get()).outbox?.length; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(JSON.parse(await data.get()).outbox, []);
+});
