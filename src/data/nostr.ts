@@ -8,6 +8,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
+import { clean, isRude } from '../lib/badwords.ts';
 import { familyOf } from '../lib/drinks.ts';
 import { beersThisMonth, monthOf } from '../lib/stats.ts';
 import { linkTogether } from '../lib/together.ts';
@@ -217,6 +218,8 @@ export function createLink(relays: string[]) {
   return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
 }
 
+const rude = () => t('Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.');
+
 export function createNostrApi({ keyStore, data, defaultRelays, push, extras, quiet, reuseMs }: {
   keyStore: Store; data: Store; defaultRelays: string[];
   /** Settings kept outside the account's state that your other devices should have too. */
@@ -245,7 +248,20 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     const hex = await keyStore.get();
     return hex ? fromHex(hex) : null;
   };
-  const load = async (): Promise<State> => ({ ...empty(), ...JSON.parse((await data.get()) || '{}') });
+  /** Stored names are checked on every read, so that older ones disappear too. */
+  const load = async (): Promise<State> => {
+    const s: State = { ...empty(), ...JSON.parse((await data.get()) || '{}') };
+    s.name = clean(s.name);
+    for (const f of Object.values(s.friends)) {
+      f.name = clean(f.name);
+      if (f.nickname && isRude(f.nickname)) delete f.nickname;
+    }
+    for (const c of Object.values(s.checkins)) {
+      c.userName = clean(c.userName) || t('Neuer Kontakt');
+      for (const r of c.responses) r.name = clean(r.name) || t('Neuer Kontakt');
+    }
+    return s;
+  };
   const save = (s: State) => data.set(JSON.stringify(s));
 
   const codeOf = (sk: Uint8Array, s: State) => `${nip19.npubEncode(getPublicKey(sk))}.${s.secret}`;
@@ -457,7 +473,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'request') {
       // The secret is part of the invite code; a new code locks out whoever only has the old one.
       if (m.secret !== s.secret) return;
-      const name = text(m.name, 40);
+      const name = clean(text(m.name, 40));
       if (!contact) {
         if (Object.values(s.friends).filter((f) => f.state === 'incoming').length >= MAX_INCOMING) return;
         s.friends[from] = { name, state: 'incoming' };
@@ -472,7 +488,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (!contact) return;
     if (m.t === 'accept' && contact.state === 'outgoing') {
-      Object.assign(contact, { name: text(m.name, 40), state: 'friend' });
+      Object.assign(contact, { name: clean(text(m.name, 40)), state: 'friend' });
       await introduce(sk, s, from);
     }
     if (m.t === 'remove') {
@@ -542,7 +558,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       const c = s.checkins[`${from}:${text(m.id, 20)}`];
       if (!c) return;
       if (m.user === me) meet(s, c, false, from, m.ok === true);
-      decided(s, c, text(m.user, 64), text(m.name, 40), m.ok === true, m.at);
+      decided(s, c, text(m.user, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.ok === true, m.at);
     }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
@@ -772,6 +788,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       await forget();
     },
     async saveProfile(name) {
+      if (isRude(name)) throw new Error(rude());
       await act(async (sk, s) => {
         s.name = name.trim().slice(0, 40);
         s.ageOk = true;
@@ -802,6 +819,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>
       act(async (sk, s) => {
+        if (isRude(nickname)) throw new Error(rude());
         if (!s.friends[id]) return;
         s.friends[id].nickname = nickname.trim().slice(0, 40) || undefined;
         await backUp(sk, s);

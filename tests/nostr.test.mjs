@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { isRude } from '../src/lib/badwords.ts';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -527,4 +528,21 @@ test('the app does not wait for a mailbox and delivers later', async () => {
   await online.setMood('🥳', 1);
   for (let i = 0; i < 100 && JSON.parse(await data.get()).outbox?.length; i++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(JSON.parse(await data.get()).outbox, []);
+});
+
+test('swear words are refused as names, and stored ones disappear', async () => {
+  for (const bad of ['Arschloch', 'A r s c h', 'H.u.r.3', 'fuuuuck', 'W1chser', 'Du Depp', 'Scheißkerl', 'xXhurensohnXx']) assert.ok(isRude(bad), bad);
+  for (const fine of ['Robin', 'Nazim', 'Scunthorpe', 'Schwarzenegger', 'Dickmann', 'Marc Unterberg', 'Arschad', 'Saurer', 'Hitzkopf', 'Max Muster', 'Bo']) assert.ok(!isRude(fine), fine);
+  const [key, data] = [memory(), memory()];
+  const api = createNostrApi({ keyStore: key, data, defaultRelays: ['ws://localhost:7799'] });
+  await api.createAccount();
+  await assert.rejects(api.saveProfile('Arschloch'), /Schimpfwort/);
+  await api.saveProfile('Ada');
+  await data.set(JSON.stringify({ ...JSON.parse(await data.get()), name: 'Wichser', friends: { a: { name: 'Hurensohn', nickname: 'Depp', state: 'friend' } } }));
+  let profile;
+  api.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(profile.name, '');
+  const [friend] = await api.friends();
+  assert.equal(friend.name, 'Neuer Kontakt');
 });

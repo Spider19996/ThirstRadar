@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Image, Switch, View } from 'react-native';
 
 import { api, cancelSetup } from '@/data';
+import { isRude } from '@/lib/badwords';
 import { t } from '@/lib/i18n';
 import { downloadKey, offerToSave } from '@/lib/passwords';
 import { useSession } from '@/lib/session';
@@ -26,8 +27,11 @@ function Point({ icon, title, text, children }: { icon: string; title: string; t
 
 export default function Onboarding() {
   const colors = useColors();
-  const [name, setName] = useState(useSession()?.name ?? '');
-  const [share, setShare] = useState(true);
+  const me = useSession();
+  const [name, setName] = useState(me?.name ?? '');
+  const [share, setShare] = useState(me?.shareHistory ?? true);
+  // Somebody who was set up before and has no name now: the filter took it away.
+  const removed = !!me?.ageOk && !me.name;
   // Fetched ahead: browsers only download and ask to save right after a tap, not seconds later.
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => {
@@ -41,6 +45,7 @@ export default function Onboarding() {
         <T dim>{t('Willkommen')}</T>
         <T big>{t('Wie heißt du?')}</T>
         <T dim>{t('So sehen dich deine Freunde.')}</T>
+        {removed && <T dim>{t('Dein bisheriger Name wurde entfernt, weil er ein Schimpfwort enthält.')}</T>}
       </View>
       <Input placeholder={t('Dein Name')} value={name} onChangeText={setName} maxLength={40} />
       <Point icon="📖" title={t('Verlauf teilen')} text={t('Freunde sehen, wann und wo du angestoßen hast.')}>
@@ -51,6 +56,8 @@ export default function Onboarding() {
         title={t('Los geht\'s')}
         onPress={async () => {
           if (!name.trim()) throw new Error(t('Bitte einen Namen eingeben.'));
+          // Before anything is downloaded under that name.
+          if (isRude(name)) throw new Error(t('Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.'));
           if (key) {
             downloadKey(name.trim(), key);
             // Not every browser can offer to keep it, and saying no is fine.
