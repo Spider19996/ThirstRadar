@@ -21,7 +21,7 @@ const MERGED: Record<string, string> = {
   'Gemeinsam': 'Freunde', 'Tadel': 'Freunde',
   'Gastgeber und Gast': 'Gastgeber und Zuhause', 'Zuhause': 'Gastgeber und Zuhause',
   'Orte': 'Orte und Unterwegs', 'Unterwegs': 'Orte und Unterwegs',
-  'Pausen': 'Zeiten und Pausen', 'Tageszeit': 'Zeiten und Pausen',
+  'Pausen': 'Zeiten und Pausen', 'Tageszeit': 'Zeiten und Pausen', 'Serien': 'Zeiten und Pausen',
 };
 
 const seriesOf = (category: string, goal: string) =>

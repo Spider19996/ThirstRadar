@@ -17,7 +17,6 @@ const CATEGORY_ICONS: Record<string, string> = {
   'Cocktails und Longdrinks': '🍹',
   'Schnaps und Likör': '🥃',
   'Trinkanlässe': '🎊',
-  'Serien': '🔥',
   'Erste Schritte': '👣',
   'Freunde': '🧑‍🤝‍🧑',
   'Gastgeber und Zuhause': '🏡',
@@ -116,7 +115,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           {([
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
             ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
-            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei den Serien zählen Tage am Stück, ein Tag reicht bis 6 Uhr morgens.'],
+            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander, ein Tag reicht bis 6 Uhr morgens.'],
             ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
           ] as const).map(([head, text]) => (
             <View key={head}>
