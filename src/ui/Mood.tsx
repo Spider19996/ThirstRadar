@@ -8,15 +8,9 @@ import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
-import { Card, Chip, EmojiInput, T, useColors } from '.';
+import { Card, Chip, T, useColors } from '.';
+import { EmojiPicker } from './EmojiPicker';
 
-// Sorted like on a keyboard. The first tab holds your favourites.
-const GROUPS: { icon: string; name: string; emojis: string[] }[] = [
-  { icon: '😀', name: 'Gesichter', emojis: ['🤩', '😄', '🤣', '😊', '😍', '😎', '🥳', '🙂', '😇', '🤓', '🤪', '🫠', '🤔', '😐', '🙄', '😬', '😴', '🥱', '😩', '😢', '😭', '😤', '😡', '🤯', '🥵', '🥶', '🤒', '🤢', '🥴', '🤗', '🫡'] },
-  { icon: '🍻', name: 'Essen und Trinken', emojis: ['🍻', '🍺', '🍷', '🥂', '🍸', '🍹', '🥃', '🍾', '☕', '🫖', '🧃', '💧', '🍕', '🍔', '🌭', '🥨', '🍟', '🥗', '🍝', '🍦', '🍰'] },
-  { icon: '⚽', name: 'Unterwegs', emojis: ['🏠', '🏖️', '⛺', '🌳', '💼', '📚', '🎮', '⚽', '🏋️', '🚴', '🏃', '🛌', '🎵', '🎬', '🎉', '💃', '🕺', '🚗', '🚆', '✈️'] },
-  { icon: '❤️', name: 'Zeichen', emojis: ['❤️', '💔', '🔥', '✨', '⭐', '👍', '👎', '💪', '🙏', '👀', '💤', '💯', '❓', '❗', '🆘', '👻'] },
-];
 const MOODS = ['🤩', '😄', '😎', '🥳', '🙂', '😐', '😴', '🥱', '😩', '😢', '😡', '🤒', '🥵', '🤔', '🍻', '🏠'];
 const load = () => api.moods();
 
@@ -29,7 +23,6 @@ export function Mood({ title }: { title: string }) {
   const [open, setOpen] = useState(false);
   const [favourites, setFavourites] = useState(MOODS);
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState(0);
   useEffect(() => {
     AsyncStorage.getItem('moodFavorites').then((f) => f && setFavourites(JSON.parse(f)));
   }, []);
@@ -72,24 +65,11 @@ export function Mood({ title }: { title: string }) {
       {open && (
         <Card>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {['⭐', ...GROUPS.map((g) => g.icon)].map((icon, index) => (
-              <Chip key={icon} wide icon={icon} label={index ? t(GROUPS[index - 1].name) : t('Favoriten')} selected={tab === index} onPress={() => setTab(index)} />
-            ))}
-          </View>
-          <T dim>{tab ? t(GROUPS[tab - 1].name) : t('Favoriten')}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {(tab ? GROUPS[tab - 1].emojis : favourites).map((emoji) => (
-              <Chip
-                key={emoji}
-                icon={emoji}
-                label={emoji}
-                selected={editing ? favourites.includes(emoji) : mine?.emoji === emoji}
-                onPress={() => (editing ? toggle(emoji) : set(mine?.emoji === emoji ? null : emoji))}
-              />
-            ))}
-          </View>
-          {editing && <EmojiInput label={t('Zu den Favoriten')} onAdd={(emoji) => (favourites.includes(emoji) ? undefined : toggle(emoji))} />}
+          <EmojiPicker
+            first={favourites}
+            selected={(emoji) => (editing ? favourites.includes(emoji) : mine?.emoji === emoji)}
+            onPick={(emoji) => (editing ? toggle(emoji) : set(mine?.emoji === emoji ? null : emoji))}
+          />
           {editing && <T dim>{t('Antippen wählt deine Favoriten aus.')}</T>}
           <Chip label={editing ? t('Fertig') : t('✏️ Favoriten bearbeiten')} onPress={() => setEditing(!editing)} />
         </Card>

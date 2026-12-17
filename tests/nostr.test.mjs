@@ -179,8 +179,8 @@ test('at least 100 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 1, friends: 1, scoldsGiven: 50, scoldsGot: 50, hosted: 10 });
-  assert.ok(all.length >= 100, `${all.length}`);
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50 });
+  assert.ok(all.length >= 200, `${all.length}`);
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);
   assert.equal(BADGE_ICONS.size, all.length, 'icons must be unique');

@@ -6,10 +6,10 @@ import { Pressable, Text, View } from 'react-native';
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
 import { badges, type Facts } from '@/lib/badges';
-import { badgeInput, getEarned, type Earned } from '@/lib/badgeState';
+import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Shine } from './Shine';
-import { Button, Card, Info, Input, T, useColors } from '.';
+import { Button, Card, Chip, Info, Input, T, useColors } from '.';
 
 const CATEGORY_ICONS: Record<string, string> = {
   'Erste Schritte': '👣',
@@ -42,6 +42,15 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const [open, setOpen] = useState<string>();
   const [query, setQuery] = useState('');
   const [tiers, setTiers] = useState<string[]>([]);
+  const [pinned, setPins] = useState<string[]>([]);
+  useEffect(() => {
+    getPinned().then(setPins);
+  }, []);
+  const pin = async (icon: string) => {
+    const next = pinned.includes(icon) ? pinned.filter((i) => i !== icon) : [...pinned, icon];
+    setPins(next);
+    await setPinned(next);
+  };
   useEffect(() => {
     if (!me) return;
     Promise.all([badgeInput(me), getEarned()]).then(([i, earned]) => setInput({ home: i.home, facts: i.facts, earned: earned ?? {} }));
@@ -49,8 +58,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const all = badges(log, home, input.facts);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
-  // The three you are closest to.
-  const near = all.filter((b) => b.have > 0 && b.have < b.need).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 3);
+  const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
   // `tier` is the whole series when it has several levels; the arrow at the bottom right opens them.
@@ -68,6 +76,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
           {unlocked && !!input.earned[b.icon] && <T dim>{t('Erhalten am {date}', { date: new Date(input.earned[b.icon]).toLocaleDateString(locale()) })}</T>}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
+              {!unlocked && !on && (
+                <Button title={pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')} secondary selected={pinned.includes(b.icon)} onPress={() => pin(b.icon)} />
+              )}
               {(unlocked || on) && (
                 <Button title={on ? t('✓ Wird getragen') : t('Am Namen tragen')} secondary selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
               )}
@@ -117,17 +128,18 @@ export function Badges({ log }: { log: LogEntry[] }) {
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.map((b) => card(b))}
-      {!needle && !open && near.length > 0 && (
+      {!needle && !open && (
         <Card>
-          <T>{t('Als Nächstes')}</T>
-          {near.map((b) => (
+          <T>{t('📌 Angepinnt')}</T>
+          {goals.length === 0 && <T dim>{t('Pinne Abzeichen an, die du erreichen willst.')}</T>}
+          {goals.map((b) => (
             <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ fontSize: 22 }}>{b.icon}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
+                <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
               </View>
-              <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.have}/${b.need}`}</Text>
+              <Chip icon="✕" label={t('Lösen')} onPress={() => pin(b.icon)} />
             </View>
           ))}
         </Card>

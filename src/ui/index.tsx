@@ -209,25 +209,3 @@ export function Info({ title, children }: { title?: string; children: ReactNode 
     </View>
   );
 }
-
-/** Any emoji from the phone's keyboard. */
-export function EmojiInput({ label, onAdd }: { label: string; onAdd: (emoji: string) => unknown }) {
-  const [value, setValue] = useState('');
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-      <View style={{ flex: 1 }}>
-        <Input placeholder={t('Eigenes Emoji')} value={value} onChangeText={setValue} maxLength={16} />
-      </View>
-      <Chip
-        icon="＋"
-        label={label}
-        onPress={async () => {
-          const emoji = value.trim();
-          if (!/^(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(emoji)) throw new Error(t('Bitte genau ein Emoji eingeben.'));
-          await onAdd(emoji);
-          setValue('');
-        }}
-      />
-    </View>
-  );
-}

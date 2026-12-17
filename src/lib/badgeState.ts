@@ -30,3 +30,10 @@ export function pastDates(log: LogEntry[], home: Position | null, icons: string[
   for (const icon of icons) found[icon] ??= Date.now();
   return found;
 }
+
+/** Badges you have not got yet and are aiming for. */
+export const getPinned = async (): Promise<string[]> => JSON.parse((await AsyncStorage.getItem('pinnedBadges')) || '[]');
+export async function setPinned(icons: string[]) {
+  await AsyncStorage.setItem('pinnedBadges', JSON.stringify(icons));
+  api.syncSettings().catch(console.warn);
+}

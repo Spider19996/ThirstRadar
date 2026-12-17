@@ -10,7 +10,8 @@ import { SPOT_ICONS, spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
 import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
-import { Button, Card, Chip, EmojiInput, Info, Input, showError, T } from '.';
+import { Button, Card, Chip, Info, Input, showError, T } from '.';
+import { EmojiPicker } from './EmojiPicker';
 import { Map } from './Map';
 
 export function Spots() {
@@ -98,16 +99,13 @@ export function Spots() {
   );
 }
 
-/** A list of emojis to pick from. */
+/** The chosen emoji; a tap shows all of them. */
 function Icons({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-      {[...new Set([...SPOT_ICONS, value])].map((i) => (
-        <Chip key={i} label={i} icon={i} selected={i === value} onPress={() => onChange(i)} />
-      ))}
-      <View style={{ width: '100%' }}>
-        <EmojiInput label={t('Emoji übernehmen')} onAdd={onChange} />
-      </View>
-    </View>
+    <>
+      <Button title={`${value} ${t('Emoji wählen')}`} secondary onPress={() => setOpen(!open)} />
+      {open && <EmojiPicker first={SPOT_ICONS} selected={(i) => i === value} onPick={(i) => { onChange(i); setOpen(false); }} />}
+    </>
   );
 }
