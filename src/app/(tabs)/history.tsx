@@ -17,12 +17,17 @@ import { Map } from '@/ui/Map';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const VIEWS = ['Verlauf', 'Karte', 'Rangliste', 'Abzeichen'] as const;
+const PERIODS = ['Gesamt', 'Dieses Jahr', 'Dieser Monat'] as const;
+/** The start of the chosen period. */
+const since = (period: (typeof PERIODS)[number], now = new Date()) =>
+  period === 'Gesamt' ? 0 : new Date(now.getFullYear(), period === 'Dieser Monat' ? now.getMonth() : 0, 1).getTime();
 const SORTS = ['Treffen', 'Zuletzt', 'Verschiedene Orte', 'Name'] as const;
 const when = (at: number) =>
   new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export default function History() {
   const colors = useColors();
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('Gesamt');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Treffen');
   const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
@@ -87,19 +92,29 @@ export default function History() {
         <Badges log={log} />
       ) : (
         <>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {PERIODS.map((p) => (
+              <Chip key={p} wide label={t(p)} selected={p === period} onPress={() => setPeriod(p)} />
+            ))}
+          </View>
           <T dim>{t('Sortieren nach')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {SORTS.map((s) => (
               <Chip key={s} label={t(s)} selected={s === sort} onPress={() => setSort(s)} />
             ))}
           </View>
-          {ranking(log, friends, sort).map((r, i) => (
+          {ranking(log.filter((e) => e.at >= since(period)), friends, sort).map((r, i, all) => {
+            // Equal values share a place.
+            const value = (x: typeof r) => (sort === 'Zuletzt' ? x.last : sort === 'Verschiedene Orte' ? x.places : x.together);
+            const place = all.findIndex((x) => value(x) === value(r));
+            return (
             <Card key={r.id}>
-              <T big>{`${sort !== 'Name' && r.together ? (MEDALS[i] ?? `${i + 1}.`) : '·'} ${r.name}`}</T>
-              <T dim>{t('{n}× gemeinsam angestoßen', { n: r.together })}{r.places ? ` · ${t('{n} Orte', { n: r.places })}` : ''}{r.last ? ` · ${t('zuletzt {when}', { when: when(r.last) })}` : ''}</T>
+              <T big>{`${sort !== 'Name' && r.together ? (MEDALS[place] ?? `${place + 1}.`) : '·'} ${r.name}`}</T>
+              <T dim>{t('{n} Tage zusammen', { n: r.together })}{r.places ? ` · ${t('{n} Orte', { n: r.places })}` : ''}{r.last ? ` · ${t('zuletzt {when}', { when: when(r.last) })}` : ''}</T>
             </Card>
-          ))}
-          <T dim>{t('„Treffen“ heißt: Mindestens ein Freund war mit dabei. Gleichstand sortiert nach Name.')}</T>
+            );
+          })}
+          <T dim>{t('Gezählt werden Tage, an denen ihr zusammen wart, egal wie viel getrunken wurde. Gleichstand teilt sich den Platz.')}</T>
         </>
       )}
     </Screen>

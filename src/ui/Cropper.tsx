@@ -7,9 +7,9 @@ import { t } from '@/lib/i18n';
 import { Button, T, useColors } from '.';
 
 const VIEW = 280;
-const OUTPUT = 256;
+const OUTPUT = 400;
 /** Longer pictures are refused by friends' apps. */
-const MAX_LENGTH = 20_000;
+const MAX_LENGTH = 28_000;
 const MAX_ZOOM = 6;
 
 type Job = { uri: string; done: (data: string | null) => void };
