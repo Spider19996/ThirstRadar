@@ -8,7 +8,7 @@ import type { LogEntry, Position } from '@/data/types';
 import { badges } from '@/lib/badges';
 import { getHome } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
-import { Button, Card, Input, T, useColors } from '.';
+import { Button, Input, T, useColors } from '.';
 
 const seriesOf = (b: { series: string }) => b.series;
 

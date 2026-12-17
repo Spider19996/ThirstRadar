@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { registerForPush } from '@/lib/device';
 import { useLangChoice } from '@/lib/language';
-import { useTheme } from '@/lib/theme';
+import { rememberPalette, useTheme } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/session';
 import { DialogHost } from '@/ui';
 import { Back } from '@/ui/Back';
@@ -64,6 +64,7 @@ export default function Layout() {
   const base = dark ? DarkTheme : DefaultTheme;
   // The browser paints the page behind the app and the bar above it.
   useEffect(() => {
+    rememberPalette(colors);
     document.body.style.backgroundColor = colors.bg;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
   }, [colors]);

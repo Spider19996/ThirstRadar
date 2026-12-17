@@ -85,7 +85,7 @@ export default function Entry() {
         <T>{t('Wann?')}</T>
         <Row>
           <Button title={t('Heute')} secondary selected={date === day(new Date())} onPress={() => setDate(day(new Date()))} />
-          <Button title={t('Gestern')} secondary selected={date === day(new Date(Date.now() - 24 * 3600_000))} onPress={yesterday} />
+          <Button title={t('Gestern')} secondary selected={date === day(new Date(new Date().getTime() - 24 * 3600_000))} onPress={yesterday} />
         </Row>
         <Input placeholder={t('Datum, z. B. 12.12.')} value={date} onChangeText={setDate} />
         <Input placeholder={t('Uhrzeit, z. B. 20:30')} value={time} onChangeText={setTime} />

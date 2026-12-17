@@ -16,6 +16,9 @@ const PALETTES = {
 let choice: Theme = '';
 /** The colors in use, for what is drawn outside React (the map page). */
 export let palette = PALETTES.light;
+export const rememberPalette = (colors: typeof palette) => {
+  palette = colors;
+};
 const listeners = new Set<() => void>();
 const apply = (next: Theme) => {
   choice = next;
@@ -42,6 +45,5 @@ export const useThemeChoice = () =>
 export function useTheme() {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
   const name = useThemeChoice() || system;
-  palette = PALETTES[name];
-  return { colors: palette, dark: name !== 'light' };
+  return { colors: PALETTES[name], dark: name !== 'light' };
 }

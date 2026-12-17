@@ -36,7 +36,7 @@ function isAscensionDay(d: Date) {
   const y = d.getFullYear();
   const a = y % 19, b = Math.floor(y / 100), c = y % 100;
   const g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30;
-  const m = Math.floor((a + 11 * h) / 319), j = Math.floor(c / 4), k = c % 4;
+  const j = Math.floor(c / 4), k = c % 4;
   const l = (32 + 2 * (b % 4) + 2 * j - h - k) % 7;
   const mm = Math.floor((a + 11 * h + 22 * l) / 451);
   const easter = new Date(y, Math.floor((h + l - 7 * mm + 114) / 31) - 1, ((h + l - 7 * mm + 114) % 31) + 1);
