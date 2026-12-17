@@ -10,7 +10,7 @@ import { SPOT_ICONS, spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
 import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
-import { Button, Card, Chip, Info, Input, showError, T } from '.';
+import { Button, Chip, Group, Input, showError, T } from '.';
 import { EmojiPicker } from './EmojiPicker';
 import { Map } from './Map';
 
@@ -42,12 +42,13 @@ export function Spots() {
 
   return (
     <>
-      <Info title={t('Meine Orte')}>
+      <Group title={t('Meine Orte')} info={<>
         <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
         <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
-      </Info>
+      </>}>
+      {spots.length === 0 && <T dim>{t('Noch keine Orte gespeichert.')}</T>}
       {spots.map((s) => (
-        <Card key={spotKey(s)}>
+        <View key={spotKey(s)} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <T>{`${s.icon ?? '📍'} ${s.name}`}</T>
@@ -76,8 +77,10 @@ export function Spots() {
               <Button title={t('Abbrechen')} secondary onPress={() => setEdit(undefined)} />
             </>
           )}
-        </Card>
+        </View>
       ))}
+      </Group>
+      <Group title={t('Ort hinzufügen')}>
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
       <Icons value={icon} onChange={setIcon} />
       <Button title={t('📍 Ich bin gerade dort')} onPress={async () => add(await currentPosition(), true)} />
@@ -95,6 +98,7 @@ export function Spots() {
           <Map html={page} onPick={(p) => add(p, false).catch(showError)} />
         </View>
       )}
+      </Group>
     </>
   );
 }

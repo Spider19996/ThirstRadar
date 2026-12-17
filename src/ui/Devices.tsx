@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { api, startLink } from '@/data';
 import { t } from '@/lib/i18n';
-import { Button, confirm, Input, showError, T } from '.';
+import { Button, confirm, Group, Input, showError, T } from '.';
 import { Scanner } from './Scanner';
 
 /** On the new device. */
@@ -43,8 +43,7 @@ export function LinkDevice() {
     );
   };
   return (
-    <>
-      <T big>{t('Am PC anmelden')}</T>
+    <Group title={t('Am PC anmelden')}>
       <T dim>{t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}</T>
       <Button title={open ? t('Abbrechen') : t('📷 Anderes Gerät anmelden')} secondary onPress={() => setOpen(!open)} />
       {open && (
@@ -54,6 +53,6 @@ export function LinkDevice() {
           <Button title={t('Weiter')} onPress={() => send(typed)} />
         </>
       )}
-    </>
+    </Group>
   );
 }

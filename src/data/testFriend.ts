@@ -18,6 +18,8 @@ export type TestFriend = {
   /** Asks to join your check-in. */
   asks: boolean;
   scolds: boolean;
+  /** How they reacted to your check-in. */
+  reacts?: 'coming' | 'cheers';
   /** What they say when you ask to join them. */
   says: 'open' | 'yes' | 'no';
   /** Your answer to their check-in, and theirs to yours once you decided. */
@@ -63,11 +65,8 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     activeCheckins: async () => {
       const [list, f] = await Promise.all([real.activeCheckins(), on()]);
       if (!f) return list;
-      const mine = list.map((c) =>
-        c.userId === me().id && f.asks
-          ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: f.name, kind: f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const) }] }
-          : c,
-      );
+      const kind = f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts;
+      const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: f.name, kind }] } : c));
       return f.since && Date.now() < f.since + 4 * HOUR ? [checkin(f, me()), ...mine] : mine;
     },
     moods: async () => {

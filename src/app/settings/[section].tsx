@@ -23,7 +23,7 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Card, Button, Chip, confirm, Input, notice, Row, Screen, T, useColors, Info } from '@/ui';
+import { Button, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { Spots } from '@/ui/Spots';
@@ -49,28 +49,30 @@ function Me() {
   const [name, setName] = useState(me.name);
   return (
     <>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <Avatar data={me.avatar} size={96} />
-        <Row>
-          <Button
-            title={t('Profilbild wählen')}
-            secondary
-            onPress={async () => {
-              const picture = await pickAvatar();
-              if (picture) await api.setAvatar(picture);
-            }}
-          />
-          {me.avatar && <Button title={t('Entfernen')} secondary onPress={() => api.setAvatar(null)} />}
-        </Row>
-      </View>
-      <Input placeholder={t('Dein Name')} value={name} onChangeText={setName} maxLength={40} />
-      <Button
-        title={t('Name speichern')}
-        onPress={() => {
-          if (!name.trim()) throw new Error(t('Bitte einen Namen eingeben.'));
-          return api.saveProfile(name);
-        }}
-      />
+      <Group title={t('Profilbild')}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <Avatar data={me.avatar} size={96} />
+        </View>
+        <Button
+          title={t('Profilbild wählen')}
+          secondary
+          onPress={async () => {
+            const picture = await pickAvatar();
+            if (picture) await api.setAvatar(picture);
+          }}
+        />
+        {me.avatar && <Button title={t('Entfernen')} secondary onPress={() => api.setAvatar(null)} />}
+      </Group>
+      <Group title={t('Dein Name')}>
+        <Input placeholder={t('Dein Name')} value={name} onChangeText={setName} maxLength={40} />
+        <Button
+          title={t('Name speichern')}
+          onPress={() => {
+            if (!name.trim()) throw new Error(t('Bitte einen Namen eingeben.'));
+            return api.saveProfile(name);
+          }}
+        />
+      </Group>
     </>
   );
 }
@@ -99,10 +101,7 @@ function Home() {
     getHome().then(setHome);
   }, []);
   return (
-    <>
-      <Info title={t('Zuhause')}>
-        <T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>
-      </Info>
+    <Group title={t('Zuhause')} info={<T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>}>
       <Button title={t('🏠 Hier ist mein Zuhause')} secondary onPress={async () => save(await currentPosition())} />
       <Button
         title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
@@ -115,12 +114,12 @@ function Home() {
         </View>
       )}
       {home && <Button title={t('Zuhause vergessen')} secondary onPress={() => save(null)} />}
-    </>
+    </Group>
   );
 }
 
 function Notifications() {
-  return webPushPossible() ? <Notify /> : <T dim>{t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T>;
+  return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')}><T dim>{t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T></Group>;
 }
 
 function Notify() {
@@ -129,70 +128,51 @@ function Notify() {
   useEffect(() => {
     getNotifyName().then(setMode);
   }, []);
-  if (!webPushPossible()) return null;
   return (
     <>
-      <T big>{t('Benachrichtigungen')}</T>
-      <T dim>{granted ? t('Erlaubt.') : t('Nicht erlaubt.')}</T>
-      <T dim>{t('Welcher Name steht in der Benachrichtigung?')}</T>
-      <Row>
-        {([['nickname', 'Nickname (von dir vergeben)'], ['username', 'Nutzername (den der Freund gewählt hat)']] as const).map(([value, title]) => (
+      <Group title={t('Benachrichtigungen')}>
+        <T dim>{granted ? t('Erlaubt.') : t('Nicht erlaubt.')}</T>
+        {!granted && (
           <Button
-            key={value}
-            title={t(title)}
-            secondary
-            selected={mode === value}
+            title={t('Erlauben')}
             onPress={async () => {
-              setMode(value);
-              await setNotifyName(value);
-              await shareNotifyNames(await api.friends(), value);
+              await askForNotifications();
+              setGranted(true);
             }}
           />
-        ))}
-      </Row>
-      <Wishes />
-      {!granted && (
-        <Button
-          title={t('Erlauben')}
-          secondary
-          onPress={async () => {
-            await askForNotifications();
-            setGranted(true);
+        )}
+      </Group>
+      <Group title={t('Welcher Name steht in der Benachrichtigung?')}>
+        <Choices
+          value={mode}
+          options={[['nickname', t('Nickname (von dir vergeben)')], ['username', t('Nutzername (den der Freund gewählt hat)')]]}
+          onChange={async (value) => {
+            setMode(value);
+            await setNotifyName(value);
+            await shareNotifyNames(await api.friends(), value);
           }}
         />
-      )}
+      </Group>
+      <Wishes />
     </>
   );
 }
 
 function Look() {
   const theme = useThemeChoice();
+  const lang = useLangChoice();
   const hidden = useAvatarsHidden();
   return (
     <>
-      <T big>{t('Modus')}</T>
-      <Row>
-        {([['', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel'], ['oled', 'OLED']] as const).map(([value, title]) => (
-          <Button key={value} title={t(title)} secondary selected={theme === value} onPress={() => chooseTheme(value)} />
-        ))}
-      </Row>
-      <Language />
-      <T big>{t('Profilbilder')}</T>
-      <Button title={hidden ? t('Werden ausgeblendet') : t('Werden angezeigt')} secondary onPress={() => setAvatarsHidden(!hidden)} />
-    </>
-  );
-}
-
-function Language() {
-  const choice = useLangChoice();
-  return (
-    <>
-      <T big>{t('Sprache')}</T>
-      <Row>
-        {([['', 'Automatisch'], ['de', 'Deutsch'], ['en', 'English']] as const).map(([value, title]) => (
-          <Button key={value} title={t(title)} secondary selected={choice === value} onPress={() => chooseLang(value)} />
-        ))}
-      </Row>
+      <Group title={t('Modus')}>
+        <Choices value={theme} options={[['', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')], ['oled', t('OLED')]]} onChange={chooseTheme} />
+      </Group>
+      <Group title={t('Sprache')}>
+        <Choices value={lang} options={[['', t('Automatisch')], ['de', 'Deutsch'], ['en', 'English']]} onChange={chooseLang} />
+      </Group>
+      <Group title={t('Profilbilder')}>
+        <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
+      </Group>
     </>
   );
 }
@@ -204,24 +184,17 @@ function Duration({ setting, fallback, title, text, choices }: { setting: string
     AsyncStorage.getItem(setting).then((h) => h && setHours(Number(h)));
   }, [setting]);
   return (
-    <Card>
-      <T>{title}</T>
+    <Group title={title}>
       <T dim>{text}</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {choices.map((h) => (
-          <Chip
-            key={h}
-            wide
-            label={t('{n} Std.', { n: h })}
-            selected={h === hours}
-            onPress={async () => {
-              setHours(h);
-              await AsyncStorage.setItem(setting, String(h));
-            }}
-          />
-        ))}
-      </View>
-    </Card>
+      <Choices
+        value={hours}
+        options={choices.map((h) => [h, t('{n} Std.', { n: h })])}
+        onChange={async (h) => {
+          setHours(h);
+          await AsyncStorage.setItem(setting, String(h));
+        }}
+      />
+    </Group>
   );
 }
 
@@ -231,11 +204,10 @@ function Privacy() {
     <>
       <Duration setting="visibleHours" fallback={2} choices={[1, 2, 4, 8]} title={t('🍻 Wie lange sehen Freunde deinen Check-in?')} text={t('Danach verschwindet er bei ihnen von selbst.')} />
       <Duration setting="moodHours" fallback={4} choices={[2, 4, 8, 24]} title={t('🙂 Wie lange bleibt deine Stimmung stehen?')} text={t('Danach wird sie von selbst entfernt.')} />
-      <Card>
-        <T>{t('📖 Dürfen Freunde deinen Verlauf sehen?')}</T>
+      <Group title={t('📖 Dürfen Freunde deinen Verlauf sehen?')}>
         <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
-        <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
-      </Card>
+        <Toggle label={t('Freunde sehen meinen Verlauf')} on={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
+      </Group>
     </>
   );
 }
@@ -248,9 +220,7 @@ function Account() {
   }, [me.id]);
   return (
     <>
-      <Info title={t('Konto sichern')}>
-        <T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>
-      </Info>
+      <Group title={t('Konto sichern')} info={<T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>}>
       {backup && (
         <>
           <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
@@ -264,19 +234,16 @@ function Account() {
           />
         </>
       )}
+      </Group>
       <LinkDevice />
       <Accounts />
-      <Info title={t('Einladungscode')}>
-        <T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>
-      </Info>
-      <Button
-        title={me.keepCode ? t('Code bleibt gleich') : t('✓ Nach jeder Anfrage neuer Code')}
-        secondary
-        selected={!me.keepCode}
-        onPress={() => api.setKeepCode(!me.keepCode)}
-      />
-      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
-      <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
+      <Group title={t('Einladungscode')} info={<T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>}>
+        <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
+      </Group>
+      <Group title={t('Abmelden und löschen')}>
+        <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
+        <Button title={t('Konto löschen')} secondary onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
+      </Group>
     </>
   );
 }
@@ -291,15 +258,12 @@ function Accounts() {
     await action();
   };
   return (
-    <>
-      <Info title={t('Konten auf diesem Gerät')}>
-        <T dim>{t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}</T>
-      </Info>
+    <Group title={t('Konten auf diesem Gerät')} info={<T dim>{t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}</T>}>
       {list.map((a) => (
         <Button key={a.id} title={a.name ?? t('Ohne Namen')} secondary selected={a.active} onPress={() => (a.active ? undefined : change(() => switchAccount(a.id)))} />
       ))}
       <Button title={t('➕ Weiteres Konto')} secondary onPress={() => change(addAccount)} />
-    </>
+    </Group>
   );
 }
 
@@ -323,7 +287,7 @@ function BodyData() {
         aria-label={label}
         value={form[key]}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        style={{ width: 100, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.card, color: colors.text }}>
+        style={{ width: 100, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.bg, color: colors.text }}>
         <option value="">–</option>
         {Array.from({ length: to - from + 1 }, (_, i) => (
           <option key={i} value={from + i}>{from + i}</option>
@@ -333,14 +297,8 @@ function BodyData() {
   );
   return (
     <>
-      <Info>
-        <T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>
-      </Info>
-      <Row>
-        {([['m', 'Männlich'], ['f', 'Weiblich'], ['x', 'Keine Angabe']] as const).map(([sex, title]) => (
-          <Button key={sex} title={t(title)} secondary selected={form.sex === sex} onPress={() => setForm({ ...form, sex })} />
-        ))}
-      </Row>
+      <Group title={t('Deine Angaben')} info={<T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>}>
+      <Choices value={form.sex} options={[['m', t('Männlich')], ['f', t('Weiblich')], ['x', t('Keine Angabe')]]} onChange={(sex) => setForm({ ...form, sex })} />
       {field('weight', t('Gewicht in kg'), 30, 300)}
       {field('height', t('Größe in cm'), 120, 230)}
       {field('age', t('Alter in Jahren'), 16, 110)}
@@ -367,6 +325,7 @@ function BodyData() {
           }}
         />
       )}
+      </Group>
     </>
   );
 }
@@ -379,10 +338,7 @@ function DrinkStrength() {
     getDrinks().then((all) => setAbvs(Object.fromEntries(all.filter((d) => d.abv > 0 || BASE_DRINKS.some((b) => b.name === d.name && b.abv > 0)).map((d) => [d.name, String(d.abv)]))));
   }, []);
   return (
-    <>
-      <Info>
-        <T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>
-      </Info>
+    <Group title={t('Alkoholgehalt')} info={<T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>}>
       {Object.entries(abvs).map(([name, value]) => (
         <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -396,7 +352,7 @@ function DrinkStrength() {
               await setAbv(name, Number(e.target.value));
               api.syncSettings().catch(console.warn);
             }}
-            style={{ width: 110, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.card, color: colors.text }}>
+            style={{ width: 110, fontSize: 16, padding: 12, borderRadius: 12, border: 0, background: colors.bg, color: colors.text }}>
             {[...new Set([...Array.from({ length: 96 }, (_, i) => (i + 1) / 2).concat(Array.from({ length: 48 }, (_, i) => 49 + i)), Number(value)])]
               .sort((a, b) => a - b)
               .map((v) => (
@@ -405,7 +361,7 @@ function DrinkStrength() {
           </select>
         </View>
       ))}
-    </>
+    </Group>
   );
 }
 
@@ -415,31 +371,6 @@ const flip = (since: number) => (since ? 0 : Date.now());
 async function testRing(kind: PushNote['kind'], friend: TestFriend) {
   const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: kind === 'mood' ? friend.mood || '🥳' : friend.drink, place: friend.place, at: Date.now() });
   if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
-}
-
-const TESTS: [PushNote['kind'], string][] = [
-  ['checkin', 'Freund sagt Bescheid'],
-  ['mood', 'Freund zeigt eine Stimmung'],
-  ['scold', 'Du wirst getadelt'],
-  ['ask', 'Freund will mittrinken'],
-  ['accepted', 'Antwort: Komm ran'],
-  ['declined', 'Antwort: Heute nicht'],
-  ['coming', 'Freund ist dabei'],
-  ['cheers', 'Freund prostet dir zu'],
-  ['retract', 'Freund nimmt zurück'],
-];
-
-function TestNotifications() {
-  return (
-    <Card>
-      <Info title={t('Test-Benachrichtigungen')}>
-        <T dim>{t('Kommt nach 5 Sekunden. Du kannst die App in der Zeit verlassen.')}</T>
-      </Info>
-      {TESTS.map(([kind, label]) => (
-        <Button key={kind} title={t(label)} secondary onPress={async () => testRing(kind, await getTestFriend())} />
-      ))}
-    </Card>
-  );
 }
 
 function TestFriendSettings() {
@@ -453,14 +384,21 @@ function TestFriendSettings() {
   const ring = (kind: PushNote['kind']) => testRing(kind, friend);
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
-    <Card>
-      <Info title={t('Test-Freund')}>
-        <T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus.')}</T>
-      </Info>
+    <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
       <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
       {toggle(!!friend.since, t('Ist gerade eingecheckt'), async () => { await change({ since: flip(friend.since), answer: undefined }); if (!friend.since) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
       <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
+      {!!friend.since && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
+      <T dim>{t('Auf deinen Check-in')}</T>
+      <Choices
+        value={friend.reacts ?? ''}
+        options={[['', t('Nichts')], ['coming', t('🏃 Ist dabei')], ['cheers', t('🍻 Prostet dir zu')]]}
+        onChange={async (reacts) => {
+          await change({ reacts: reacts || undefined, asks: false });
+          if (reacts) await ring(reacts);
+        }}
+      />
       <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['open', 'yes', 'no'] as const).map((says) => (
@@ -475,7 +413,7 @@ function TestFriendSettings() {
           <Chip key={mood} wide label={mood || '✕'} selected={friend.mood === mood} onPress={async () => { const next = await setTestFriend({ mood }); setFriend(next); if (mood) await testRing('mood', next); }} />
         ))}
       </View>
-    </Card>
+    </Group>
   );
 }
 
@@ -484,12 +422,10 @@ function Developer() {
   const set = setTestMode;
   return (
     <>
-      <Info>
-        <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
-      </Info>
-      <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
+      <Group title={t('Testmodus')} info={<T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>}>
+        <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
+      </Group>
       {quiet && <TestFriendSettings />}
-      <TestNotifications />
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
@@ -516,17 +452,12 @@ function Wishes() {
     await api.setNotifyWishes(next);
   };
   return (
-    <>
-      <T dim>{t('Wann soll es klingeln, wenn ein Freund Bescheid sagt?')}</T>
-      <Button title={wishes.noFree ? t('✓ Nicht bei Alkoholfreiem') : t('Auch bei Alkoholfreiem')} secondary selected={wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
-      <Button title={wishes.oncePerPlace ? t('✓ Nur einmal pro Ort') : t('Bei jedem Getränk am selben Ort')} secondary selected={wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
-      <Button title={wishes.noMood ? t('Stimmungen klingeln nicht') : t('✓ Auch bei neuer Stimmung')} secondary selected={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />
+    <Group title={t('Wann soll es klingeln?')}>
+      <Toggle label={t('Bei Alkoholfreiem')} on={!wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
+      <Toggle label={t('Bei jedem Getränk am selben Ort')} on={!wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
+      <Toggle label={t('Bei neuer Stimmung')} on={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />
       <T dim>{t('Höchstens eine Benachrichtigung pro Freund alle …')}</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[0, 15, 30, 60, 180].map((m) => (
-          <Chip key={m} wide label={m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`} selected={wishes.everyMinutes === m} onPress={() => change({ everyMinutes: m })} />
-        ))}
-      </View>
-    </>
+      <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
+    </Group>
   );
 }

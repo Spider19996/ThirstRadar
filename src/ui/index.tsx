@@ -209,3 +209,38 @@ export function Info({ title, children }: { title?: string; children: ReactNode 
     </View>
   );
 }
+
+/** One block of a settings page: a card with its heading, the explanation behind ⓘ. */
+export function Group({ title, info, children }: { title: string; info?: ReactNode; children: ReactNode }) {
+  return (
+    <Card>
+      {info ? <Info title={title}>{info}</Info> : <T big>{title}</T>}
+      {children}
+    </Card>
+  );
+}
+
+/** One of a few answers. */
+export function Choices<V extends string | number>({ value, options, onChange }: { value: V; options: (readonly [V, string] | (V | string)[])[]; onChange: (value: V) => unknown }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map((option) => {
+        const [key, label] = option as [V, string];
+        return <Chip key={key} label={label} selected={value === key} onPress={() => onChange(key)} />;
+      })}
+    </View>
+  );
+}
+
+/** Something that is on or off. */
+export function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: () => unknown }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <T>{label}</T>
+      </View>
+      <Chip label={on ? t('An') : t('Aus')} selected={on} onPress={onPress} />
+    </View>
+  );
+}
+
