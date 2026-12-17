@@ -969,4 +969,5 @@ export const en: Record<string, string> = {
   'Orte und Unterwegs': 'Places and on the road',
   'Zeiten und Pausen': 'Times and breaks',
   'Effekte anzeigen': 'Show effects',
+  '… und {n} weitere': '… and {n} more',
 };

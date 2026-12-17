@@ -71,7 +71,7 @@ export function BadgeWatch() {
   if (!news.length) return null;
   return (
     <View accessibilityRole="alert" style={{ position: 'absolute', zIndex: 10, top: 8, left: 8, right: 8, maxWidth: 520, marginHorizontal: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.card, padding: 14 }}>
-      <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' }}>{news.join('\n')}</Text>
+      <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' }}>{[...news.slice(-4), ...(news.length > 4 ? [t('… und {n} weitere', { n: news.length - 4 })] : [])].join('\n')}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Schließen')} hitSlop={12} onPress={() => { setNews([]); AsyncStorage.removeItem('badgeNews').catch(console.warn); }}>
         <Text style={{ color: colors.dim, fontSize: 20 }}>✕</Text>
       </Pressable>

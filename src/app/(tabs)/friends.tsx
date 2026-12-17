@@ -7,7 +7,8 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
-import { wornColor, wornLabel } from '@/lib/badges';
+import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
+import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
@@ -21,6 +22,7 @@ export default function Friends() {
   const [number, setNumber] = useState<{ id: string; phone: string }>();
   const [menu, setMenu] = useState<Friend>();
   const colors = useColors();
+  const noEffects = useEffectsOff();
   const [editing, setEditing] = useState<{ id: string; nickname: string }>();
   const act = async (p: Promise<void>) => {
     await p;
@@ -40,7 +42,7 @@ export default function Friends() {
       )}
 
       {sorted(friends).map((f) => (
-        <Card key={f.id}>
+        <Card key={f.id} effect={wornEffect(f.badges)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
@@ -48,7 +50,7 @@ export default function Friends() {
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
                 {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
               </Text>
-              {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(f.badges)}</Text>}
+              {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges), textShadowRadius: !noEffects && (wornEffect(f.badges)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
           </View>
