@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -43,7 +43,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const { home } = input;
   const [open, setOpen] = useState<string>();
   const [query, setQuery] = useState('');
-  const [tiers, setTiers] = useState<string[]>([]);
+  // The series whose levels are shown on their own.
+  const [levels, setLevels] = useState<string>();
   const [pinned, setPins] = useState<string[]>([]);
   useEffect(() => {
     getPinned().then(setPins);
@@ -63,15 +64,12 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
-  // `tier` is the whole series when it has several levels; the arrow opens them as further tiles.
+  // `tier` is the whole series when it has several levels; the button shows them on their own.
   const card = (b: (typeof all)[number], tier?: typeof all) => {
     const unlocked = b.have >= b.need;
     const on = worn.includes(b.icon);
-    const key = seriesOf(b);
-    const opened = tiers.includes(key);
     return (
-      <Fragment key={b.title}>
-        <View style={{ width: '50%', padding: 4 }}>
+        <View key={b.title} style={{ width: '50%', padding: 4 }}>
           <Shine rarity={unlocked ? b.rarity : 0} color={b.color}>
             <View style={{ flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, padding: 10, backgroundColor: colors.card, borderWidth: 2, borderColor: b.color, opacity: unlocked ? 1 : 0.85 }}>
               <Text style={{ fontSize: 30 }}>{unlocked ? b.icon : '🔒'}</Text>
@@ -87,20 +85,29 @@ export function Badges({ log }: { log: LogEntry[] }) {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Alle Stufen')}
-                    onPress={() => setTiers(opened ? tiers.filter((k) => k !== key) : [...tiers, key])}
+                    onPress={() => setLevels(seriesOf(b))}
                     style={{ borderRadius: 12, paddingVertical: 4, borderWidth: 1, borderColor: colors.dim, alignItems: 'center' }}>
-                    <Text style={{ color: colors.dim, fontSize: 12 }}>{`${done(tier)}/${tier.length} ${opened ? '▴' : '▾'}`}</Text>
+                    <Text style={{ color: colors.dim, fontSize: 12 }}>{`${t('Alle Stufen')} ${done(tier)}/${tier.length} ›`}</Text>
                   </Pressable>
                 )}
               </View>
             </View>
           </Shine>
         </View>
-        {tier && opened && tier.filter((o) => o !== b).map((o) => card(o))}
-      </Fragment>
     );
   };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
+
+  if (levels) {
+    const tier = all.filter((b) => seriesOf(b) === levels).sort((a, b) => a.need - b.need);
+    return (
+      <>
+        <Button title={t('‹ Zurück')} secondary onPress={() => setLevels(undefined)} />
+        <T big>{t('Alle Stufen')}</T>
+        <View style={grid}>{tier.map((b) => card(b))}</View>
+      </>
+    );
+  }
 
   return (
     <>

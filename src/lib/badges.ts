@@ -347,6 +347,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '📆', 'Durchzecher', 'An 7 Tagen am Stück etwas Alkoholisches eingetragen', streak, 7],
       ['Schwer', '🦾', 'Dauerläufer', 'An 14 Tagen am Stück etwas Alkoholisches eingetragen', streak, 14],
       ['Schwer', '🚒', 'Eiserne Leber', 'An 30 Tagen am Stück etwas Alkoholisches eingetragen', streak, 30],
+      ['Schwer', '🍶', 'Alkoholiker', 'An 180 Tagen am Stück etwas Alkoholisches eingetragen', streak, 180],
     ],
     'Alkoholfrei und Kaffee': [
       ['Leicht', '💧', 'Klardenker', 'An 1 Tag etwas Alkoholfreies eingetragen (Kaffee zählt nicht)', free, 1],

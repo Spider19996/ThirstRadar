@@ -195,7 +195,9 @@ test('at least 300 different badges, all of them reachable', () => {
   const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50 });
   const drunk = drinking();
   assert.ok(drunk.length <= 500, `${drunk.length}`);
-  const reached = new Set([...all, ...badges(drunk)].filter((b) => b.have >= b.need).map((b) => b.title));
+  // Half a year in a row, for the longest streak.
+  const daily = Array.from({ length: 180 }, (_, i) => ({ key: `${i}`, mine: true, drink: 'Bier', at: new Date(2027, 0, 1 + i, 18).getTime(), with: [] }));
+  const reached = new Set([...all, ...badges(drunk), ...badges(daily)].filter((b) => b.have >= b.need).map((b) => b.title));
   assert.ok(all.length >= 300, `${all.length}`);
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => !reached.has(b.title)).map((b) => b.title), []);
