@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { Image, Text, View } from 'react-native';
 
 import { useColors } from '@/ui';
+import { useTestMode } from '@/lib/devMode';
 import { useWide } from '@/ui/layout';
 
 const icon = (emoji: string) =>
@@ -14,6 +15,7 @@ const icon = (emoji: string) =>
 export default function TabsLayout() {
   const c = useColors();
   const wide = useWide();
+  const testing = useTestMode();
   // Wide screens get a sidebar; it says where you are, so the header can go.
   const side = wide
     ? ({
@@ -23,6 +25,10 @@ export default function TabsLayout() {
       } as const)
     : {};
   return (
+    <View style={{ flex: 1 }}>
+      {testing && (
+        <Text style={{ backgroundColor: '#ef4444', color: '#fff', textAlign: 'center', fontWeight: '700', padding: 4 }}>{t('🛠️ Testmodus aktiv: Freunde sehen nichts')}</Text>
+      )}
     <Tabs screenOptions={{
       tabBarActiveTintColor: c.text,
       headerTitleAlign: 'center',
@@ -42,5 +48,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="history" options={{ title: t('Verlauf'), tabBarIcon: icon('📖') }} />
       <Tabs.Screen name="profile" options={{ title: t('Profil'), tabBarIcon: icon('⚙️') }} />
     </Tabs>
+    </View>
   );
 }

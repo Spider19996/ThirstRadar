@@ -37,7 +37,7 @@ export const refreshMs = testRelay ? 4_000 : 15_000;
 const accounts = new Map<string, Api>();
 const account = (id: string) => {
   let a = accounts.get(id);
-  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, // The developer setting keeps friends' phones quiet while testing.
+  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, quiet: async () => !!(await AsyncStorage.getItem('devQuiet')), // The developer setting keeps friends' phones quiet while testing.
     push: async (tokens, note) => ((await AsyncStorage.getItem('devQuiet')) ? undefined : sendPush(tokens, note)), extras })));
   return a;
 };

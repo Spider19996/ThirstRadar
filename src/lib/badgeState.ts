@@ -8,8 +8,8 @@ import { badges, type Facts } from './badges';
 import { getBody, getHome, getSpots } from './prefs';
 
 export async function badgeInput(me: Profile) {
-  const [log, friends, home, body, spots] = await Promise.all([api.history(), api.friends(), getHome(), getBody(), getSpots()]);
-  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length, friends: friends.filter((f) => f.state === 'friend').length };
+  const [log, friends, home, body, spots, scolds] = await Promise.all([api.history(), api.friends(), getHome(), getBody(), getSpots(), api.scolds()]);
+  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length, friends: friends.filter((f) => f.state === 'friend').length, scoldsGiven: scolds.given, scoldsGot: scolds.got };
   return { log, home, facts };
 }
 

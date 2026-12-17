@@ -2,7 +2,9 @@
 export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean; badges: string[]; keepCode: boolean };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
-export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[] };
+export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[];
+  /** Made in test mode: never shown to friends. */
+  test?: boolean };
 
 export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
 /** `ask` waits for the drinker, who turns it into `coming` or `declined`. */
@@ -75,6 +77,10 @@ export interface Api {
   respond(checkinId: string, kind: ResponseKind | null): Promise<void>;
   /** Says yes or no to somebody who asked to join your check-in. */
   decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
+  /** Reminds a friend who did not log their drink; counts once a day for each friend. */
+  scold(id: string): Promise<void>;
+  /** How often you scolded and were scolded, and who did today. */
+  scolds(): Promise<{ given: number; got: number; today: string[] }>;
   moods(): Promise<Mood[]>;
   /** `null` takes it away. */
   setMood(emoji: string | null, hours: number): Promise<void>;

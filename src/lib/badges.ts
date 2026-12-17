@@ -49,7 +49,7 @@ function isAscensionDay(d: Date) {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
@@ -259,6 +259,14 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Leicht', '🚩', 'Ortsstifter', 'Einen eigenen Ort unter „Meine Orte“ angelegt', filled[3], 1],
       ['Leicht', '🧷', 'Kontaktknüpfer', 'Den ersten Freund hinzugefügt', filled[4], 1],
       ['Mittel', '🪪', 'Musterschüler', 'Alles ausgefüllt: Bild, Körperdaten, Zuhause, eigener Ort und ein Freund', filled.reduce((a, b) => a + b), 5],
+    ],
+    'Tadel': [
+      ['Leicht', '👆', 'Ermahner', 'Insgesamt 1-mal einen Freund getadelt', facts?.scoldsGiven ?? 0, 1],
+      ['Mittel', '🧐', 'Oberlehrer', 'Insgesamt 10-mal einen Freund getadelt', facts?.scoldsGiven ?? 0, 10],
+      ['Schwer', '👮', 'Sittenwächter', 'Insgesamt 50-mal einen Freund getadelt', facts?.scoldsGiven ?? 0, 50],
+      ['Leicht', '🙈', 'Vergesser', 'Insgesamt 1-mal getadelt worden', facts?.scoldsGot ?? 0, 1],
+      ['Mittel', '🐌', 'Trödler', 'Insgesamt 10-mal getadelt worden', facts?.scoldsGot ?? 0, 10],
+      ['Schwer', '🦥', 'Dauerschläfer', 'Insgesamt 50-mal getadelt worden', facts?.scoldsGot ?? 0, 50],
     ],
     'Pausen': [
       ['Leicht', '🌬️', 'Durchatmer', 'Eine Pause von mindestens 3 Tagen ohne Eintrag', pause, 3],

@@ -20,6 +20,7 @@ import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
 import { DrinkPicker } from '@/ui/DrinkPicker';
+import { useTestMode } from '@/lib/devMode';
 import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
@@ -43,6 +44,11 @@ export default function Home() {
   const maxWidth = useContentWidth();
   const wide = useWide();
   const [counted, setCounted] = useState(0);
+  const testing = useTestMode();
+  const [scolded, setScolded] = useState<string[]>([]);
+  useEffect(() => {
+    api.scolds().then((s) => setScolded(s.today)).catch(console.warn);
+  }, [checkins]);
   // A spot chosen by hand: either because the position cannot be found, or because it should be elsewhere.
   const [picked, setPicked] = useState<Position>();
   const [page, setPage] = useState<string>();
@@ -83,10 +89,27 @@ export default function Home() {
       <View style={{ flex: 1 }}>
         <Screen>
       <InstallHint />
+      {scolded.length > 0 && <T>{t('👆 {names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</T>}
       <Promille changed={counted} />
       <Mood />
       <T big>{t('Gerade unterwegs')}</T>
-      {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
+      {checkins.length === 0 && !testing && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
+      {testing && checkins.length === 0 && (
+        <Card>
+          <T dim>{t('Beispiel (nur im Testmodus, niemand hat etwas eingetragen)')}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Avatar />
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{`Max Muster · ${t('Bier')}`}</Text>
+              <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{t('Stammkneipe · seit 20:15 Uhr · bis 00:15')}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Chip wide label={t(JOIN[0])} onPress={() => {}} />
+            <Chip wide label={t('Prost')} onPress={() => {}} />
+          </View>
+        </Card>
+      )}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;

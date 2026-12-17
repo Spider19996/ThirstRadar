@@ -26,6 +26,8 @@ type Body =
   /** `to` is set in the copies for your own devices and your friends: whose check-in you answered. */
   | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string }
   | { t: 'mood'; emoji: string; until: number }
+  /** `to` is set in the copy for your own devices. */
+  | { t: 'scold'; to?: string }
   | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean }
   /** The drinker's answer to somebody who asked to join. */
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
@@ -52,6 +54,8 @@ type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
+  /** `day|friend` for every day you scolded them, or they you. */
+  scoldsGiven?: string[]; scoldsGot?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[] }>;
@@ -109,6 +113,7 @@ function decided(s: State, c: Checkin | undefined, user: string, name: string, o
   if (c) c.responses = [...c.responses.filter((r) => r.userId !== user), { userId: user, name, kind: ok ? 'coming' : 'declined', at }];
 }
 
+const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
   noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
 });
@@ -203,10 +208,12 @@ export function createLink(relays: string[]) {
   return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
 }
 
-export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: {
+export function createNostrApi({ keyStore, data, defaultRelays, push, extras, quiet }: {
   keyStore: Store; data: Store; defaultRelays: string[];
   /** Settings kept outside the account's state that your other devices should have too. */
   extras?: Store;
+  /** Test mode: check-ins, moods and entries stay on your own devices. */
+  quiet?: () => Promise<boolean>;
   push?: (tokens: string[], note: PushNote) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
@@ -285,7 +292,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
   }
 
   const sharedHistory = (s: State): Shared[] =>
-    s.hideHistory ? [] : s.log.slice(-50).map(({ key, drink, place, position, at, until }) => ({ key, drink, place, position, at, until }));
+    s.hideHistory ? [] : s.log.filter((e) => !e.test).slice(-50).map(({ key, drink, place, position, at, until }) => ({ key, drink, place, position, at, until }));
 
   /** Best effort: a mailbox that is down must not fail what the user just did. */
   async function tell(sk: Uint8Array, s: State, body: Body, targets = friendPubkeys(s)) {
@@ -358,6 +365,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
     if (m.t === 'mood') s.mood = feeling(m);
+    if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
     if (m.t === 'notify') s.notify = wishes(m);
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
@@ -420,6 +428,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
+    if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
@@ -695,8 +704,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     removeFriend: (id) => act((sk, s) => drop(sk, s, id)),
     history: () => read((s) => s.log),
     addEntry: (entry) =>
-      act((sk, s) => {
-        s.log.push({ ...entry, key: `manual:${random(12)}`, mine: true });
+      act(async (sk, s) => {
+        s.log.push({ ...entry, key: `manual:${random(12)}`, mine: true, ...((await quiet?.()) && { test: true }) });
         trim(s);
         return shareHistory(sk, s);
       }),
@@ -767,19 +776,21 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         const id = random(12);
         const createdAt = Date.now();
         const length = lifetime(hours);
+        const testing = !!(await quiet?.());
+        const audience = testing ? [] : friendPubkeys(s);
         const results = await Promise.allSettled(
-          friendPubkeys(s).map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000)),
+          audience.map((pk) => send(sk, s, pk, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000)),
         );
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
         await toMyDevices(sk, s, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000).catch(() => {});
-        s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, until: createdAt + length, with: [] });
+        s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, until: createdAt + length, with: [], ...(testing && { test: true }) });
         trim(s);
         s.checkins[`${me}:${id}`] = {
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
         await shareHistory(sk, s);
-        await wake(s, friendPubkeys(s), { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt },
+        await wake(s, audience, { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt },
           place ?? (position ? `${position.lat.toFixed(3)},${position.lng.toFixed(3)}` : ''));
       }),
     endCheckin: (key) =>
@@ -833,6 +844,26 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         await shareHistory(sk, s);
         await wake(s, [userId], { kind: ok ? 'accepted' : 'declined', from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
+    scold: (id) =>
+      act(async (sk, s) => {
+        if (s.friends[id]?.state !== 'friend') return;
+        const mark = `${dayOf(Date.now())}|${id}`;
+        if (s.scoldsGiven?.includes(mark)) throw new Error(t('Heute hast du schon getadelt. Morgen wieder.'));
+        if (await quiet?.()) throw new Error(t('Im Testmodus wird nichts an Freunde geschickt.'));
+        await send(sk, s, id, { t: 'scold' }, MAX_HOURS * 3600);
+        s.scoldsGiven = [...(s.scoldsGiven ?? []), mark].slice(-500);
+        await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
+        await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
+      }),
+    scolds: () =>
+      read((s) => ({
+        given: s.scoldsGiven?.length ?? 0,
+        got: s.scoldsGot?.length ?? 0,
+        today: (s.scoldsGot ?? []).flatMap((mark) => {
+          const [day, id] = mark.split('|');
+          return day === dayOf(Date.now()) && s.friends[id] ? [s.friends[id].nickname || s.friends[id].name] : [];
+        }),
+      })),
     moods: () =>
       read((s) => {
         const now = Date.now();
@@ -844,7 +875,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       act(async (sk, s) => {
         s.mood = feeling({ emoji: emoji ?? '', until: emoji ? Date.now() + hours * HOUR : 0 });
         const note = { t: 'mood' as const, ...s.mood };
-        await tell(sk, s, note);
+        if (!(await quiet?.())) await tell(sk, s, note);
         await toMyDevices(sk, s, note, 24 * 3600).catch(() => {});
       }),
     notifyWishes: () => read((s) => s.notify ?? wishes({})),

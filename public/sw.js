@@ -26,6 +26,8 @@ function words(note, german) {
     };
   if (note.kind === 'retract')
     return { title: german ? `↩ ${name} hat es zurückgenommen` : `↩ ${name} took it back`, body: drink };
+  if (note.kind === 'scold')
+    return { title: german ? `👆 ${name} tadelt dich` : `👆 ${name} tells you off`, body: german ? 'Vergessen, dein Getränk einzutragen?' : 'Forgot to log your drink?' };
   if (note.kind === 'ask')
     return { title: german ? `🙋 ${name} will mittrinken` : `🙋 ${name} wants to join`, body: german ? 'Tippe, um zu antworten.' : 'Tap to answer.' };
   if (note.kind === 'accepted')

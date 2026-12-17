@@ -34,6 +34,11 @@ function Screens() {
     registerForPush().catch(console.warn);
   }, [ready, userId]);
 
+  // The tab is named in the chosen language; the router would leave the build's name there.
+  useEffect(() => {
+    document.title = t('DurstRadar');
+  });
+
   if (profile === undefined) return null;
   if (landing) return <InviteLanding onStay={() => setLanding(false)} />;
   // A switched account starts with fresh screens; titles are centred, in a corner they look lost.

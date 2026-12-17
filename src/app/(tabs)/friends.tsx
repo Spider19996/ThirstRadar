@@ -12,7 +12,7 @@ import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, Chip, confirm, Input, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
@@ -49,6 +49,9 @@ export default function Friends() {
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
             {f.state === 'friend' && f.phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+            {f.state === 'friend' && (
+              <Chip icon="👆" label={t('Tadeln')} onPress={async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); }} />
+            )}
             <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
           {editing?.id === f.id && (

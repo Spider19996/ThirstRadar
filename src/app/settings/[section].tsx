@@ -13,6 +13,7 @@ import { mapHtml } from '@/lib/mapHtml';
 import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
+import { setTestMode, useTestMode } from '@/lib/devMode';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
@@ -363,18 +364,11 @@ function DrinkStrength() {
 }
 
 function Developer() {
-  const [quiet, setQuiet] = useState(false);
-  useEffect(() => {
-    AsyncStorage.getItem('devQuiet').then((v) => setQuiet(!!v));
-  }, []);
-  const set = async (on: boolean) => {
-    if (on) await AsyncStorage.setItem('devQuiet', '1');
-    else await AsyncStorage.removeItem('devQuiet');
-    setQuiet(on);
-  };
+  const quiet = useTestMode();
+  const set = setTestMode;
   return (
     <>
-      <T dim>{t('Im Testmodus bekommen deine Freunde von diesem Gerät keine Benachrichtigungen. Deine Check-ins sehen sie in der App trotzdem.')}</T>
+      <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
       <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
       <Button
         title={t('Entwickler-Menü deaktivieren')}

@@ -177,7 +177,7 @@ test('at least 100 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 1, friends: 1 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 1, friends: 1, scoldsGiven: 50, scoldsGot: 50 });
   assert.ok(all.length >= 100, `${all.length}`);
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);
@@ -378,4 +378,25 @@ test('two friends: badges, drinking together and held-back notifications', async
   assert.deepEqual(rings.filter((n) => n.kind === 'checkin'), []);
   await a.checkIn({ drink: 'Bier', position });
   assert.equal(rings.filter((n) => n.kind === 'checkin').length, 1);
+});
+
+test('scolding counts once a day, and test mode keeps friends out', async () => {
+  let testing = false;
+  const a = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], quiet: async () => testing });
+  await a.createAccount();
+  await a.saveProfile('Ari');
+  const b = await account('Bea');
+  await a.requestFriend(b.code());
+  await b.api.acceptFriend((await b.api.friends())[0].id);
+  const [bea] = await a.friends();
+  await a.scold(bea.id);
+  await assert.rejects(a.scold(bea.id));
+  assert.equal((await a.scolds()).given, 1);
+  assert.deepEqual((await b.api.scolds()).today, ['Ari']);
+
+  testing = true;
+  await a.checkIn({ drink: 'Bier' });
+  assert.equal((await a.activeCheckins()).length, 1);
+  assert.deepEqual(await b.api.activeCheckins(), []);
+  assert.deepEqual(await b.api.friendHistory((await b.api.friends())[0].id), []);
 });
