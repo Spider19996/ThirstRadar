@@ -45,7 +45,7 @@ type Body =
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
   | { t: 'unlocked'; icons: string[] }
-  | { t: 'history'; entries: Shared[]; beers?: { month: string; n: number } }
+  | { t: 'history'; name?: string; entries: Shared[]; beers?: { month: string; n: number } }
   | { t: 'push'; token: string; off?: boolean };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
@@ -381,7 +381,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   }
   const shareHistory = (sk: Uint8Array, s: State, targets?: string[]) =>
     tell(sk, s, {
-      t: 'history', entries: sharedHistory(s),
+      // With the name, so that renaming reaches friends.
+      t: 'history', name: s.name, entries: sharedHistory(s),
       // Counted here: the shared list ends after 50 entries.
       ...(!s.hideHistory && { beers: { month: monthOf(Date.now()), n: beersThisMonth(s.log) } }),
     }, targets);
@@ -525,6 +526,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
+      const name = clean(text(m.name, 40));
+      if (name && name !== contact.name) {
+        contact.name = name;
+        for (const c of Object.values(s.checkins)) {
+          if (c.userId === from) c.userName = name;
+          for (const r of c.responses) if (r.userId === from) r.name = name;
+        }
+      }
       s.histories[from] = {
         at: m.at,
         beers: m.beers && { month: text(m.beers.month, 7), n: Math.min(Math.max(Math.floor(Number(m.beers.n)) || 0, 0), 9999) },
@@ -798,6 +807,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         s.name = name.trim().slice(0, 40);
         s.ageOk = true;
         await backUp(sk, s);
+        await shareHistory(sk, s);
       });
       await publishProfile();
     },

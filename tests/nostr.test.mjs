@@ -551,3 +551,18 @@ test('swear words are refused as names, and stored ones disappear', async () => 
   const [friend] = await api.friends();
   assert.equal(friend.name, 'Neuer Kontakt');
 });
+
+test('a new name reaches friends', async () => {
+  const a = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'] });
+  await a.createAccount();
+  await a.saveProfile('Ada');
+  let profile;
+  a.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  const b = await account('Bo');
+  await b.api.requestFriend(profile.friendCode);
+  await a.acceptFriend((await a.friends())[0].id);
+  assert.equal((await b.api.friends())[0].name, 'Ada');
+  await a.saveProfile('Ada Lovelace');
+  assert.equal((await b.api.friends())[0].name, 'Ada Lovelace');
+});
