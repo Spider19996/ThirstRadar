@@ -363,7 +363,7 @@ export const en: Record<string, string> = {
   'Ein Treffen am 6. Dezember (Nikolaus)': 'One meeting on 6 December (St Nicholas)',
   'Ein Treffen am 24. Dezember (Heiligabend)': 'One meeting on 24 December (Christmas Eve)',
   'Einmal „Kaffee“ zwischen 5 und 10 Uhr eingetragen': 'Logged "Coffee" once between 5:00 and 10:00',
-  'Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war mit dabei.': 'Everything is counted in total, gaps are fine. A "meeting" means at least one friend was there.',
+  'Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.': 'Everything is counted in total, gaps are fine. A "meeting" means at least one friend was there, counted at most once a day.',
   'Sicherungsschlüssel für {name}. Niemandem zeigen: Wer ihn hat, ist du.': 'Backup key for {name}. Show it to nobody: whoever has it is you.',
   'In der Datei steht kein Schlüssel.': 'There is no key in this file.',
   '📄 Schlüsseldatei wählen': '📄 Choose key file',

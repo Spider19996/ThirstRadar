@@ -11,7 +11,7 @@ import { currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { parseWhen } from '@/lib/stats';
 import { useData } from '@/lib/useData';
-import { Button, Card, Input, Row, Screen, T } from '@/ui';
+import { Button, Card, Chip, Input, Row, Screen, T } from '@/ui';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { Map } from '@/ui/Map';
 
@@ -71,14 +71,14 @@ export default function Entry() {
       {key && <Stack.Screen options={{ title: t('Eintrag bearbeiten') }} />}
       <Card>
         <T>{t('Was?')}</T>
-        <DrinkPicker value={drink} onChange={setDrink} />
+        <DrinkPicker compact value={drink} onChange={setDrink} />
         {!key && <T dim>{t('Wie viele nacheinander?')}</T>}
         {!key && (
-          <Row>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <Button key={n} title={`${n}×`} secondary selected={n === count} onPress={() => setCount(n)} />
+              <Chip key={n} wide label={`${n}×`} selected={n === count} onPress={() => setCount(n)} />
             ))}
-          </Row>
+          </View>
         )}
       </Card>
       <Card>

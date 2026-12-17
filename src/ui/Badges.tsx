@@ -79,7 +79,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       </View>
       <T dim>{t('Eines davon kannst du am Namen tragen.')}</T>
       <T dim>{t('Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.')}</T>
-      <T dim>{t('Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war mit dabei.')}</T>
+      <T dim>{t('Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.')}</T>
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.map((b) => card(b))}
