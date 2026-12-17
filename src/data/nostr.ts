@@ -8,10 +8,11 @@ import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
+import { familyOf } from '../lib/drinks.ts';
 import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
-import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
+import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind, NotifyWishes } from './types';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
 
@@ -24,6 +25,8 @@ type Body =
   | { t: 'end'; id: string; retract?: boolean }
   /** `to` is set in the copies for your own devices and your friends: whose check-in you answered. */
   | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string }
+  | { t: 'mood'; emoji: string; until: number }
+  | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean }
   /** The drinker's answer to somebody who asked to join. */
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
@@ -47,7 +50,11 @@ type Contact = { name: string; nickname?: string; state: Friend['state'] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
-  avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>; histories: Record<string, { at: number; entries: LogEntry[] }>;
+  avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
+  mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
+  notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
+  /** When and about what each friend's phone last rang for a check-in of yours. */
+  rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[] }>;
   /** The diary as your other devices last got it, to send only what changed. */
   synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
 };
@@ -101,6 +108,12 @@ function trim(s: State) {
 function decided(s: State, c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {
   if (c) c.responses = [...c.responses.filter((r) => r.userId !== user), { userId: user, name, kind: ok ? 'coming' : 'declined', at }];
 }
+
+const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
+  noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
+});
+const feeling = (m: { emoji: unknown; until: unknown }) =>
+  ({ emoji: text(m.emoji, 8), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
@@ -281,8 +294,21 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
   const shareHistory = (sk: Uint8Array, s: State, targets?: string[]) =>
     tell(sk, s, { t: 'history', entries: sharedHistory(s) }, targets);
   /** A push service that is down must not fail what the user just did. */
-  const wake = (s: State, targets: string[], note: PushNote) =>
-    push?.(targets.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), note).catch(() => {});
+  const wake = (s: State, targets: string[], note: PushNote, spot = '') => {
+    const ring = targets.filter((pk) => {
+      const want = s.notifyOf?.[pk];
+      const last = s.rung?.[pk];
+      // Taking back only makes sense for somebody who heard of it.
+      if (note.kind === 'retract') return !want || (last?.drink === note.drink && note.at - last.at < MAX_HOURS * HOUR);
+      if (note.kind !== 'checkin') return true;
+      if (want?.noFree && familyOf(note.drink) === 'Alkoholfrei') return false;
+      if (want?.everyMinutes && last && note.at - last.at < want.everyMinutes * 60_000) return false;
+      if (want?.oncePerPlace && spot && last?.place === spot && note.at - last.at < 12 * HOUR) return false;
+      (s.rung ??= {})[pk] = { at: note.at, place: spot, drink: note.drink };
+      return true;
+    });
+    return push?.(ring.flatMap((pk) => s.tokens?.[pk] ?? []).flat(), note).catch(() => {});
+  };
 
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
@@ -290,6 +316,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.unlocked?.length) await tell(sk, s, { t: 'unlocked', icons: s.unlocked }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
+    if (s.mood && s.mood.until > Date.now()) await tell(sk, s, { t: 'mood', ...s.mood }, [to]);
+    if (s.notify) await tell(sk, s, { t: 'notify', ...s.notify }, [to]);
     for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
   }
 
@@ -329,6 +357,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       };
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
+    if (m.t === 'mood') s.mood = feeling(m);
+    if (m.t === 'notify') s.notify = wishes(m);
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
@@ -371,6 +401,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       delete s.avatars[from];
       delete s.worn[from];
       delete s.unlockedBy?.[from];
+      delete s.moods?.[from];
+      delete s.notifyOf?.[from];
       delete s.histories[from];
       delete s.tokens?.[from];
       for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === from) delete s.checkins[key];
@@ -387,6 +419,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       (s.tokens ??= {})[from] = (m.off ? others : [...others, m.token]).slice(-MAX_DEVICES);
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
+    if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
+    if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -745,7 +779,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
         await shareHistory(sk, s);
-        await wake(s, friendPubkeys(s), { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt });
+        await wake(s, friendPubkeys(s), { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt },
+          place ?? (position ? `${position.lat.toFixed(3)},${position.lng.toFixed(3)}` : ''));
       }),
     endCheckin: (key) =>
       act(async (sk, s) => {
@@ -798,6 +833,28 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         await shareHistory(sk, s);
         await wake(s, [userId], { kind: ok ? 'accepted' : 'declined', from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
+    moods: () =>
+      read((s) => {
+        const now = Date.now();
+        const list = Object.entries(s.moods ?? {}).flatMap(([id, m]) =>
+          s.friends[id] && m.until > now && m.emoji ? [{ userId: id, mine: false, name: s.friends[id].nickname || s.friends[id].name, ...m }] : []);
+        return s.mood && s.mood.until > now && s.mood.emoji ? [{ userId: 'me', mine: true, name: s.name, ...s.mood }, ...list] : list;
+      }),
+    setMood: (emoji, hours) =>
+      act(async (sk, s) => {
+        s.mood = feeling({ emoji: emoji ?? '', until: emoji ? Date.now() + hours * HOUR : 0 });
+        const note = { t: 'mood' as const, ...s.mood };
+        await tell(sk, s, note);
+        await toMyDevices(sk, s, note, 24 * 3600).catch(() => {});
+      }),
+    notifyWishes: () => read((s) => s.notify ?? wishes({})),
+    setNotifyWishes: (next) =>
+      act(async (sk, s) => {
+        s.notify = wishes(next);
+        const note = { t: 'notify' as const, ...s.notify };
+        await tell(sk, s, note);
+        await toMyDevices(sk, s, note, 365 * 24 * 3600).catch(() => {});
+      }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),
     async registerPushToken(token) {
@@ -819,6 +876,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     delete s.avatars[id];
     delete s.worn[id];
     delete s.unlockedBy?.[id];
+    delete s.moods?.[id];
+    delete s.notifyOf?.[id];
     delete s.histories[id];
     delete s.tokens?.[id];
     for (const key of Object.keys(s.checkins)) if (s.checkins[key].userId === id) delete s.checkins[key];

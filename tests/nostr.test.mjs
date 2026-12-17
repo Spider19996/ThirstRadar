@@ -321,3 +321,17 @@ test('drinking at one spot at one time counts as together', () => {
   assert.deepEqual(log[0].with, ['anna']);
   assert.deepEqual(atOneSpot([{ position: at }, {}, { position: at }]).map((g) => g.length), [2, 1]);
 });
+
+test('a mood reaches friends and goes away', async () => {
+  const [a, b] = [await account('Alma'), await account('Bert')];
+  await a.api.requestFriend(b.code());
+  await b.api.acceptFriend((await b.api.friends())[0].id);
+  await a.api.friends();
+  await a.api.setMood('😎', 8);
+  assert.deepEqual((await b.api.moods()).map((m) => m.emoji), ['😎']);
+  await a.api.setMood(null, 8);
+  assert.deepEqual(await b.api.moods(), []);
+  await b.api.setNotifyWishes({ noFree: true, everyMinutes: 30, oncePerPlace: false });
+  await a.api.friends();
+  assert.equal((await b.api.notifyWishes()).everyMinutes, 30);
+});

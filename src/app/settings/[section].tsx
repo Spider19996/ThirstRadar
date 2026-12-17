@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
-import type { Position } from '@/data/types';
+import type { NotifyWishes, Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { BASE_DRINKS } from '@/lib/drinks';
@@ -19,7 +19,7 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
+import { Button, Chip, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { Spots } from '@/ui/Spots';
@@ -141,6 +141,7 @@ function Notify() {
           />
         ))}
       </Row>
+      <Wishes />
       {!granted && (
         <Button
           title={t('Erlauben')}
@@ -385,6 +386,32 @@ function Developer() {
           router.back();
         }}
       />
+    </>
+  );
+}
+
+/** Which of your friends' check-ins should ring. Their apps hold back accordingly. */
+function Wishes() {
+  const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false });
+  useEffect(() => {
+    api.notifyWishes().then(setWishes);
+  }, []);
+  const change = async (part: Partial<NotifyWishes>) => {
+    const next = { ...wishes, ...part };
+    setWishes(next);
+    await api.setNotifyWishes(next);
+  };
+  return (
+    <>
+      <T dim>{t('Wann soll es klingeln, wenn ein Freund Bescheid sagt?')}</T>
+      <Button title={wishes.noFree ? t('✓ Nicht bei Alkoholfreiem') : t('Auch bei Alkoholfreiem')} secondary selected={wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
+      <Button title={wishes.oncePerPlace ? t('✓ Nur einmal pro Ort') : t('Bei jedem Getränk am selben Ort')} secondary selected={wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
+      <T dim>{t('Höchstens eine Benachrichtigung pro Freund alle …')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[0, 15, 30, 60, 180].map((m) => (
+          <Chip key={m} wide label={m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`} selected={wishes.everyMinutes === m} onPress={() => change({ everyMinutes: m })} />
+        ))}
+      </View>
     </>
   );
 }

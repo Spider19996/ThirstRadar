@@ -20,6 +20,7 @@ import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
 import { DrinkPicker } from '@/ui/DrinkPicker';
+import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
@@ -83,6 +84,7 @@ export default function Home() {
         <Screen>
       <InstallHint />
       <Promille changed={counted} />
+      <Mood />
       <T big>{t('Gerade unterwegs')}</T>
       {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
