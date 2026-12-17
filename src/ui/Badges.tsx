@@ -12,6 +12,11 @@ import { Shine } from './Shine';
 import { Button, Card, Chip, Info, Input, T, useColors } from '.';
 
 const CATEGORY_ICONS: Record<string, string> = {
+  'Bier': '🍺',
+  'Wein und Sekt': '🍷',
+  'Cocktails und Longdrinks': '🍹',
+  'Schnaps und Likör': '🥃',
+  'Trinkanlässe': '🎊',
   'Erste Schritte': '👣',
   'Freunde': '🧑‍🤝‍🧑',
   'Gastgeber und Zuhause': '🏡',

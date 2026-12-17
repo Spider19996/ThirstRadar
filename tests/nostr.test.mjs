@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
-import { sizesFor } from '../src/lib/drinks.ts';
+import { BASE_DRINKS, sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
 import { beerRanking, beersThisMonth, duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { atOneSpot, linkTogether } from '../src/lib/together.ts';
@@ -175,14 +175,30 @@ function history(home) {
   return log;
 }
 
-test('at least 100 different badges, all of them reachable', () => {
+/** Fifty evenings of every basic drink with alcohol, and each of its kinds on five of them. */
+function drinking() {
+  const alcoholic = BASE_DRINKS.filter((d) => d.abv > 0);
+  const log = [];
+  const add = (at, drink) => log.push({ key: `${log.length}`, mine: true, drink, at: at.getTime(), with: ['a'] });
+  for (const { name, family } of alcoholic) for (let i = 0; i < (family ? 5 : 1); i++) add(new Date(2027, 2, 1 + i, 18), name);
+  for (const base of ['Bier', 'Wein']) for (let i = 0; i < 50; i++) add(new Date(2027, 0, 2 + i, 18), base);
+  for (const base of ['Sekt', 'Cocktail', 'Longdrink', 'Likör', 'Schnaps', 'Whisky']) for (let i = 0; i < 25; i++) add(new Date(2027, 0, 2 + i, 18), base);
+  for (const [m, d, drink] of [[12, 5, 'Glühwein'], [12, 31, 'Sekt'], [4, 23, 'Bier'], [7, 2, 'Aperol Spritz'], [9, 20, 'Bier'], [10, 8, 'Bier']])
+    add(new Date(2027, m - 1, d, 18), drink);
+  return log;
+}
+
+test('at least 300 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
   const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50 });
-  assert.ok(all.length >= 200, `${all.length}`);
+  const drunk = drinking();
+  assert.ok(drunk.length <= 500, `${drunk.length}`);
+  const reached = new Set([...all, ...badges(drunk)].filter((b) => b.have >= b.need).map((b) => b.title));
+  assert.ok(all.length >= 300, `${all.length}`);
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
-  assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);
+  assert.deepEqual(all.filter((b) => !reached.has(b.title)).map((b) => b.title), []);
   assert.equal(BADGE_ICONS.size, all.length, 'icons must be unique');
   assert.deepEqual(badges([], home).filter((b) => b.have > 0), []);
 });

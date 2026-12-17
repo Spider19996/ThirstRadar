@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Badges reward company and variety. None of them counts how much or how long somebody drinks.
+// Badges reward company and variety. None of them counts how much or how long somebody drinks: a meeting counts once a day.
 import { t } from './i18n.ts';
 import type { LogEntry, Position } from '../data/types';
 import { meters } from './geo.ts';
-import { familyOf } from './drinks.ts';
+import { BASE_DRINKS, familyOf } from './drinks.ts';
 
 export type Level = 'Leicht' | 'Mittel' | 'Schwer';
 export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string; rarity: number; color: string };
@@ -97,6 +97,10 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const date = (month: number, day: number) => on((d) => d.getMonth() === month - 1 && d.getDate() === day);
   const years = distinct(dates.map((d) => d.getFullYear()));
   const having = (drink: string) => met.filter((e) => e.drinks.some((d) => d === drink || (drink !== 'Radler' && d !== 'Kaffee' && familyOf(d) === drink))).length;
+  const during = (drinks: string[], test: (d: Date) => boolean) => met.filter((e) => e.drinks.some((d) => drinks.includes(familyOf(d)) || drinks.includes(d)) && test(new Date(e.at))).length;
+  const alcoholic = met.flatMap((e) => e.drinks).filter((name) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0));
+  const spirits = distinct(alcoholic);
+  const families = distinct(alcoholic.map(familyOf));
   const guests = distinct(atHome.flatMap((e) => e.with));
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
@@ -234,6 +238,99 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '🥂', 'Tafelmeister', 'Bei Treffen nach und nach fünf verschiedene Getränke gehabt', distinct(met.flatMap((e) => e.drinks)), 5],
       ['Mittel', '🎨', 'Farbenfroh', 'Nach und nach 7 verschiedene Getränke eingetragen, eigene zählen mit', kinds, 7],
       ['Schwer', '🗃️', 'Getränkekarte', 'Nach und nach 12 verschiedene Getränke eingetragen, eigene zählen mit', kinds, 12],
+      ['Leicht', '🔀', 'Durchprobierer', 'Bei Treffen nach und nach 3 verschiedene alkoholische Sorten gehabt', spirits, 3],
+      ['Mittel', '🎰', 'Sortenjäger', 'Bei Treffen nach und nach 6 verschiedene alkoholische Sorten gehabt', spirits, 6],
+      ['Mittel', '🧫', 'Laborant', 'Bei Treffen nach und nach 10 verschiedene alkoholische Sorten gehabt', spirits, 10],
+      ['Schwer', '🗄️', 'Barschrank', 'Bei Treffen nach und nach 15 verschiedene alkoholische Sorten gehabt', spirits, 15],
+      ['Schwer', '🏪', 'Getränkemarkt', 'Bei Treffen nach und nach 20 verschiedene alkoholische Sorten gehabt', spirits, 20],
+      ['Schwer', '🧠', 'Wandelndes Barbuch', 'Bei Treffen nach und nach 25 verschiedene alkoholische Sorten gehabt', spirits, 25],
+      ['Leicht', '🍏', 'Dreikampf', 'Bei Treffen nach und nach 3 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 3],
+      ['Mittel', '🌶️', 'Fünfkampf', 'Bei Treffen nach und nach 5 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 5],
+      ['Schwer', '🎽', 'Zehnkämpfer', 'Bei Treffen nach und nach 8 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 8],
+    ],
+    'Bier': [
+      ['Leicht', '🌼', 'Hopfenschnupperer', 'Ein Treffen, bei dem du Pils eingetragen hast', having('Pils'), 1],
+      ['Mittel', '🏅', 'Pilskenner', 'Insgesamt 5 Treffen, bei denen du Pils eingetragen hast', having('Pils'), 5],
+      ['Leicht', '🔆', 'Hellseher', 'Ein Treffen, bei dem du Helles eingetragen hast', having('Helles'), 1],
+      ['Mittel', '🌞', 'Biergartenkind', 'Insgesamt 5 Treffen, bei denen du Helles eingetragen hast', having('Helles'), 5],
+      ['Leicht', '🥖', 'Weizenkeim', 'Ein Treffen, bei dem du Weizen eingetragen hast', having('Weizen'), 1],
+      ['Mittel', '🚜', 'Weißbierbauer', 'Insgesamt 5 Treffen, bei denen du Weizen eingetragen hast', having('Weizen'), 5],
+      ['Leicht', '⛪', 'Domspatz', 'Ein Treffen, bei dem du Kölsch / Alt eingetragen hast', having('Kölsch / Alt'), 1],
+      ['Mittel', '🚣', 'Rheinschiffer', 'Insgesamt 5 Treffen, bei denen du Kölsch / Alt eingetragen hast', having('Kölsch / Alt'), 5],
+      ['Mittel', '🚴', 'Tour de Radler', 'Insgesamt 5 Treffen, bei denen du Radler eingetragen hast', having('Radler'), 5],
+      ['Mittel', '🛢️', 'Fassanstich', 'Insgesamt 10 Treffen, bei denen du Bier eingetragen hast', having('Bier'), 10],
+      ['Schwer', '🫐', 'Braukessel', 'Insgesamt 25 Treffen, bei denen du Bier eingetragen hast', having('Bier'), 25],
+      ['Schwer', '🍈', 'Bierkönig', 'Insgesamt 50 Treffen, bei denen du Bier eingetragen hast', having('Bier'), 50],
+    ],
+    'Wein und Sekt': [
+      ['Leicht', '🤍', 'Weißweinfreund', 'Ein Treffen, bei dem du Weißwein eingetragen hast', having('Weißwein'), 1],
+      ['Mittel', '🦢', 'Weißer Schwan', 'Insgesamt 5 Treffen, bei denen du Weißwein eingetragen hast', having('Weißwein'), 5],
+      ['Leicht', '🥥', 'Rotweinfreund', 'Ein Treffen, bei dem du Rotwein eingetragen hast', having('Rotwein'), 1],
+      ['Mittel', '🌹', 'Rotweinromantiker', 'Insgesamt 5 Treffen, bei denen du Rotwein eingetragen hast', having('Rotwein'), 5],
+      ['Leicht', '🎀', 'Rosarote Brille', 'Ein Treffen, bei dem du Rosé eingetragen hast', having('Rosé'), 1],
+      ['Mittel', '🦩', 'Flamingo', 'Insgesamt 5 Treffen, bei denen du Rosé eingetragen hast', having('Rosé'), 5],
+      ['Leicht', '🫧', 'Sprudelkopf', 'Ein Treffen, bei dem du Weinschorle eingetragen hast', having('Weinschorle'), 1],
+      ['Mittel', '⛲', 'Schorlekönig', 'Insgesamt 5 Treffen, bei denen du Weinschorle eingetragen hast', having('Weinschorle'), 5],
+      ['Leicht', '🧣', 'Frostbeule', 'Ein Treffen, bei dem du Glühwein eingetragen hast', having('Glühwein'), 1],
+      ['Mittel', '🧤', 'Budenzauber', 'Insgesamt 5 Treffen, bei denen du Glühwein eingetragen hast', having('Glühwein'), 5],
+      ['Leicht', '✨', 'Prickelnd', 'Ein Treffen, bei dem du Sekt eingetragen hast', having('Sekt'), 1],
+      ['Leicht', '💅', 'Prosecco-Laune', 'Ein Treffen, bei dem du Prosecco eingetragen hast', having('Prosecco'), 1],
+      ['Mittel', '👒', 'Damenrunde', 'Insgesamt 5 Treffen, bei denen du Prosecco eingetragen hast', having('Prosecco'), 5],
+      ['Leicht', '💎', 'Edelschlürfer', 'Ein Treffen, bei dem du Champagner eingetragen hast', having('Champagner'), 1],
+      ['Mittel', '🤵', 'Oberschicht', 'Insgesamt 5 Treffen, bei denen du Champagner eingetragen hast', having('Champagner'), 5],
+      ['Mittel', '🍇', 'Weinlese', 'Insgesamt 10 Treffen, bei denen du Wein eingetragen hast', having('Wein'), 10],
+      ['Schwer', '🍍', 'Kellermeister', 'Insgesamt 25 Treffen, bei denen du Wein eingetragen hast', having('Wein'), 25],
+      ['Schwer', '⚜️', 'Weingott', 'Insgesamt 50 Treffen, bei denen du Wein eingetragen hast', having('Wein'), 50],
+      ['Mittel', '🎇', 'Korkenknaller', 'Insgesamt 10 Treffen, bei denen du Sekt eingetragen hast', having('Sekt'), 10],
+      ['Schwer', '🧨', 'Dauerperlen', 'Insgesamt 25 Treffen, bei denen du Sekt eingetragen hast', having('Sekt'), 25],
+    ],
+    'Cocktails und Longdrinks': [
+      ['Leicht', '🌴', 'Minzfrisch', 'Ein Treffen, bei dem du Mojito eingetragen hast', having('Mojito'), 1],
+      ['Mittel', '🦜', 'Havanna-Nächte', 'Insgesamt 5 Treffen, bei denen du Mojito eingetragen hast', having('Mojito'), 5],
+      ['Leicht', '🥝', 'Limettenquetscher', 'Ein Treffen, bei dem du Caipirinha eingetragen hast', having('Caipirinha'), 1],
+      ['Mittel', '🇧🇷', 'Copacabana', 'Insgesamt 5 Treffen, bei denen du Caipirinha eingetragen hast', having('Caipirinha'), 5],
+      ['Leicht', '🧡', 'Orangenschale', 'Ein Treffen, bei dem du Aperol Spritz eingetragen hast', having('Aperol Spritz'), 1],
+      ['Mittel', '🌇', 'Dolce Vita', 'Insgesamt 5 Treffen, bei denen du Aperol Spritz eingetragen hast', having('Aperol Spritz'), 5],
+      ['Leicht', '📐', 'Langer Atem', 'Ein Treffen, bei dem du Longdrink eingetragen hast', having('Longdrink'), 1],
+      ['Leicht', '🫒', 'Wacholderfreund', 'Ein Treffen, bei dem du Gin Tonic eingetragen hast', having('Gin Tonic'), 1],
+      ['Mittel', '🎩', 'Gentleman-Runde', 'Insgesamt 5 Treffen, bei denen du Gin Tonic eingetragen hast', having('Gin Tonic'), 5],
+      ['Leicht', '🔋', 'Aufgeladen', 'Ein Treffen, bei dem du Wodka Energy eingetragen hast', having('Wodka Energy'), 1],
+      ['Mittel', '🦇', 'Nachtaktiv', 'Insgesamt 5 Treffen, bei denen du Wodka Energy eingetragen hast', having('Wodka Energy'), 5],
+      ['Leicht', '🦑', 'Leichtmatrose', 'Ein Treffen, bei dem du Cola-Rum eingetragen hast', having('Cola-Rum'), 1],
+      ['Mittel', '🏴‍☠️', 'Freibeuter', 'Insgesamt 5 Treffen, bei denen du Cola-Rum eingetragen hast', having('Cola-Rum'), 5],
+      ['Mittel', '🥄', 'Barhocker', 'Insgesamt 10 Treffen, bei denen du Cocktail eingetragen hast', having('Cocktail'), 10],
+      ['Schwer', '🦚', 'Paradiesvogel', 'Insgesamt 25 Treffen, bei denen du Cocktail eingetragen hast', having('Cocktail'), 25],
+      ['Mittel', '🧋', 'Strohhalmprofi', 'Insgesamt 10 Treffen, bei denen du Longdrink eingetragen hast', having('Longdrink'), 10],
+      ['Schwer', '🎷', 'Nachtschwärmer', 'Insgesamt 25 Treffen, bei denen du Longdrink eingetragen hast', having('Longdrink'), 25],
+    ],
+    'Schnaps und Likör': [
+      ['Leicht', '🍬', 'Süßschnabel', 'Ein Treffen, bei dem du Likör eingetragen hast', having('Likör'), 1],
+      ['Leicht', '🥭', 'Kräuterhexe', 'Ein Treffen, bei dem du Kräuterlikör eingetragen hast', having('Kräuterlikör'), 1],
+      ['Mittel', '🦌', 'Jägermeisterschaft', 'Insgesamt 5 Treffen, bei denen du Kräuterlikör eingetragen hast', having('Kräuterlikör'), 5],
+      ['Leicht', '👅', 'Kurzentschlossen', 'Ein Treffen, bei dem du Schnaps eingetragen hast', having('Schnaps'), 1],
+      ['Leicht', '🐻', 'Russischer Bär', 'Ein Treffen, bei dem du Wodka eingetragen hast', having('Wodka'), 1],
+      ['Mittel', '🪆', 'Matrjoschka', 'Insgesamt 5 Treffen, bei denen du Wodka eingetragen hast', having('Wodka'), 5],
+      ['Leicht', '🌽', 'Kornkreis', 'Ein Treffen, bei dem du Korn eingetragen hast', having('Korn'), 1],
+      ['Mittel', '🐓', 'Dorfgockel', 'Insgesamt 5 Treffen, bei denen du Korn eingetragen hast', having('Korn'), 5],
+      ['Leicht', '🧂', 'Salz und Zitrone', 'Ein Treffen, bei dem du Tequila eingetragen hast', having('Tequila'), 1],
+      ['Mittel', '🤠', 'Sombrero', 'Insgesamt 5 Treffen, bei denen du Tequila eingetragen hast', having('Tequila'), 5],
+      ['Leicht', '🍑', 'Obstkorb', 'Ein Treffen, bei dem du Obstler eingetragen hast', having('Obstler'), 1],
+      ['Mittel', '🐐', 'Almhüttengast', 'Insgesamt 5 Treffen, bei denen du Obstler eingetragen hast', having('Obstler'), 5],
+      ['Leicht', '🪙', 'Fassprobe', 'Ein Treffen, bei dem du Whisky eingetragen hast', having('Whisky'), 1],
+      ['Mittel', '🍯', 'Honigtopf', 'Insgesamt 10 Treffen, bei denen du Likör eingetragen hast', having('Likör'), 10],
+      ['Schwer', '🧁', 'Zuckerbäcker', 'Insgesamt 25 Treffen, bei denen du Likör eingetragen hast', having('Likör'), 25],
+      ['Mittel', '🧯', 'Feuerwehr', 'Insgesamt 10 Treffen, bei denen du Schnaps eingetragen hast', having('Schnaps'), 10],
+      ['Schwer', '🐉', 'Drachentöter', 'Insgesamt 25 Treffen, bei denen du Schnaps eingetragen hast', having('Schnaps'), 25],
+      ['Mittel', '🏴', 'Schotte', 'Insgesamt 10 Treffen, bei denen du Whisky eingetragen hast', having('Whisky'), 10],
+      ['Schwer', '🦉', 'Alter Jahrgang', 'Insgesamt 25 Treffen, bei denen du Whisky eingetragen hast', having('Whisky'), 25],
+    ],
+    'Trinkanlässe': [
+      ['Mittel', '🥒', 'Glühweinadvent', 'Ein Treffen mit Glühwein im Dezember', during(['Glühwein'], (d) => d.getMonth() === 11), 1],
+      ['Mittel', '🧀', 'Anstoßen um zwölf', 'Ein Treffen mit Sekt oder Champagner an Silvester oder Neujahr', during(['Sekt', 'Champagner'], (d) => (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1)), 1],
+      ['Mittel', '🥜', 'Reinheitsgebot', 'Ein Treffen mit Bier am Tag des Bieres (23. April)', during(['Bier'], (d) => d.getMonth() === 3 && d.getDate() === 23), 1],
+      ['Mittel', '⛱️', 'Sommerspritz', 'Ein Treffen mit Aperol Spritz im Juni, Juli oder August', during(['Aperol Spritz'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Mittel', '🌰', 'Festzelt', 'Ein Treffen mit Bier im September oder Oktober', during(['Bier'], (d) => d.getMonth() === 8 || d.getMonth() === 9), 1],
+      ['Leicht', '🌃', 'Wochenendbier', 'Ein Treffen mit Bier an einem Freitag oder Samstag', during(['Bier'], (d) => d.getDay() === 5 || d.getDay() === 6), 1],
     ],
     'Alkoholfrei und Kaffee': [
       ['Leicht', '💧', 'Klardenker', 'Insgesamt 1-mal „Alkoholfrei“ eingetragen', free, 1],
