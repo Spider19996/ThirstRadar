@@ -19,7 +19,7 @@ import { DrinkPicker } from '@/ui/DrinkPicker';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
-import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
+import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Card, Button, Chip, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
@@ -395,6 +395,8 @@ function DrinkStrength() {
 
 const flip = (since: number) => (since ? 0 : Date.now());
 
+const clock = () => Date.now();
+
 function TestFriendSettings() {
   const [friend, setFriend] = useState<TestFriend>();
   useEffect(() => {
@@ -402,13 +404,18 @@ function TestFriendSettings() {
   }, []);
   if (!friend) return null;
   const change = async (c: Partial<TestFriend>) => setFriend(await setTestFriend(c));
+  // What would ring from a real friend rings from this one too.
+  const ring = async (kind: 'checkin' | 'ask' | 'scold') => {
+    const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: friend.drink, place: friend.place, at: clock() });
+    if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
+  };
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
     <Card>
       <T big>{t('Test-Freund')}</T>
       <T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus.')}</T>
       <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
-      {toggle(!!friend.since, t('Ist gerade eingecheckt'), () => change({ since: flip(friend.since), answer: undefined }))}
+      {toggle(!!friend.since, t('Ist gerade eingecheckt'), async () => { await change({ since: flip(friend.since), answer: undefined }); if (!friend.since) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
       <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
       <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
@@ -417,8 +424,8 @@ function TestFriendSettings() {
           <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? 'Komm ran' : 'Heute nicht')} selected={friend.says === says} onPress={() => change({ says })} />
         ))}
       </View>
-      {toggle(friend.asks, t('Will bei dir mittrinken'), () => change({ asks: !friend.asks, decided: undefined }))}
-      {toggle(friend.scolds, t('Tadelt dich'), () => change({ scolds: !friend.scolds }))}
+      {toggle(friend.asks, t('Will bei dir mittrinken'), async () => { await change({ asks: !friend.asks, decided: undefined }); if (!friend.asks) await ring('ask'); })}
+      {toggle(friend.scolds, t('Tadelt dich'), async () => { await change({ scolds: !friend.scolds }); if (!friend.scolds) await ring('scold'); })}
       <T dim>{t('Stimmung')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {['', '🍻', '🥱', '🎉'].map((mood) => (

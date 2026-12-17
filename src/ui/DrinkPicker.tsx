@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { BASE_DRINKS, drinkIcon, familyOf, sizesFor, type Drink } from '@/lib/drinks';
 import { getDrinks, removeDrink, setSize } from '@/lib/prefs';
 import { api } from '@/data';
-import { Button, confirm, Row, Strip, T } from '.';
+import { Button, confirm, Row, Strip, T, useColors } from '.';
 
 /** The built-in drinks plus your own. */
-export function DrinkPicker({ value, onChange, compact }: { value: string; onChange: (name: string) => void; compact?: boolean }) {
+export function DrinkPicker({ value, onChange, compact, label }: { value: string; onChange: (name: string) => void; compact?: boolean; label?: string }) {
   // Compact: everything in one scrolling line each, for the small announce menu.
   const Line = compact ? Strip : Row;
+  const colors = useColors();
   const [drinks, setDrinks] = useState<Drink[]>(BASE_DRINKS);
   const load = () => getDrinks().then(setDrinks);
   useEffect(() => {
@@ -26,6 +27,10 @@ export function DrinkPicker({ value, onChange, compact }: { value: string; onCha
 
   return (
     <>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+        {!!label && <T dim>{label}</T>}
+        <Text style={{ color: colors.dim, fontSize: 13 }}>{t('Lange drücken für Sorten.')}</Text>
+      </View>
       <Line>
         {drinks.filter((d) => !d.family).map((d) => {
           const picked = d.name === familyOf(value);
@@ -64,7 +69,6 @@ export function DrinkPicker({ value, onChange, compact }: { value: string; onCha
           ))}
         </View>
       )}
-      <T dim>{t('Lange drücken für Sorten.')}</T>
       {!!chosen?.abv && (
         <Line>
           {sizesFor(chosen).map((ml) => (

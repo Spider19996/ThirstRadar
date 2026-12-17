@@ -378,6 +378,11 @@ test('two friends: badges, drinking together and held-back notifications', async
   assert.deepEqual(rings.filter((n) => n.kind === 'checkin'), []);
   await a.checkIn({ drink: 'Bier', position });
   assert.equal(rings.filter((n) => n.kind === 'checkin').length, 1);
+
+  // Telling off rings too, whatever Bo wants to hear about check-ins.
+  rings.length = 0;
+  await a.scold((await a.friends())[0].id);
+  assert.deepEqual(rings.map((n) => n.kind), ['scold']);
 });
 
 test('scolding counts once a day, and test mode keeps friends out', async () => {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Push for the web app, also on iPhones once it is on the home screen (iOS 16.4 or later).
+import type { PushNote } from '@/data/push';
+
 const vapid = process.env.EXPO_PUBLIC_VAPID_KEY;
 const base = process.env.EXPO_BASE_URL ?? '';
 
@@ -25,4 +27,12 @@ export async function shareNotifyNames(friends: { id: string; name: string; ownN
   if (typeof caches === 'undefined' || !webPushPossible()) return;
   const names = Object.fromEntries(friends.filter((f) => f.ownName).map((f) => [f.id, f.name]));
   await (await caches.open('notify')).put('names.json', new Response(JSON.stringify({ mode, names })));
+}
+
+/** Rings this device itself, as a friend's push would. False without permission. */
+export async function ringMyself(note: PushNote) {
+  if (!webPushAllowed()) return false;
+  await subscribe();
+  (await navigator.serviceWorker.ready).active?.postMessage({ note });
+  return true;
 }

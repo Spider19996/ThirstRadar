@@ -49,6 +49,11 @@ async function show(note, german) {
   await self.registration.showNotification(title, { body, icon: 'notification-icon.png', badge: 'notification-badge.png', tag: note?.from ?? 'news', renotify: true });
 }
 
+// The app itself asks for a notification, for what the local test friend does.
+self.addEventListener('message', (event) => {
+  if (event.data?.note) event.waitUntil(show(event.data.note, self.navigator.language.startsWith('de')));
+});
+
 self.addEventListener('push', (event) => {
   const german = self.navigator.language.startsWith('de');
   let note;

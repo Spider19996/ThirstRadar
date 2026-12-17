@@ -44,15 +44,11 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}</Text>
+              {/* A nickname keeps their own name beside it. */}
+              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.ownName ? `${f.name} (${f.ownName})` : f.name}</Text>
               {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
-            {f.state === 'friend' && f.phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
-            {f.state === 'friend' && (
-              <Chip icon="👆" label={t('Tadeln')} onPress={async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); }} />
-            )}
-            <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
           {editing?.id === f.id && (
             <>
@@ -95,6 +91,14 @@ export default function Friends() {
           {(editing?.id === f.id || number?.id === f.id) && (
             <Button title={t('Abbrechen')} secondary onPress={() => { setEditing(undefined); setNumber(undefined); }} />
           )}
+          {/* Below the text: on phones the buttons would cover it. */}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {f.state === 'friend' && f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+            {f.state === 'friend' && (
+              <Chip wide label={`👆 ${t('Tadeln')}`} onPress={async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); }} />
+            )}
+            <Chip wide label={`⋯ ${t('Mehr')}`} onPress={() => setMenu(f)} />
+          </View>
         </Card>
       ))}
       {menu && (
@@ -144,7 +148,6 @@ const load = async () => {
 const details = (f: Friend, all: Friend[]) =>
   [
     f.state === 'incoming' ? t('Möchte dein Freund sein') : f.state === 'outgoing' ? t('Anfrage gesendet') : '',
-    f.ownName ? t('nennt sich {name}', { name: f.ownName }) : '',
     // Names are free to choose; the end of the key tells namesakes apart.
     all.some((o) => o.id !== f.id && o.name === f.name) ? t('Kennung {id}', { id: f.id.slice(-6) }) : '',
   ].filter(Boolean).join(' · ');

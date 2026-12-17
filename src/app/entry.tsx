@@ -70,8 +70,7 @@ export default function Entry() {
     <Screen>
       {key && <Stack.Screen options={{ title: t('Eintrag bearbeiten') }} />}
       <Card>
-        <T>{t('Was?')}</T>
-        <DrinkPicker compact value={drink} onChange={setDrink} />
+        <DrinkPicker label={t('Was?')} compact value={drink} onChange={setDrink} />
         {!key && <T dim>{t('Wie viele nacheinander?')}</T>}
         {!key && (
           <View style={{ flexDirection: 'row', gap: 8 }}>

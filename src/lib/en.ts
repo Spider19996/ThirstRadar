@@ -112,7 +112,6 @@ export const en: Record<string, string> = {
   'Noch niemand da. Scanne einen Code oder teile deinen.': 'Nobody here yet. Scan a code or share yours.',
   '➕ Freund hinzufügen': '➕ Add friend',
   'Kennung {id}': 'ID {id}',
-  'nennt sich {name}': 'calls themselves {name}',
   'Spitzname, nur für dich (leer = eigener Name)': 'Nickname, only for you (empty = their name)',
   'Spitzname speichern': 'Save nickname',
   'Handynummer, z. B. 0170 1234567': 'Mobile number, e.g. 0170 1234567',
@@ -701,7 +700,7 @@ export const en: Record<string, string> = {
   'Heute hast du schon getadelt. Morgen wieder.': 'You already told them off today. Again tomorrow.',
   'Im Testmodus wird nichts an Freunde geschickt.': 'Test mode sends nothing to friends.',
   'Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.': 'In test mode your friends see nothing you do on this device: no check-ins, entries, mood or notifications.',
-  '👆 {names} tadelt dich: Trag dein Getränk ein!': '👆 {names} tells you off: log your drink!',
+  '{names} tadelt dich: Trag dein Getränk ein!': '{names} tells you off: log your drink!',
   '🛠️ Testmodus aktiv: Freunde sehen nichts': '🛠️ Test mode on: friends see nothing',
   'Tadeln': 'Tell off',
   '{name} wurde getadelt.': '{name} has been told off.',
@@ -729,4 +728,5 @@ export const en: Record<string, string> = {
   'Lange drücken für Sorten.': 'Long press for kinds.',
   '(nüchtern gegen {time} Uhr)': '(sober around {time})',
   'Stimmung': 'Mood',
+  'Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.': 'Allow notifications first to get a test notification.',
 };

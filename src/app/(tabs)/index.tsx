@@ -30,6 +30,8 @@ import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from
 const JOIN = ['🙋 Mittrinker erlaubt?', '🏃 Nachzügler erlaubt?', '🥲 Trinkst du immer alleine?'];
 const joinLabel = (id: string) => JOIN[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % JOIN.length];
 
+const RED = '#ef4444';
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
@@ -84,11 +86,15 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ flex: 1 }}>
         <Screen>
-      <InstallHint />
-      {scolded.length > 0 && <T>{t('👆 {names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</T>}
       <Promille changed={counted} />
-      <Mood />
-      <T big>{t('Gerade unterwegs')}</T>
+      <InstallHint />
+      {scolded.length > 0 && (
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
+          <Text style={{ fontSize: 28 }}>👆</Text>
+          <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{t('{names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</Text>
+        </View>
+      )}
+      <Mood title={t('Gerade unterwegs')} />
       {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
@@ -105,21 +111,24 @@ export default function Home() {
                   {mine ? t('Du') : c.userName} · {t(c.drink)}
                 </Text>
                 {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
-                <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
+                <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>
                   {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
                 </Text>
               </View>
-            </View>
-            {/* Below the text: on phones the buttons would cover it. */}
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-              {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
-              {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
-              {mine ? (
-                <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />
-              ) : (
-                <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
+              {!mine && (
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
+                </View>
               )}
             </View>
+            {/* Below the text: on phones the buttons would cover it. */}
+            {(mine || !!phone || !!c.position) && (
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+                {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
+                {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
+                {mine && <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />}
+              </View>
+            )}
             {c.responses.length > 0 && (
               <Text style={{ color: colors.text, fontSize: 13 }}>
                 {c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers').map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
@@ -174,8 +183,7 @@ export default function Home() {
       <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '75%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
         {more && (
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
-            <T dim>{t('Getränk')}</T>
-            <DrinkPicker compact value={drink} onChange={setDrink} />
+            <DrinkPicker label={t('Getränk')} compact value={drink} onChange={setDrink} />
             <T dim>{t('Ort')}</T>
             <Strip>
               <Button title={t('📡 Auto')} secondary selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />
