@@ -24,8 +24,8 @@ const MERGED: Record<string, string> = {
   'Pausen': 'Zeiten und Pausen', 'Tageszeit': 'Zeiten und Pausen', 'Serien': 'Zeiten und Pausen',
 };
 
-const seriesOf = (category: string, goal: string) =>
-  `${category}|${goal.replace(/, eigene zählen mit/, '').replace(/\d+(-mal)?/g, '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
+const seriesOf = (category: string, goal: string, need: number) =>
+  `${category}|${goal.replace(/, eigene zählen mit/, '').replace(new RegExp(`\\b${need}(?![\\d:.])(-mal)?`, 'g'), '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
 
 const key = (v: string) => v.trim().toLowerCase();
 const distinct = (values: (string | number | undefined)[]) => new Set(values.filter((v) => v !== undefined && v !== '').map((v) => key(String(v)))).size;
@@ -41,8 +41,8 @@ const atLeast = (values: (string | undefined)[], n: number) => {
   return [...counts.values()].filter((c) => c >= n).length;
 };
 
-/** Christi Himmelfahrt, the German Father's Day: 39 days after Easter Sunday (Gauss' algorithm). */
-function isAscensionDay(d: Date) {
+/** Days from Easter Sunday of that year (Gauss' algorithm). */
+function fromEaster(d: Date) {
   const y = d.getFullYear();
   const a = y % 19, b = Math.floor(y / 100), c = y % 100;
   const g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30;
@@ -50,9 +50,17 @@ function isAscensionDay(d: Date) {
   const l = (32 + 2 * (b % 4) + 2 * j - h - k) % 7;
   const mm = Math.floor((a + 11 * h + 22 * l) / 451);
   const easter = new Date(y, Math.floor((h + l - 7 * mm + 114) / 31) - 1, ((h + l - 7 * mm + 114) % 31) + 1);
-  const ascension = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 39);
-  return d.getMonth() === ascension.getMonth() && d.getDate() === ascension.getDate();
+  return Math.round((Date.UTC(y, d.getMonth(), d.getDate()) - Date.UTC(y, easter.getMonth(), easter.getDate())) / 86_400_000);
 }
+/** Christi Himmelfahrt is 39 days after Easter Sunday. */
+const isAscensionDay = (d: Date) => fromEaster(d) === 39;
+/** Which Advent Sunday this is, 0 for any other day. */
+const advent = (d: Date) => {
+  const fourth = new Date(d.getFullYear(), 11, 24);
+  fourth.setDate(24 - fourth.getDay());
+  const weeks = Math.round((fourth.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / (7 * 86_400_000));
+  return d.getDay() === 0 && weeks >= 0 && weeks < 4 ? 4 - weeks : 0;
+};
 
 /** `level`, icon, title, goal, how far you are, how far to go. */
 type Row = [Level, string, string, string, number, number];
@@ -109,6 +117,61 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   }))].sort((a, b) => a - b);
   let streak = 0;
   for (let i = 0, run = 0; i < boozed.length; i++) streak = Math.max(streak, (run = i && boozed[i] === boozed[i - 1] + 1 ? run + 1 : 1));
+  const week = (at: number) => Math.floor((at / 86_400_000 + 3) / 7);
+  const is = (drink: string, name: string) => drink === name || familyOf(drink) === name;
+  const has = (e: { drinks: string[] }, name: string) => e.drinks.some((d) => is(d, name));
+  const together = log.filter((e) => e.with.length);
+  /** Meetup entries at such a time, with such a drink if one is named. */
+  const when = (test: (d: Date) => boolean, drink?: string) => together.filter((e) => (!drink || is(e.drink, drink)) && test(new Date(e.at))).length;
+  const hourKinds = distinct(together.map((e) => new Date(e.at).getHours()));
+  const inARow = (name: string) => met.reduce(([best, run], e) => (has(e, name) ? [Math.max(best, run + 1), run + 1] : [best, 0]), [0, 0])[0];
+  const both = (a: string, b: string) => met.filter((e) => has(e, a) && has(e, b)).length;
+  const strong = (name: string) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0);
+  const strongDays = new Set(log.filter((e) => strong(e.drink)).map(day));
+  const hairOfTheDog = log.filter((e) => {
+    const d = new Date(e.at);
+    return d.getHours() >= 5 && d.getHours() < 12 && strong(e.drink) && strongDays.has(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).toDateString());
+  }).length;
+  const within7 = (names: string[]) => {
+    const found = names.map((n) => log.filter((e) => is(e.drink, n)).map((e) => e.at));
+    return Number(found.flat().some((start) => found.every((times) => times.some((at) => at >= start && at - start < 7 * 86_400_000))));
+  };
+  const placesWith = (name: string) => distinct(log.filter((e) => is(e.drink, name)).map((e) => e.place));
+  const atHomeWith = (name: string) => atHome.filter((e) => is(e.drink, name)).length;
+  const farWith = (name: string) => (home ? log.filter((e) => is(e.drink, name) && e.position && meters(home, e.position) >= 100_000).length : 0);
+  const first = distinct(together.filter((e) => e.mine).map(day));
+  const late = distinct(together.filter((e) => !e.mine && e.with.length >= 2).map(day));
+  const seenLast = new Map<string, number>();
+  let reunion = 0;
+  for (const e of met)
+    for (const id of e.with) {
+      const last = seenLast.get(id);
+      if (last !== undefined) reunion = Math.max(reunion, Math.floor((e.at - last) / 86_400_000));
+      seenLast.set(id, e.at);
+    }
+  /** The meetups of each calendar week or month. */
+  const grouped = (by: (e: LogEntry) => string | number) => {
+    const groups = new Map<string | number, typeof met>();
+    for (const e of met) groups.set(by(e), [...(groups.get(by(e)) ?? []), e]);
+    return [...groups.values()];
+  };
+  const weeks = grouped((e) => week(e.at));
+  const monthly = grouped((e) => `${new Date(e.at).getFullYear()}-${new Date(e.at).getMonth()}`);
+  const weekends = weeks.filter((w) => [6, 0].every((d) => w.some((e) => new Date(e.at).getDay() === d))).length;
+  const bestWeek = Math.max(0, ...weeks.map((w) => w.length));
+  const bestMonth = Math.max(0, ...monthly.map((m) => m.length));
+  const monthPeople = Math.max(0, ...monthly.map((m) => distinct(m.flatMap((e) => e.with))));
+  /** One day, `outer`, then `inner`, then `outer` again. */
+  const between = (outer: string, inner: string) => {
+    const step = new Map<string, number>();
+    for (const e of [...log].sort((a, b) => a.at - b.at)) {
+      const done = step.get(day(e)) ?? 0;
+      if (done < 3 && is(e.drink, done === 1 ? inner : outer)) step.set(day(e), done + 1);
+    }
+    return [...step.values()].filter((n) => n === 3).length;
+  };
+  const sandwich = between('Bier', 'Wasser');
+  const juiceSandwich = between('Wein', 'Saft');
   const guests = distinct(atHome.flatMap((e) => e.with));
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
@@ -121,7 +184,6 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const regions = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 2)},${Math.round(e.position.lng * 2)}`));
   const age = log.length ? Math.floor((Math.max(now, ...log.map((e) => e.at)) - Math.min(...log.map((e) => e.at))) / 86_400_000) : 0;
   // The most weeks in a row with the same friend.
-  const week = (at: number) => Math.floor((at / 86_400_000 + 3) / 7);
   const round = Math.max(0, ...[...new Set(friends)].map((id) => {
     const weeks = [...new Set(met.filter((e) => e.with.includes(id)).map((e) => week(e.at)))].sort((a, b) => a - b);
     let best = 0, run = 0;
@@ -349,6 +411,184 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Schwer', '🚒', 'Eiserne Leber', 'An 30 Tagen am Stück etwas Alkoholisches eingetragen', streak, 30],
       ['Schwer', '🍶', 'Alkoholiker', 'An 180 Tagen am Stück etwas Alkoholisches eingetragen', streak, 180],
     ],
+    'Stundenplan': [
+      ['Mittel', '🕛', 'Mitternachtsrunde', 'Ein Treffen zwischen 0 und 1 Uhr', when((d) => d.getHours() === 0), 1],
+      ['Mittel', '🕐', 'Ein-Uhr-Gespenst', 'Ein Treffen zwischen 1 und 2 Uhr', when((d) => d.getHours() === 1), 1],
+      ['Mittel', '🕑', 'Zweite Luft', 'Ein Treffen zwischen 2 und 3 Uhr', when((d) => d.getHours() === 2), 1],
+      ['Mittel', '🕒', 'Wolfsstunde', 'Ein Treffen zwischen 3 und 4 Uhr', when((d) => d.getHours() === 3), 1],
+      ['Mittel', '🕓', 'Kehraus', 'Ein Treffen zwischen 4 und 5 Uhr', when((d) => d.getHours() === 4), 1],
+      ['Mittel', '🕔', 'Hahnenschrei', 'Ein Treffen zwischen 5 und 6 Uhr', when((d) => d.getHours() === 5), 1],
+      ['Mittel', '🕕', 'Morgengrauen', 'Ein Treffen zwischen 6 und 7 Uhr', when((d) => d.getHours() === 6), 1],
+      ['Mittel', '🕖', 'Frühschicht', 'Ein Treffen zwischen 7 und 8 Uhr', when((d) => d.getHours() === 7), 1],
+      ['Mittel', '🕗', 'Tagesschau', 'Ein Treffen zwischen 8 und 9 Uhr', when((d) => d.getHours() === 8), 1],
+      ['Leicht', '🕘', 'Brotzeit', 'Ein Treffen zwischen 9 und 10 Uhr', when((d) => d.getHours() === 9), 1],
+      ['Leicht', '🕙', 'Vormittagsrunde', 'Ein Treffen zwischen 10 und 11 Uhr', when((d) => d.getHours() === 10), 1],
+      ['Leicht', '🕚', 'Elfenstunde', 'Ein Treffen zwischen 11 und 12 Uhr', when((d) => d.getHours() === 11), 1],
+      ['Leicht', '🕜', 'Zwölfuhrläuten', 'Ein Treffen zwischen 12 und 13 Uhr', when((d) => d.getHours() === 12), 1],
+      ['Leicht', '🕝', 'Verdauungsrunde', 'Ein Treffen zwischen 13 und 14 Uhr', when((d) => d.getHours() === 13), 1],
+      ['Leicht', '🕞', 'Siesta', 'Ein Treffen zwischen 14 und 15 Uhr', when((d) => d.getHours() === 14), 1],
+      ['Leicht', '🕟', 'Kaffeezeit', 'Ein Treffen zwischen 15 und 16 Uhr', when((d) => d.getHours() === 15), 1],
+      ['Leicht', '🕠', 'Blaue Stunde', 'Ein Treffen zwischen 16 und 17 Uhr', when((d) => d.getHours() === 16), 1],
+      ['Leicht', '🕡', 'Schichtende', 'Ein Treffen zwischen 17 und 18 Uhr', when((d) => d.getHours() === 17), 1],
+      ['Leicht', '🕢', 'Abendbrot', 'Ein Treffen zwischen 18 und 19 Uhr', when((d) => d.getHours() === 18), 1],
+      ['Leicht', '🕣', 'Primetime', 'Ein Treffen zwischen 19 und 20 Uhr', when((d) => d.getHours() === 19), 1],
+      ['Leicht', '🕤', 'Tatortzeit', 'Ein Treffen zwischen 20 und 21 Uhr', when((d) => d.getHours() === 20), 1],
+      ['Leicht', '🕥', 'Spätvorstellung', 'Ein Treffen zwischen 21 und 22 Uhr', when((d) => d.getHours() === 21), 1],
+      ['Leicht', '🕦', 'Zapfenstreich', 'Ein Treffen zwischen 22 und 23 Uhr', when((d) => d.getHours() === 22), 1],
+      ['Leicht', '🕧', 'Fast schon morgen', 'Ein Treffen zwischen 23 und 24 Uhr', when((d) => d.getHours() === 23), 1],
+      ['Leicht', '⏱', 'Zeitzeuge', 'Treffen zu 6 verschiedenen Stunden des Tages', hourKinds, 6],
+      ['Mittel', '⏲', 'Halbe Uhr', 'Treffen zu 12 verschiedenen Stunden des Tages', hourKinds, 12],
+      ['Schwer', '⏰', 'Schichtarbeiter', 'Treffen zu 18 verschiedenen Stunden des Tages', hourKinds, 18],
+      ['Schwer', '🐵', 'Rund um die Uhr', 'Treffen zu 24 verschiedenen Stunden des Tages', hourKinds, 24],
+      ['Mittel', '🐒', 'Nachteule', '5 Treffen zwischen 2 und 5 Uhr nachts', when((d) => d.getHours() >= 2 && d.getHours() < 5), 5],
+      ['Leicht', '🌤', 'Frühschoppen', 'Ein Treffen mit Bier vor 12 Uhr', when((d) => d.getHours() >= 5 && d.getHours() < 12, 'Bier'), 1],
+      ['Leicht', '🚨', 'Fünf vor zwölf', 'Ein Eintrag bei einem Treffen um 11:55 oder 23:55 Uhr', when((d) => d.getHours() % 12 === 11 && d.getMinutes() === 55), 1],
+      ['Mittel', '🌄', 'Durchmacher', 'Ein Treffen zwischen 4 und 6 Uhr morgens', when((d) => d.getHours() >= 4 && d.getHours() < 6), 1],
+    ],
+    'Sortentreue': [
+      ['Leicht', '🦍', 'Bierruhe', '3 Treffen-Tage hintereinander Bier dabei', inARow('Bier'), 3],
+      ['Mittel', '🧱', 'Pils für immer', '5 Treffen-Tage hintereinander Bier dabei', inARow('Bier'), 5],
+      ['Schwer', '🦧', 'Bierfestung', '10 Treffen-Tage hintereinander Bier dabei', inARow('Bier'), 10],
+      ['Leicht', '🐶', 'Rebentreu', '3 Treffen-Tage hintereinander Wein dabei', inARow('Wein'), 3],
+      ['Mittel', '🍾', 'Kellertreu', '5 Treffen-Tage hintereinander Wein dabei', inARow('Wein'), 5],
+      ['Schwer', '🐕', 'Messwein', '10 Treffen-Tage hintereinander Wein dabei', inARow('Wein'), 10],
+      ['Leicht', '🦮', 'Perlenkette', '3 Treffen-Tage hintereinander Sekt dabei', inARow('Sekt'), 3],
+      ['Mittel', '🐩', 'Dauersprudel', '5 Treffen-Tage hintereinander Sekt dabei', inARow('Sekt'), 5],
+      ['Schwer', '👸', 'Sektkaiserin', '10 Treffen-Tage hintereinander Sekt dabei', inARow('Sekt'), 10],
+      ['Leicht', '🐺', 'Mixfreund', '3 Treffen-Tage hintereinander Cocktail dabei', inARow('Cocktail'), 3],
+      ['Mittel', '🌺', 'Tiki-Treue', '5 Treffen-Tage hintereinander Cocktail dabei', inARow('Cocktail'), 5],
+      ['Schwer', '🦊', 'Cocktailstatue', '10 Treffen-Tage hintereinander Cocktail dabei', inARow('Cocktail'), 10],
+      ['Leicht', '🦝', 'Longplayer', '3 Treffen-Tage hintereinander Longdrink dabei', inARow('Longdrink'), 3],
+      ['Mittel', '📀', 'Dauerschleife', '5 Treffen-Tage hintereinander Longdrink dabei', inARow('Longdrink'), 5],
+      ['Schwer', '🗼', 'Turmtrinker', '10 Treffen-Tage hintereinander Longdrink dabei', inARow('Longdrink'), 10],
+      ['Leicht', '🐱', 'Zuckerschnute', '3 Treffen-Tage hintereinander Likör dabei', inARow('Likör'), 3],
+      ['Mittel', '🍭', 'Lollipop', '5 Treffen-Tage hintereinander Likör dabei', inARow('Likör'), 5],
+      ['Schwer', '🍫', 'Praline', '10 Treffen-Tage hintereinander Likör dabei', inARow('Likör'), 10],
+      ['Leicht', '🥃', 'Kurzweil', '3 Treffen-Tage hintereinander Schnaps dabei', inARow('Schnaps'), 3],
+      ['Mittel', '🦁', 'Feuerwasser', '5 Treffen-Tage hintereinander Schnaps dabei', inARow('Schnaps'), 5],
+      ['Schwer', '🐯', 'Lavakehle', '10 Treffen-Tage hintereinander Schnaps dabei', inARow('Schnaps'), 10],
+      ['Leicht', '🛋', 'Ohrensessel', '3 Treffen-Tage hintereinander Whisky dabei', inARow('Whisky'), 3],
+      ['Mittel', '🚬', 'Herrenzimmer', '5 Treffen-Tage hintereinander Whisky dabei', inARow('Whisky'), 5],
+      ['Schwer', '🎻', 'Feine Saiten', '10 Treffen-Tage hintereinander Whisky dabei', inARow('Whisky'), 10],
+    ],
+    'Wechselspiele': [
+      ['Leicht', '🐅', 'Bier auf Wein', 'An einem Tag Bier und Wein bei Treffen gehabt', both('Bier', 'Wein'), 1],
+      ['Leicht', '⚓', 'Herrengedeck', 'An einem Tag Bier und Schnaps bei Treffen gehabt', both('Bier', 'Schnaps'), 1],
+      ['Mittel', '🐆', 'Grappa danach', 'An einem Tag Wein und Schnaps bei Treffen gehabt', both('Wein', 'Schnaps'), 1],
+      ['Leicht', '👔', 'Stilbruch', 'An einem Tag Sekt und Bier bei Treffen gehabt', both('Sekt', 'Bier'), 1],
+      ['Mittel', '🏄', 'Strandkombi', 'An einem Tag Cocktail und Bier bei Treffen gehabt', both('Cocktail', 'Bier'), 1],
+      ['Mittel', '🐴', 'Doppelleben', 'An einem Tag Longdrink und Wein bei Treffen gehabt', both('Longdrink', 'Wein'), 1],
+      ['Mittel', '🐎', 'Kräuterbegleitung', 'An einem Tag Likör und Bier bei Treffen gehabt', both('Likör', 'Bier'), 1],
+      ['Mittel', '🦓', 'Saloon', 'An einem Tag Whisky und Bier bei Treffen gehabt', both('Whisky', 'Bier'), 1],
+      ['Mittel', '🦬', 'Radtour mit Umweg', 'An einem Tag Radler und Schnaps bei Treffen gehabt', both('Radler', 'Schnaps'), 1],
+      ['Leicht', '🐮', 'Sommelierschule', 'An einem Tag Wasser und Wein bei Treffen gehabt', both('Wasser', 'Wein'), 1],
+      ['Leicht', '🐃', 'Löschwasser', 'An einem Tag Wasser und Schnaps bei Treffen gehabt', both('Wasser', 'Schnaps'), 1],
+      ['Mittel', '🐄', 'Verlängerter', 'An einem Tag Kaffee und Likör bei Treffen gehabt', both('Kaffee', 'Likör'), 1],
+      ['Leicht', '🐷', 'Aperitif', 'An einem Tag Sekt und Wein bei Treffen gehabt', both('Sekt', 'Wein'), 1],
+      ['Mittel', '🐖', 'Piratenmischung', 'An einem Tag Cocktail und Schnaps bei Treffen gehabt', both('Cocktail', 'Schnaps'), 1],
+      ['Mittel', '🍊', 'Mimosa', 'An einem Tag Saft und Sekt bei Treffen gehabt', both('Saft', 'Sekt'), 1],
+      ['Mittel', '🐗', 'Spezi-Freund', 'An einem Tag Limo / Cola und Bier bei Treffen gehabt', both('Limo / Cola', 'Bier'), 1],
+      ['Mittel', '🐽', 'Hochspannung', 'An einem Tag Energy und Longdrink bei Treffen gehabt', both('Energy', 'Longdrink'), 1],
+      ['Mittel', '🐏', 'Teatime mit Schuss', 'An einem Tag Tee und Whisky bei Treffen gehabt', both('Tee', 'Whisky'), 1],
+      ['Mittel', '🐑', 'Konterbier', 'Vor 12 Uhr etwas Alkoholisches, nachdem es am Vortag auch schon eins gab', hairOfTheDog, 1],
+      ['Mittel', '✈', 'Weltreise', 'Tequila, Wodka und Whisky innerhalb von sieben Tagen', within7(['Tequila', 'Wodka', 'Whisky']), 1],
+      ['Mittel', '🦙', 'Südländer', 'Wein, Sekt und Aperol Spritz innerhalb von sieben Tagen', within7(['Wein', 'Sekt', 'Aperol Spritz']), 1],
+      ['Mittel', '🏝', 'Karibikkurs', 'Mojito, Caipirinha und Cola-Rum innerhalb von sieben Tagen', within7(['Mojito', 'Caipirinha', 'Cola-Rum']), 1],
+    ],
+    'Getränk und Ort': [
+      ['Leicht', '🦒', 'Kneipentour', 'Bier an 3 verschiedenen Orten eingetragen', placesWith('Bier'), 3],
+      ['Schwer', '🚋', 'Zapfhahn-Atlas', 'Bier an 10 verschiedenen Orten eingetragen', placesWith('Bier'), 10],
+      ['Leicht', '🗺', 'Weinstraße', 'Wein an 3 verschiedenen Orten eingetragen', placesWith('Wein'), 3],
+      ['Schwer', '🏞', 'Weinwanderung', 'Wein an 10 verschiedenen Orten eingetragen', placesWith('Wein'), 10],
+      ['Leicht', '🐘', 'Sektempfang-Hopper', 'Sekt an 3 verschiedenen Orten eingetragen', placesWith('Sekt'), 3],
+      ['Schwer', '🦣', 'Perlenreise', 'Sekt an 10 verschiedenen Orten eingetragen', placesWith('Sekt'), 10],
+      ['Leicht', '🦏', 'Barhopping', 'Cocktail an 3 verschiedenen Orten eingetragen', placesWith('Cocktail'), 3],
+      ['Schwer', '🦛', 'Cocktailroute', 'Cocktail an 10 verschiedenen Orten eingetragen', placesWith('Cocktail'), 10],
+      ['Leicht', '🚕', 'Nachtbus', 'Longdrink an 3 verschiedenen Orten eingetragen', placesWith('Longdrink'), 3],
+      ['Schwer', '🚇', 'Clubrunde', 'Longdrink an 10 verschiedenen Orten eingetragen', placesWith('Longdrink'), 10],
+      ['Leicht', '🐭', 'Likörspaziergang', 'Likör an 3 verschiedenen Orten eingetragen', placesWith('Likör'), 3],
+      ['Schwer', '🐁', 'Bienenflug', 'Likör an 10 verschiedenen Orten eingetragen', placesWith('Likör'), 10],
+      ['Leicht', '🎯', 'Kurzstrecke', 'Schnaps an 3 verschiedenen Orten eingetragen', placesWith('Schnaps'), 3],
+      ['Schwer', '🏹', 'Schnapsjagd', 'Schnaps an 10 verschiedenen Orten eingetragen', placesWith('Schnaps'), 10],
+      ['Leicht', '🐀', 'Highland-Pfad', 'Whisky an 3 verschiedenen Orten eingetragen', placesWith('Whisky'), 3],
+      ['Schwer', '⛰', 'Destillentour', 'Whisky an 10 verschiedenen Orten eingetragen', placesWith('Whisky'), 10],
+      ['Leicht', '🐹', 'Kühlschrankwache', 'Bier bei dir zu Hause eingetragen', atHomeWith('Bier'), 1],
+      ['Leicht', '🕯', 'Kaminwein', 'Wein bei dir zu Hause eingetragen', atHomeWith('Wein'), 1],
+      ['Leicht', '🐰', 'Sockensekt', 'Sekt bei dir zu Hause eingetragen', atHomeWith('Sekt'), 1],
+      ['Leicht', '🐿', 'Hausbar', 'Cocktail bei dir zu Hause eingetragen', atHomeWith('Cocktail'), 1],
+      ['Leicht', '🦔', 'Eiswürfelfach', 'Longdrink bei dir zu Hause eingetragen', atHomeWith('Longdrink'), 1],
+      ['Leicht', '🐨', 'Omas Likörchen', 'Likör bei dir zu Hause eingetragen', atHomeWith('Likör'), 1],
+      ['Leicht', '🗝', 'Geheimfach', 'Schnaps bei dir zu Hause eingetragen', atHomeWith('Schnaps'), 1],
+      ['Leicht', '🐼', 'Lesesessel', 'Whisky bei dir zu Hause eingetragen', atHomeWith('Whisky'), 1],
+      ['Mittel', '🦦', 'Auswärtsbier', 'Bier mindestens 100 km von zu Hause eingetragen', farWith('Bier'), 1],
+      ['Mittel', '🏖', 'Urlaubswein', 'Wein mindestens 100 km von zu Hause eingetragen', farWith('Wein'), 1],
+      ['Mittel', '🛳', 'Deckparty', 'Sekt mindestens 100 km von zu Hause eingetragen', farWith('Sekt'), 1],
+      ['Mittel', '🦨', 'Palmendrink', 'Cocktail mindestens 100 km von zu Hause eingetragen', farWith('Cocktail'), 1],
+      ['Mittel', '🛫', 'Flughafenbar', 'Longdrink mindestens 100 km von zu Hause eingetragen', farWith('Longdrink'), 1],
+      ['Mittel', '🗻', 'Gipfelschnaps', 'Schnaps mindestens 100 km von zu Hause eingetragen', farWith('Schnaps'), 1],
+    ],
+    'Runden und Wiedersehen': [
+      ['Leicht', '🦘', 'Erster am Tresen', 'An 1 Tagen selbst Bescheid gesagt, und Freunde waren dabei', first, 1],
+      ['Mittel', '🦡', 'Ausrufer', 'An 5 Tagen selbst Bescheid gesagt, und Freunde waren dabei', first, 5],
+      ['Mittel', '🦃', 'Rundenrufer', 'An 25 Tagen selbst Bescheid gesagt, und Freunde waren dabei', first, 25],
+      ['Schwer', '🐔', 'Herold', 'An 50 Tagen selbst Bescheid gesagt, und Freunde waren dabei', first, 50],
+      ['Schwer', '🎤', 'Anheizer', 'An 100 Tagen selbst Bescheid gesagt, und Freunde waren dabei', first, 100],
+      ['Leicht', '🐥', 'Lückenfüller', 'An 1 Tagen zu einer Runde gekommen, in der schon andere waren', late, 1],
+      ['Mittel', '🐦', 'Nachzügler', 'An 5 Tagen zu einer Runde gekommen, in der schon andere waren', late, 5],
+      ['Schwer', '🐧', 'Zugabe', 'An 25 Tagen zu einer Runde gekommen, in der schon andere waren', late, 25],
+      ['Leicht', '👋', 'Lange nicht gesehen', 'Jemanden nach mindestens 30 Tagen wieder getroffen', reunion, 30],
+      ['Mittel', '🦤', 'Wiedersehensfreude', 'Jemanden nach mindestens 90 Tagen wieder getroffen', reunion, 90],
+      ['Schwer', '🕊', 'Verlorener Freund', 'Jemanden nach mindestens 180 Tagen wieder getroffen', reunion, 180],
+      ['Schwer', '💫', 'Klassentreffen', 'Jemanden nach mindestens 365 Tagen wieder getroffen', reunion, 365],
+      ['Leicht', '🛏', 'Ganzes Wochenende', 'An 1 Wochenenden Samstag und Sonntag Freunde getroffen', weekends, 1],
+      ['Mittel', '🎢', 'Wochenendprofi', 'An 5 Wochenenden Samstag und Sonntag Freunde getroffen', weekends, 5],
+      ['Schwer', '🐊', 'Wochenendlegende', 'An 10 Wochenenden Samstag und Sonntag Freunde getroffen', weekends, 10],
+      ['Leicht', '🗓', 'Volle Woche', 'In einer Woche an 3 Tagen Freunde getroffen', bestWeek, 3],
+      ['Mittel', '🦎', 'Terminstress', 'In einer Woche an 5 Tagen Freunde getroffen', bestWeek, 5],
+      ['Schwer', '🐍', 'Sieben auf einen Streich', 'In einer Woche an 7 Tagen Freunde getroffen', bestWeek, 7],
+      ['Leicht', '🐲', 'Geselliger Monat', 'In einem Monat 3 verschiedene Freunde getroffen', monthPeople, 3],
+      ['Mittel', '👐', 'Händeschüttler', 'In einem Monat 5 verschiedene Freunde getroffen', monthPeople, 5],
+      ['Schwer', '🦕', 'Gastgeberkönig der Herzen', 'In einem Monat 10 verschiedene Freunde getroffen', monthPeople, 10],
+      ['Leicht', '📈', 'Gut gebucht', 'In einem Monat an 5 Tagen Freunde getroffen', bestMonth, 5],
+      ['Mittel', '🦖', 'Raketenmonat', 'In einem Monat an 10 Tagen Freunde getroffen', bestMonth, 10],
+      ['Schwer', '☄', 'Kometenmonat', 'In einem Monat an 20 Tagen Freunde getroffen', bestMonth, 20],
+    ],
+    'Sommer und Winter': [
+      ['Leicht', '🍎', 'Biergartensaison', 'Bier im Juni, Juli oder August bei einem Treffen', during(['Bier'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🌨', 'Winterbock', 'Bier im Dezember, Januar oder Februar bei einem Treffen', during(['Bier'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🍐', 'Sommerwein', 'Wein im Juni, Juli oder August bei einem Treffen', during(['Wein'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🍅', 'Kaminrot', 'Wein im Dezember, Januar oder Februar bei einem Treffen', during(['Wein'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🥑', 'Erdbeerbowle', 'Sekt im Juni, Juli oder August bei einem Treffen', during(['Sekt'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '❄', 'Eisperlen', 'Sekt im Dezember, Januar oder Februar bei einem Treffen', during(['Sekt'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🍉', 'Poolparty', 'Cocktail im Juni, Juli oder August bei einem Treffen', during(['Cocktail'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🍆', 'Schneebar', 'Cocktail im Dezember, Januar oder Februar bei einem Treffen', during(['Cocktail'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🥔', 'Beachbar', 'Longdrink im Juni, Juli oder August bei einem Treffen', during(['Longdrink'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🎿', 'Après-Ski', 'Longdrink im Dezember, Januar oder Februar bei einem Treffen', during(['Longdrink'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🍨', 'Eisbecher', 'Likör im Juni, Juli oder August bei einem Treffen', during(['Likör'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🥕', 'Plätzchenbegleiter', 'Likör im Dezember, Januar oder Februar bei einem Treffen', during(['Likör'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🌶', 'Wüstenkurzer', 'Schnaps im Juni, Juli oder August bei einem Treffen', during(['Schnaps'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🥬', 'Aufwärmer', 'Schnaps im Dezember, Januar oder Februar bei einem Treffen', during(['Schnaps'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Leicht', '🥦', 'Sundowner', 'Whisky im Juni, Juli oder August bei einem Treffen', during(['Whisky'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
+      ['Leicht', '🧄', 'Kaminwhisky', 'Whisky im Dezember, Januar oder Februar bei einem Treffen', during(['Whisky'], (d) => d.getMonth() === 11 || d.getMonth() <= 1), 1],
+      ['Mittel', '🥵', 'Hitzeglühen', 'Glühwein im Juli', during(['Glühwein'], (d) => d.getMonth() === 6), 1],
+    ],
+    'Kurioses': [
+      ['Schwer', '🐸', 'Schaltjahrtrinker', 'Ein Treffen am 29. Februar', date(2, 29), 1],
+      ['Mittel', '🧅', 'Närrische Minute', 'Ein Eintrag bei einem Treffen um Punkt 11:11 Uhr', when((d) => d.getHours() === 11 && d.getMinutes() === 11), 1],
+      ['Mittel', '🍞', 'Geisterstunde', 'Ein Eintrag bei einem Treffen um Punkt 0:00 Uhr', when((d) => d.getHours() === 0 && d.getMinutes() === 0), 1],
+      ['Mittel', '🥯', 'Vier Schwäne', 'Ein Eintrag bei einem Treffen um Punkt 22:22 Uhr', when((d) => d.getHours() === 22 && d.getMinutes() === 22), 1],
+      ['Mittel', '🔢', 'Zahlenreihe', 'Ein Eintrag bei einem Treffen um Punkt 12:34 Uhr', when((d) => d.getHours() === 12 && d.getMinutes() === 34), 1],
+      ['Mittel', '💻', 'Elite', 'Ein Eintrag bei einem Treffen um Punkt 13:37 Uhr', when((d) => d.getHours() === 13 && d.getMinutes() === 37), 1],
+      ['Schwer', '🥞', 'Grüne Minute', 'Ein Eintrag bei einem Treffen um Punkt 4:20 Uhr', when((d) => d.getHours() === 4 && d.getMinutes() === 20), 1],
+      ['Leicht', '🛎', 'Punktlandung', 'Ein Eintrag bei einem Treffen um Punkt 18:00 Uhr', when((d) => d.getHours() === 18 && d.getMinutes() === 0), 1],
+      ['Leicht', '📺', 'Hauptsendezeit', 'Ein Eintrag bei einem Treffen um Punkt 20:15 Uhr', when((d) => d.getHours() === 20 && d.getMinutes() === 15), 1],
+      ['Mittel', '🧇', 'Sandwich', 'An einem Tag Bier, dann Wasser, dann wieder Bier', sandwich, 1],
+      ['Mittel', '🍖', 'Saftladen', 'An einem Tag Wein, dann Saft, dann wieder Wein', juiceSandwich, 1],
+      ['Schwer', '🦄', 'Einhorn', 'Ein Treffen an einem Freitag, dem 13., mit Sekt', during(['Sekt'], (d) => d.getDay() === 5 && d.getDate() === 13), 1],
+      ['Mittel', '🍗', 'Schnapszahlzeit', 'Ein Eintrag bei einem Treffen um 1:11, 2:22, 3:33, 4:44 oder 5:55 Uhr', when((d) => d.getHours() >= 1 && d.getHours() <= 5 && d.getMinutes() === d.getHours() * 11), 1],
+      ['Leicht', '🥩', 'Sonntagsmuffel', 'Ein Treffen an einem Sonntag vor 12 Uhr', when((d) => d.getDay() === 0 && d.getHours() < 12), 1],
+      ['Mittel', '🌚', 'Montagsblues', 'Ein Treffen an einem Montag nach 22 Uhr', when((d) => d.getDay() === 1 && d.getHours() >= 22), 1],
+    ],
     'Alkoholfrei und Kaffee': [
       ['Leicht', '💧', 'Klardenker', 'An 1 Tag etwas Alkoholfreies eingetragen (Kaffee zählt nicht)', free, 1],
       ['Mittel', '🚰', 'Quellentaucher', 'An 5 Tagen etwas Alkoholfreies eingetragen (Kaffee zählt nicht)', free, 5],
@@ -430,6 +670,52 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '🎅', 'Nikolaus', 'Ein Treffen am 6. Dezember (Nikolaus)', date(12, 6), 1],
       ['Mittel', '🎁', 'Christkind', 'Ein Treffen am 24. Dezember (Heiligabend)', date(12, 24), 1],
       ['Mittel', '🐈‍⬛', 'Glückspilz', 'Ein Treffen an einem Freitag, dem 13.', on((d) => d.getDay() === 5 && d.getDate() === 13), 1],
+      ['Mittel', '🤹', 'Rosenmontagszug', 'Ein Treffen am Rosenmontag', on((d) => fromEaster(d) === -48), 1],
+      ['Mittel', '👺', 'Kehrausnarr', 'Ein Treffen am Faschingsdienstag', on((d) => fromEaster(d) === -47), 1],
+      ['Mittel', '🐋', 'Aschekreuz', 'Ein Treffen an Aschermittwoch', on((d) => fromEaster(d) === -46), 1],
+      ['Mittel', '🐠', 'Fischfreitag', 'Ein Treffen am Karfreitag', on((d) => fromEaster(d) === -2), 1],
+      ['Mittel', '🥚', 'Eiersucher', 'Ein Treffen am Ostersonntag', on((d) => fromEaster(d) === 0), 1],
+      ['Mittel', '🐇', 'Osterhase', 'Ein Treffen am Ostermontag', on((d) => fromEaster(d) === 1), 1],
+      ['Mittel', '🦭', 'Feuerzunge', 'Ein Treffen am Pfingstsonntag', on((d) => fromEaster(d) === 49), 1],
+      ['Mittel', '🐂', 'Pfingstochse', 'Ein Treffen am Pfingstmontag', on((d) => fromEaster(d) === 50), 1],
+      ['Mittel', '🐡', 'Prozessionsgast', 'Ein Treffen am Fronleichnam', on((d) => fromEaster(d) === 60), 1],
+      ['Mittel', '💐', 'Muttertagsstrauß', 'Ein Treffen am Muttertag', on((d) => d.getMonth() === 4 && d.getDay() === 0 && d.getDate() >= 8 && d.getDate() <= 14), 1],
+      ['Mittel', '🦈', 'Erstes Lichtlein', 'Ein Treffen am 1. Advent', on((d) => advent(d) === 1), 1],
+      ['Mittel', '🐙', 'Zweites Lichtlein', 'Ein Treffen am 2. Advent', on((d) => advent(d) === 2), 1],
+      ['Mittel', '🏮', 'Drittes Lichtlein', 'Ein Treffen am 3. Advent', on((d) => advent(d) === 3), 1],
+      ['Mittel', '🐚', 'Viertes Lichtlein', 'Ein Treffen am 4. Advent', on((d) => advent(d) === 4), 1],
+      ['Mittel', '🦀', 'Sternsinger', 'Ein Treffen am 6. Januar (Dreikönig)', date(1, 6), 1],
+      ['Mittel', '🦫', 'Murmeltiergruß', 'Ein Treffen am 2. Februar (Murmeltiertag)', date(2, 2), 1],
+      ['Mittel', '🦞', 'Rosenkavalier', 'Ein Treffen am 8. März (Frauentag)', date(3, 8), 1],
+      ['Mittel', '🥧', 'Pi mal Daumen', 'Ein Treffen am 14. März (Pi-Tag)', date(3, 14), 1],
+      ['Mittel', '☘', 'Grüner Daumen', 'Ein Treffen am 17. März (St. Patrick’s Day)', date(3, 17), 1],
+      ['Mittel', '🦐', 'Frühlingserwachen', 'Ein Treffen am 20. März (Frühlingsanfang)', date(3, 20), 1],
+      ['Mittel', '🃏', 'Scherzkeks', 'Ein Treffen am 1. April (Tag der Scherze)', date(4, 1), 1],
+      ['Mittel', '🦪', 'Maikundgebung', 'Ein Treffen am 1. Mai (Tag der Arbeit)', date(5, 1), 1],
+      ['Mittel', '🌌', 'Sternenkrieger', 'Ein Treffen am 4. Mai (Sternenkriegertag)', date(5, 4), 1],
+      ['Mittel', '🦆', 'Entenmarsch', 'Ein Treffen am 9. Juni (Tag der Ente)', date(6, 9), 1],
+      ['Mittel', '🦋', 'Sonnenwende', 'Ein Treffen am 21. Juni (Sommeranfang)', date(6, 21), 1],
+      ['Mittel', '🐛', 'Johannisfeuer', 'Ein Treffen am 24. Juni (Johannistag)', date(6, 24), 1],
+      ['Mittel', '🐜', 'Glückssträhne', 'Ein Treffen am 7. Juli', date(7, 7), 1],
+      ['Mittel', '♾', 'Unendlich durstig', 'Ein Treffen am 8. August', date(8, 8), 1],
+      ['Mittel', '🐞', 'Rumkugel', 'Ein Treffen am 16. August (Tag des Rums)', date(8, 16), 1],
+      ['Mittel', '🐈', 'Neun Leben', 'Ein Treffen am 9. September', date(9, 9), 1],
+      ['Mittel', '🦗', 'Käptn Seebär', 'Ein Treffen am 19. September (Piratentag)', date(9, 19), 1],
+      ['Mittel', '🍁', 'Herbstblatt', 'Ein Treffen am 22. September (Herbstanfang)', date(9, 22), 1],
+      ['Mittel', '🕷', 'Allerheiligenschein', 'Ein Treffen am 1. November (Allerheiligen)', date(11, 1), 1],
+      ['Mittel', '🕸', 'Mauerspecht', 'Ein Treffen am 9. November (Mauerfall)', date(11, 9), 1],
+      ['Mittel', '🦂', 'Laternenträger', 'Ein Treffen am 10. November (Martinstag)', date(11, 10), 1],
+      ['Mittel', '☃', 'Schneemannbauer', 'Ein Treffen am 21. Dezember (Winteranfang)', date(12, 21), 1],
+      ['Mittel', '🦟', 'Gänsebraten', 'Ein Treffen am 25. Dezember (1. Weihnachtstag)', date(12, 25), 1],
+      ['Mittel', '🦠', 'Nachschlag unterm Baum', 'Ein Treffen am 26. Dezember (2. Weihnachtstag)', date(12, 26), 1],
+      ['Mittel', '💮', 'Dreierpasch', 'Ein Treffen am 3. März', date(3, 3), 1],
+      ['Mittel', '🏵', 'Schnapszahl', 'Ein Treffen am 22. Februar', date(2, 22), 1],
+      ['Mittel', '🧮', 'Dutzendfreund', 'Ein Treffen am 12. Dezember', date(12, 12), 1],
+      ['Mittel', '🖐', 'High Five', 'Ein Treffen am 5. Mai', date(5, 5), 1],
+      ['Mittel', '🔟', 'Zehnerkarte', 'Ein Treffen am 10. Oktober', date(10, 10), 1],
+      ['Mittel', '🥀', 'Kräuterweihe', 'Ein Treffen am 15. August (Mariä Himmelfahrt)', date(8, 15), 1],
+      ['Mittel', '🍄', 'Zaubertrank', 'Ein Treffen am 31. Juli (Tag der Zauberei)', date(7, 31), 1],
+      ['Mittel', '🍌', 'Tourist im Glas', 'Ein Treffen am 27. September (Welttourismustag)', date(9, 27), 1],
     ],
     'Profil': [
       ['Leicht', '🖼️', 'Gesichtszeiger', 'Ein eigenes Profilbild eingestellt', filled[0], 1],
@@ -497,7 +783,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   };
 
   const all = Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal), rarity: BASE[level], color: '', raw: level })));
+    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal, need), rarity: BASE[level], color: '', raw: level })));
   // Within a series each level of the same difficulty is one step rarer than the one before.
   const seen = new Map<string, number>();
   for (const b of [...all].sort((x, y) => x.need - y.need)) {

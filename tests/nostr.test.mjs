@@ -188,7 +188,60 @@ function drinking() {
   return log;
 }
 
-test('at least 300 different badges, all of them reachable', () => {
+/** Histories for the badges about hours, mixtures, places, company and dates; each fits the app's 500 entries. */
+function outings(home) {
+  const away = { lat: home.lat + 2, lng: home.lng };
+  const list = () => {
+    const log = [];
+    const add = (at, drink = 'Bier', more = {}) => log.push({ key: `${log.length}`, mine: true, drink, at: at.getTime(), with: ['a'], ...more });
+    return [log, add];
+  };
+  const drinks = BASE_DRINKS.map((d) => d.name);
+  const basics = ['Bier', 'Wein', 'Sekt', 'Cocktail', 'Longdrink', 'Likör', 'Schnaps', 'Whisky'];
+
+  // Every hour, the odd minutes, every fixed date and everything around Easter and Advent.
+  const [clock, at] = list();
+  for (let h = 0; h < 24; h++) for (let i = 0; i < 2; i++) at(new Date(2027, 0, 4 + i, h, 1));
+  for (let i = 0; i < 5; i++) at(new Date(2027, 0, 10 + i, 3));
+  for (const [h, m] of [[11, 55], [11, 11], [0, 0], [22, 22], [12, 34], [13, 37], [4, 20], [18, 0], [20, 15], [2, 22]]) at(new Date(2027, 0, 20, h, m));
+  at(new Date(2027, 0, 3, 9));
+  at(new Date(2027, 0, 4, 23));
+  for (const [m, d] of [[1, 6], [2, 2], [3, 8], [3, 14], [3, 17], [3, 20], [4, 1], [5, 1], [5, 4], [6, 9], [6, 21], [6, 24], [7, 7], [8, 8], [8, 16], [9, 9], [9, 19], [9, 22], [11, 1], [11, 9], [11, 10], [12, 21], [12, 25], [12, 26], [3, 3], [2, 22], [12, 12], [5, 5], [10, 10], [8, 15], [7, 31], [9, 27]])
+    at(new Date(2027, m - 1, d, 18));
+  // Easter 2027 is on 28 March.
+  for (const off of [-48, -47, -46, -2, 0, 1, 49, 50, 60]) at(new Date(2027, 2, 28 + off, 18));
+  for (const [m, d] of [[5, 9], [11, 28], [12, 5], [12, 12], [12, 19]]) at(new Date(2027, m - 1, d, 17));
+  at(new Date(2028, 1, 29, 18));
+  at(new Date(2028, 9, 13, 18), 'Sekt');
+
+  // The same drink ten days running, every mixture, and each drink in summer and winter.
+  const [bar, pour] = list();
+  for (let i = 0; i < 10; i++) for (const d of basics) pour(new Date(2027, 2, 1 + i, 18), d);
+  for (let i = 0; i < 2; i++) for (const d of drinks) pour(new Date(2027, 2, 20 + i, 18 + i), d);
+  for (const d of basics) for (const m of [6, 0]) pour(new Date(2027, m, 15, 18), d);
+  pour(new Date(2027, 6, 2, 18), 'Glühwein');
+  pour(new Date(2027, 7, 1, 23), 'Bier');
+  pour(new Date(2027, 7, 2, 9), 'Bier');
+  for (const [day, order] of [[3, ['Bier', 'Wasser', 'Bier']], [4, ['Wein', 'Saft', 'Wein']]])
+    order.forEach((d, i) => pour(new Date(2027, 7, day, 19 + i), d));
+
+  // Every drink at ten places, at home and far away.
+  const [map, go] = list();
+  for (const d of basics) {
+    for (let i = 0; i < 10; i++) go(new Date(2027, 3, 1 + i, 18), d, { place: `Bar ${i}`, position: away });
+    go(new Date(2027, 4, 1, 18), d, { place: 'Zuhause', position: home });
+  }
+
+  // A full month with many friends, joining late, both days of ten weekends, and old friends again.
+  const [circle, meet] = list();
+  for (let i = 0; i < 100; i++) meet(new Date(2027, 0, 1 + i, 18), 'Bier', { with: ['a', `f${i % 30}`] });
+  for (let i = 0; i < 30; i++) meet(new Date(2027, 5, 1 + i, 19), 'Bier', { mine: false, with: ['a', 'b'] });
+  meet(new Date(2029, 0, 1, 18));
+
+  return [clock, bar, map, circle];
+}
+
+test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
@@ -198,7 +251,11 @@ test('at least 300 different badges, all of them reachable', () => {
   // Half a year in a row, for the longest streak.
   const daily = Array.from({ length: 180 }, (_, i) => ({ key: `${i}`, mine: true, drink: 'Bier', at: new Date(2027, 0, 1 + i, 18).getTime(), with: [] }));
   const reached = new Set([...all, ...badges(drunk), ...badges(daily)].filter((b) => b.have >= b.need).map((b) => b.title));
-  assert.ok(all.length >= 300, `${all.length}`);
+  assert.ok(all.length >= 500, `${all.length}`);
+  for (const list of outings(home)) {
+    assert.ok(list.length <= 500, `${list.length}`);
+    for (const b of badges(list, home)) if (b.have >= b.need) reached.add(b.title);
+  }
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => !reached.has(b.title)).map((b) => b.title), []);
   assert.equal(BADGE_ICONS.size, all.length, 'icons must be unique');
