@@ -788,4 +788,5 @@ export const en: Record<string, string> = {
   'Trinken': 'Drinking',
   'App': 'App',
   'Konto': 'Account',
+  'Logbuch': 'Logbook',
 };

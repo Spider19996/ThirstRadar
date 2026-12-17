@@ -2,7 +2,7 @@
 import { locale, t } from '@/lib/i18n';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
@@ -17,6 +17,7 @@ import { Map } from '@/ui/Map';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const VIEWS = ['Verlauf', 'Karte', 'Rangliste', 'Abzeichen'] as const;
+const VIEW_ICONS = { Verlauf: '🕘', Karte: '📍', Rangliste: '🏆', Abzeichen: '🏅' } as const;
 const PERIODS = ['Gesamt', 'Dieses Jahr', 'Dieser Monat'] as const;
 /** The start of the chosen period. */
 const since = (period: (typeof PERIODS)[number], now = new Date()) =>
@@ -34,10 +35,14 @@ export default function History() {
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
   const names = (ids: string[]) => friends.filter((f) => ids.includes(f.id)).map((f) => f.name).join(', ');
+  // At the bottom, where a thumb reaches, and drawn like the bar below it.
   const tabs = (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {VIEWS.map((v) => (
-        <Chip key={v} wide label={t(v)} selected={v === view} onPress={() => setView(v)} />
+        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+          <Text style={{ fontSize: 20 }}>{VIEW_ICONS[v]}</Text>
+          <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(v)}</Text>
+        </Pressable>
       ))}
     </View>
   );
@@ -46,18 +51,23 @@ export default function History() {
     const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, icon: drinkIcon(e.drink), label: `${t(e.drink)} · ${when(e.at)}` }] : []));
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ padding: 12, gap: 8 }}>
-          {tabs}
-          {markers.length === 0 && <T dim>{t('Noch kein Eintrag mit Ort.')}</T>}
+        {markers.length === 0 && (
+          <View style={{ padding: 12 }}>
+            <T dim>{t('Noch kein Eintrag mit Ort.')}</T>
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Map html={mapHtml(markers, undefined, { navigate: true })} onPick={navigateTo} />
         </View>
-        <Map html={mapHtml(markers, undefined, { navigate: true })} onPick={navigateTo} />
+        {tabs}
       </View>
     );
   }
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
     <Screen>
-      {tabs}
       {view === 'Verlauf' ? (
         <>
           <Info>
@@ -136,6 +146,9 @@ export default function History() {
         </>
       )}
     </Screen>
+    </View>
+    {tabs}
+    </View>
   );
 }
 
