@@ -1025,10 +1025,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       act(async (sk, s) => {
         if (s.friends[id]?.state !== 'friend') return;
         const mark = `${dayOf(Date.now())}|${id}`;
-        if (s.scoldsGiven?.includes(mark)) throw new Error(t('Heute hast du schon getadelt. Morgen wieder.'));
         if (await quiet?.()) throw new Error(t('Im Testmodus wird nichts an Freunde geschickt.'));
         await send(sk, s, id, { t: 'scold' }, MAX_HOURS * 3600);
-        s.scoldsGiven = [...(s.scoldsGiven ?? []), mark].slice(-500);
+        // As often as you like; for the badges it counts once a day.
+        s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), mark])].slice(-500);
         await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
         await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
       }),

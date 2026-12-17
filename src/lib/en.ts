@@ -695,7 +695,6 @@ export const en: Record<string, string> = {
   'Dieser Monat': 'This month',
   'Gezählt werden Tage, an denen ihr zusammen wart, egal wie viel getrunken wurde. Gleichstand teilt sich den Platz.': 'Counted are days you were together, however much was drunk. Ties share a place.',
   '{n} Tage zusammen': '{n} days together',
-  'Heute hast du schon getadelt. Morgen wieder.': 'You already told them off today. Again tomorrow.',
   'Im Testmodus wird nichts an Freunde geschickt.': 'Test mode sends nothing to friends.',
   'Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.': 'In test mode your friends see nothing you do on this device: no check-ins, entries, mood or notifications.',
   '{names} tadelt dich: Trag dein Getränk ein!': '{names} tells you off: log your drink!',

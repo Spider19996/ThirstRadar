@@ -467,7 +467,7 @@ test('two friends: badges, drinking together and held-back notifications', async
   assert.deepEqual(rings.map((n) => n.kind), ['scold']);
 });
 
-test('scolding counts once a day, and test mode keeps friends out', async () => {
+test('scolding counts once a day however often it is done, and test mode keeps friends out', async () => {
   let testing = false;
   const a = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], quiet: async () => testing });
   await a.createAccount();
@@ -477,7 +477,7 @@ test('scolding counts once a day, and test mode keeps friends out', async () => 
   await b.api.acceptFriend((await b.api.friends())[0].id);
   const [bea] = await a.friends();
   await a.scold(bea.id);
-  await assert.rejects(a.scold(bea.id));
+  await a.scold(bea.id);
   assert.equal((await a.scolds()).given, 1);
   assert.deepEqual((await b.api.scolds()).today, ['Ari']);
 
