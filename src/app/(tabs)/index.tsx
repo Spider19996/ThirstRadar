@@ -117,10 +117,12 @@ export default function Home() {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Avatar data={c.avatar} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{mine ? t('Du') : c.userName}</Text>
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
+                  {mine ? t('Du') : c.userName}
+                  <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${time(c.createdAt)})`}</Text>
+                </Text>
                 {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>
-                <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -221,7 +223,7 @@ export default function Home() {
                     return;
                   }
                 }
-                const hours = Number(await AsyncStorage.getItem('visibleHours')) || 1;
+                const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
                 await act(api.checkIn({ drink, place: placeName, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);

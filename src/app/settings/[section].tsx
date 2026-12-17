@@ -197,58 +197,31 @@ function Language() {
   );
 }
 
-function Visible() {
-  const [hours, setHours] = useState(1);
+/** One question with its answers in plain sight: how long something stays. */
+function Duration({ setting, fallback, title, text, choices }: { setting: string; fallback: number; title: string; text: string; choices: number[] }) {
+  const [hours, setHours] = useState(fallback);
   useEffect(() => {
-    AsyncStorage.getItem('visibleHours').then((h) => h && setHours(Number(h)));
-  }, []);
+    AsyncStorage.getItem(setting).then((h) => h && setHours(Number(h)));
+  }, [setting]);
   return (
-    <>
-      <Info title={t('Sichtbar für Freunde')}>
-        <T dim>{t('So lange sehen Freunde deinen Check-in.')}</T>
-      </Info>
+    <Card>
+      <T>{title}</T>
+      <T dim>{text}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[1, 2, 4, 8].map((h) => (
+        {choices.map((h) => (
           <Chip
             key={h}
             wide
-            label={`${h} h`}
+            label={t('{n} Std.', { n: h })}
             selected={h === hours}
             onPress={async () => {
               setHours(h);
-              await AsyncStorage.setItem('visibleHours', String(h));
+              await AsyncStorage.setItem(setting, String(h));
             }}
           />
         ))}
       </View>
-    </>
-  );
-}
-
-function MoodHours() {
-  const [hours, setHours] = useState(8);
-  useEffect(() => {
-    AsyncStorage.getItem('moodHours').then((h) => h && setHours(Number(h)));
-  }, []);
-  return (
-    <>
-      <T big>{t('Stimmung')}</T>
-      <T dim>{t('Verschwindet nach')}</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[2, 4, 8, 24].map((h) => (
-          <Chip
-            key={h}
-            wide
-            label={`${h} h`}
-            selected={h === hours}
-            onPress={async () => {
-              setHours(h);
-              await AsyncStorage.setItem('moodHours', String(h));
-            }}
-          />
-        ))}
-      </View>
-    </>
+    </Card>
   );
 }
 
@@ -256,12 +229,13 @@ function Privacy() {
   const me = useSession()!;
   return (
     <>
-      <Info title={t('Verlauf teilen')}>
+      <Duration setting="visibleHours" fallback={2} choices={[1, 2, 4, 8]} title={t('🍻 Wie lange sehen Freunde deinen Check-in?')} text={t('Danach verschwindet er bei ihnen von selbst.')} />
+      <Duration setting="moodHours" fallback={4} choices={[2, 4, 8, 24]} title={t('🙂 Wie lange bleibt deine Stimmung stehen?')} text={t('Danach wird sie von selbst entfernt.')} />
+      <Card>
+        <T>{t('📖 Dürfen Freunde deinen Verlauf sehen?')}</T>
         <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
-      </Info>
-      <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
-      <Visible />
-      <MoodHours />
+        <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
+      </Card>
     </>
   );
 }
@@ -439,12 +413,13 @@ const flip = (since: number) => (since ? 0 : Date.now());
 
 /** Rings this device a few seconds later, as the test friend. */
 async function testRing(kind: PushNote['kind'], friend: TestFriend) {
-  const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: friend.drink, place: friend.place, at: Date.now() });
+  const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: kind === 'mood' ? friend.mood || '🥳' : friend.drink, place: friend.place, at: Date.now() });
   if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
 }
 
 const TESTS: [PushNote['kind'], string][] = [
   ['checkin', 'Freund sagt Bescheid'],
+  ['mood', 'Freund zeigt eine Stimmung'],
   ['scold', 'Du wirst getadelt'],
   ['ask', 'Freund will mittrinken'],
   ['accepted', 'Antwort: Komm ran'],
@@ -497,7 +472,7 @@ function TestFriendSettings() {
       <T dim>{t('Stimmung')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {['', '🍻', '🥱', '🎉'].map((mood) => (
-          <Chip key={mood} wide label={mood || '✕'} selected={friend.mood === mood} onPress={() => change({ mood })} />
+          <Chip key={mood} wide label={mood || '✕'} selected={friend.mood === mood} onPress={async () => { const next = await setTestFriend({ mood }); setFriend(next); if (mood) await testRing('mood', next); }} />
         ))}
       </View>
     </Card>
@@ -531,7 +506,7 @@ function Developer() {
 
 /** Which of your friends' check-ins should ring. Their apps hold back accordingly. */
 function Wishes() {
-  const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false });
+  const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false, noMood: false });
   useEffect(() => {
     api.notifyWishes().then(setWishes);
   }, []);
@@ -545,6 +520,7 @@ function Wishes() {
       <T dim>{t('Wann soll es klingeln, wenn ein Freund Bescheid sagt?')}</T>
       <Button title={wishes.noFree ? t('✓ Nicht bei Alkoholfreiem') : t('Auch bei Alkoholfreiem')} secondary selected={wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
       <Button title={wishes.oncePerPlace ? t('✓ Nur einmal pro Ort') : t('Bei jedem Getränk am selben Ort')} secondary selected={wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
+      <Button title={wishes.noMood ? t('Stimmungen klingeln nicht') : t('✓ Auch bei neuer Stimmung')} secondary selected={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />
       <T dim>{t('Höchstens eine Benachrichtigung pro Freund alle …')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[0, 15, 30, 60, 180].map((m) => (

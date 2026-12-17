@@ -11,7 +11,7 @@ export type Friend = { id: string; name: string; ownName?: string; phone?: strin
 export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Mood = { userId: string; mine: boolean; name: string; emoji: string; until: number };
 /** Which of your check-ins' notifications somebody wants; told to friends, whose app then holds back. */
-export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean };
+export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean; noMood: boolean };
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {

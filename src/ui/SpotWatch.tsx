@@ -14,7 +14,7 @@ async function announce(spot: Spot) {
   // Already out: nothing to remind you of.
   if ((await api.activeCheckins()).some((c) => c.mine)) return;
   const drink = (await AsyncStorage.getItem('usualDrink')) || 'Bier';
-  const hours = Number(await AsyncStorage.getItem('visibleHours')) || 1;
+  const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
   confirm(
     t('Du bist bei {name}', { name: spot.name }),
     t('Möchtest du deinen Freunden Bescheid sagen?'),

@@ -120,6 +120,7 @@ function decided(s: State, c: Checkin | undefined, user: string, name: string, o
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
   noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
+  noMood: !!v.noMood,
 });
 const feeling = (m: { emoji: unknown; until: unknown }) =>
   ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
@@ -326,6 +327,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       const last = s.rung?.[pk];
       // Taking back only makes sense for somebody who heard of it.
       if (note.kind === 'retract') return !want || (last?.drink === note.drink && note.at - last.at < MAX_HOURS * HOUR);
+      if (note.kind === 'mood') return !want?.noMood;
       if (note.kind !== 'checkin') return true;
       if (want?.noFree && familyOf(note.drink) === 'Alkoholfrei') return false;
       if (want?.everyMinutes && last && note.at - last.at < want.everyMinutes * 60_000) return false;
@@ -968,8 +970,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       act(async (sk, s) => {
         s.mood = feeling({ emoji: emoji ?? '', until: emoji ? Date.now() + hours * HOUR : 0 });
         const note = { t: 'mood' as const, ...s.mood };
-        if (!(await quiet?.())) await tell(sk, s, note);
+        const silent = await quiet?.();
+        if (!silent) await tell(sk, s, note);
         await toMyDevices(sk, s, note, 24 * 3600).catch(() => {});
+        if (!silent && emoji) await wake(s, friendPubkeys(s), { kind: 'mood', from: getPublicKey(sk), name: s.name, drink: s.mood.emoji, at: Date.now() });
       }),
     notifyWishes: () => read((s) => s.notify ?? wishes({})),
     setNotifyWishes: (next) =>

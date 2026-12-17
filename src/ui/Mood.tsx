@@ -33,7 +33,7 @@ export function Mood({ title }: { title: string }) {
   };
   const mine = moods.find((m) => m.mine);
   const set = async (emoji: string | null) => {
-    await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 8);
+    await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 4);
     await reload();
   };
 

@@ -49,6 +49,8 @@ function words(note, german) {
     };
   if (note.kind === 'retract')
     return { title: german ? `↩ ${name} hat es zurückgenommen` : `↩ ${name} took it back`, body: drink };
+  if (note.kind === 'mood')
+    return { title: `${note.drink} ${name}`, body: german ? 'zeigt eine neue Stimmung.' : 'shows a new mood.' };
   if (note.kind === 'scold')
     return { title: german ? `👆 ${name} tadelt dich` : `👆 ${name} tells you off`, body: german ? 'Vergessen, dein Getränk einzutragen?' : 'Forgot to log your drink?' };
   if (note.kind === 'ask')
@@ -70,7 +72,7 @@ async function show(note, german) {
   const { title, body } = note?.kind
     ? words(note, german)
     : { title: german ? 'DurstRadar' : 'ThirstRadar', body: german ? '🍻 Bei deinen Freunden gibt es Neues.' : '🍻 News from your friends.' };
-  await self.registration.showNotification(title, { body, icon: 'notification-icon.png', badge: 'notification-badge.png', tag: note?.from ?? 'news', renotify: true });
+  await self.registration.showNotification(title, { body, icon: 'notification-icon.png', badge: 'notification-badge.png', tag: note?.kind === 'mood' ? `mood-${note.from}` : (note?.from ?? 'news'), renotify: true });
 }
 
 // The app itself asks for a notification, for what the local test friend does.

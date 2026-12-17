@@ -383,6 +383,10 @@ test('two friends: badges, drinking together and held-back notifications', async
 
   // Telling off rings too, whatever Bo wants to hear about check-ins.
   rings.length = 0;
+  await a.setMood('🥳', 4);
+  assert.deepEqual(rings.map((n) => [n.kind, n.drink]), [['mood', '🥳']]);
+  rings.length = 0;
+  await a.setMood(null, 4);
   await a.scold((await a.friends())[0].id);
   assert.deepEqual(rings.map((n) => n.kind), ['scold']);
 });
