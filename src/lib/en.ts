@@ -1586,4 +1586,6 @@ export const en: Record<string, string> = {
   'Kräutersegner': 'Herb Blesser',
   'Hexenmeister': 'Sorcerer',
   'Glastourist': 'Glass Tourist',
+  'Am Namen getragen': 'Worn next to your name',
+  'Ablegen': 'Take off',
 };

@@ -67,6 +67,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const all = badges(log, home, input.facts);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
+  const wearing = all.find((b) => b.icon === worn[0]);
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
@@ -142,6 +143,20 @@ export function Badges({ log }: { log: LogEntry[] }) {
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
+      {/* What you wear sits on top, dressed up like your card is for your friends. */}
+      {!needle && !open && wearing && (
+        <Card effect={wearing.rarity >= 1 ? { rarity: wearing.rarity, color: wearing.color } : undefined}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={{ fontSize: 30 }}>{wearing.icon}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Am Namen getragen')}</Text>
+              <Text style={{ color: wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
+            </View>
+            <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
+          </View>
+        </Card>
+      )}
       {!needle && !open && (
         <Card>
           <T>{t('📌 Angepinnt')}</T>
