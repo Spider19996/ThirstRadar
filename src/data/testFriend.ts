@@ -96,6 +96,10 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       if (id !== TEST_ID) return real.report(id);
       await setTestFriend({ since: 0 });
     },
+    dismissScolds: async () => {
+      if (await on()) await setTestFriend({ scolds: false });
+      await real.dismissScolds();
+    },
     scold: async (id) => {
       if (id !== TEST_ID) return real.scold(id);
     },

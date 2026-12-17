@@ -30,6 +30,7 @@ type Body =
   | { t: 'mood'; emoji: string; until: number }
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
+  | { t: 'scoldsSeen' }
   | { t: 'hosted'; mark: string }
   | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean }
   /** The drinker's answer to somebody who asked to join. */
@@ -61,6 +62,8 @@ type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
+  /** When each friend last told you off, and up to when you have taken note. */
+  scoldedAt?: Record<string, number>; scoldsSeen?: number;
   /** `checkin|friend` for everybody you said "come over" to. */
   hosted?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
@@ -454,6 +457,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'hosted') s.hosted = [...new Set([...(s.hosted ?? []), text(m.mark, 120)])].slice(-500);
     if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
     if (m.t === 'notify') s.notify = wishes(m);
+    if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
@@ -515,6 +519,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
+    if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
@@ -1032,6 +1037,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
         await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
       }),
+    dismissScolds: () =>
+      act(async (sk, s) => {
+        s.scoldsSeen = Date.now();
+        await toMyDevices(sk, s, { t: 'scoldsSeen' }, 24 * 3600).catch(() => {});
+      }),
     hosted: () => read((s) => s.hosted?.length ?? 0),
     scolds: () =>
       read((s) => ({
@@ -1039,7 +1049,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         got: s.scoldsGot?.length ?? 0,
         today: (s.scoldsGot ?? []).flatMap((mark) => {
           const [day, id] = mark.split('|');
-          return day === dayOf(Date.now()) && s.friends[id] ? [s.friends[id].nickname || s.friends[id].name] : [];
+          return day === dayOf(Date.now()) && s.friends[id] && (s.scoldedAt?.[id] ?? 1) > (s.scoldsSeen ?? 0) ? [s.friends[id].nickname || s.friends[id].name] : [];
         }),
       })),
     moods: () =>

@@ -95,6 +95,9 @@ export default function Home() {
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
           <Text style={{ fontSize: 28 }}>👆</Text>
           <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{t('{names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => { setScolded([]); api.dismissScolds().catch(console.warn); }}>
+            <Text style={{ color: RED, fontSize: 20 }}>✕</Text>
+          </Pressable>
         </View>
       )}
       {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}

@@ -480,6 +480,11 @@ test('scolding counts once a day however often it is done, and test mode keeps f
   await a.scold(bea.id);
   assert.equal((await a.scolds()).given, 1);
   assert.deepEqual((await b.api.scolds()).today, ['Ari']);
+  // Taken note of, it goes away until it happens again.
+  await b.api.dismissScolds();
+  assert.deepEqual((await b.api.scolds()).today, []);
+  await a.scold(bea.id);
+  assert.deepEqual((await b.api.scolds()).today, ['Ari']);
 
   testing = true;
   await a.checkIn({ drink: 'Bier' });
