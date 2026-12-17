@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { registerForPush } from '@/lib/device';
 import { useLangChoice } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
+import { keepAppFiles } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
 import { DialogHost } from '@/ui';
 import { BadgeWatch } from '@/ui/BadgeWatch';
@@ -65,6 +66,8 @@ function Screens() {
     </>
   );
 }
+
+keepAppFiles();
 
 export default function Layout() {
   const { colors, dark } = useTheme();

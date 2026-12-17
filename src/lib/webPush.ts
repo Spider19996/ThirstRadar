@@ -41,3 +41,8 @@ export async function ringMyself(note: PushNote) {
   else (await navigator.serviceWorker.ready).active?.postMessage({ note: later });
   return true;
 }
+
+/** Also without notifications: the service worker keeps the app's files for the next start. */
+export function keepAppFiles() {
+  if ('serviceWorker' in navigator && !__DEV__) navigator.serviceWorker.register(`${base}/sw.js`).catch(console.warn);
+}

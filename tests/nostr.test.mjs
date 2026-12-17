@@ -160,6 +160,8 @@ function history(home) {
     add(new Date(2026, m - 1, d, 18));
   add(new Date(2027, 5, 1, 18));
   add(new Date(2028, 5, 1, 9), { drink: 'Kaffee' });
+  // Water beside something else, and meetings without alcohol.
+  for (let d = 1; d <= 10; d++) for (const drink of ['Wasser', 'Alkoholfrei']) add(new Date(2028, 6, d, 18), { drink });
   // Many friends, big rounds, places and journeys, and a lot of company at home.
   for (let i = 0; i < 120; i++)
     add(new Date(2027, 0, 1 + i, 18), {
@@ -177,7 +179,7 @@ test('at least 100 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 1, friends: 1, scoldsGiven: 50, scoldsGot: 50 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 1, friends: 1, scoldsGiven: 50, scoldsGot: 50, hosted: 10 });
   assert.ok(all.length >= 100, `${all.length}`);
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);
   assert.deepEqual(all.filter((b) => b.have < b.need).map((b) => b.title), []);

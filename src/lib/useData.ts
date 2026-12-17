@@ -2,7 +2,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { refreshMs } from '@/data';
+import { api, refreshMs } from '@/data';
 import { showError } from '@/ui';
 
 /** Loads when the screen appears, on every return to it and every few seconds. `load` must be stable. */
@@ -20,7 +20,9 @@ export function useData<T>(load: () => Promise<T>, initial: T) {
     const refresh = () => load().then(setData).catch(console.warn);
     refresh();
     const timer = setInterval(refresh, refreshMs);
-    return () => clearInterval(timer);
+    // Stored data is shown at once; this brings in what the relays had on top.
+    const stop = api.onSynced(refresh);
+    return () => { clearInterval(timer); stop(); };
   }, [load]);
   return [data, reload] as const;
 }

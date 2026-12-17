@@ -79,6 +79,10 @@ export interface Api {
   decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
   /** Reminds a friend who did not log their drink; counts once a day for each friend. */
   scold(id: string): Promise<void>;
+  /** How often you said "come over". */
+  hosted(): Promise<number>;
+  /** Called after news was fetched from the relays. */
+  onSynced(cb: () => void): () => void;
   /** How often you scolded and were scolded, and who did today. */
   scolds(): Promise<{ given: number; got: number; today: string[] }>;
   moods(): Promise<Mood[]>;

@@ -29,6 +29,7 @@ type Body =
   | { t: 'mood'; emoji: string; until: number }
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
+  | { t: 'hosted'; mark: string }
   | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean }
   /** The drinker's answer to somebody who asked to join. */
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
@@ -57,6 +58,8 @@ type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
+  /** `checkin|friend` for everybody you said "come over" to. */
+  hosted?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
@@ -209,12 +212,17 @@ export function createLink(relays: string[]) {
   return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
 }
 
-export function createNostrApi({ keyStore, data, defaultRelays, push, extras, quiet }: {
+export function createNostrApi({ keyStore, data, defaultRelays, push, extras, quiet, reuseMs }: {
   keyStore: Store; data: Store; defaultRelays: string[];
   /** Settings kept outside the account's state that your other devices should have too. */
   extras?: Store;
   /** Test mode: check-ins, moods and entries stay on your own devices. */
   quiet?: () => Promise<boolean>;
+  /**
+   * Screens are answered from what is stored, and the relays are asked behind their back at most
+   * this often. Without it every question waits for the relays.
+   */
+  reuseMs?: number;
   push?: (tokens: string[], note: PushNote) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
@@ -376,6 +384,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
     if (m.t === 'mood') s.mood = feeling(m);
+    if (m.t === 'hosted') s.hosted = [...new Set([...(s.hosted ?? []), text(m.mark, 120)])].slice(-500);
     if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
     if (m.t === 'notify') s.notify = wishes(m);
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
@@ -497,6 +506,20 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
   }
 
+  let syncedAt = 0;
+  let refreshing = false;
+  const synced = new Set<() => void>();
+  function refresh(sk: Uint8Array) {
+    if (refreshing) return;
+    refreshing = true;
+    queued(async () => {
+      // Signed out or switched in the meantime: nothing to fetch for.
+      if ((await keyStore.get()) !== toHex(sk)) return;
+      await sync(sk);
+      synced.forEach((l) => l());
+    }).catch(console.warn).finally(() => void (refreshing = false));
+  }
+
   async function sync(sk: Uint8Array) {
     const s = await load();
     const me = getPublicKey(sk);
@@ -531,6 +554,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     linkTogether(s.log, s.histories);
     await syncLog(sk, s).catch(() => {});
     await save(s);
+    syncedAt = Date.now();
     if (s.secret !== code) await publishProfile();
     return s;
   }
@@ -549,7 +573,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   const read = <T>(fn: (s: State) => T) =>
     queued(async () => {
       const sk = await secretKey();
-      return fn(sk ? await sync(sk) : empty());
+      if (!sk) return fn(empty());
+      if (!reuseMs) return fn(await sync(sk));
+      if (Date.now() - syncedAt >= reuseMs) refresh(sk);
+      return fn(await load());
     });
 
   const friendPubkeys = (s: State) => Object.keys(s.friends).filter((pk) => s.friends[pk].state === 'friend');
@@ -561,6 +588,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     });
 
   return {
+    onSynced(cb) {
+      synced.add(cb);
+      return () => void synced.delete(cb);
+    },
     watchSession(cb) {
       listeners.add(cb);
       publishProfile().catch(() => cb(null));
@@ -849,6 +880,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         const me = getPublicKey(sk);
         const note = { t: 'decision' as const, id: key.split(':')[1], user: userId, name: asked.name, ok };
         await send(sk, s, userId, note, MAX_HOURS * 3600);
+        if (ok) {
+          const mark = `${key}|${userId}`;
+          s.hosted = [...new Set([...(s.hosted ?? []), mark])].slice(-500);
+          await toMyDevices(sk, s, { t: 'hosted', mark }, 30 * 24 * 3600).catch(() => {});
+        }
         await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
         await tell(sk, s, note, friendPubkeys(s).filter((pk) => pk !== userId));
         decided(s, c, userId, asked.name, ok, Date.now());
@@ -867,6 +903,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
         await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
       }),
+    hosted: () => read((s) => s.hosted?.length ?? 0),
     scolds: () =>
       read((s) => ({
         given: s.scoldsGiven?.length ?? 0,

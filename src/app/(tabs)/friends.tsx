@@ -99,7 +99,7 @@ export default function Friends() {
             {f.state === 'friend' && (
               <Chip wide label={`👆 ${t('Tadeln')}`} onPress={async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); }} />
             )}
-            <Chip wide label={`⋯ ${t('Mehr')}`} onPress={() => setMenu(f)} />
+            <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
         </Card>
       ))}

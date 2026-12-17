@@ -26,15 +26,9 @@ import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
 
-// Three wordings on trial, the next one after every reload.
-const JOIN = ['🙋 Mittrinker erlaubt?', '🏃 Nachzügler erlaubt?', '🥲 Trinkst du immer alleine?'];
-const joinTurn = AsyncStorage.getItem('joinTurn').then(async (last) => {
-  const next = (Number(last ?? -1) + 1) % JOIN.length;
-  await AsyncStorage.setItem('joinTurn', String(next));
-  return next;
-});
-
 const RED = '#ef4444';
+
+const JOIN = 'Trinkst du immer alleine? 🥲';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
@@ -43,10 +37,6 @@ export default function Home() {
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    joinTurn.then(setTurn).catch(console.warn);
-  }, []);
   const [more, setMore] = useState(false);
   const colors = useColors();
   const maxWidth = useContentWidth();
@@ -107,8 +97,8 @@ export default function Home() {
         <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
           <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🙋 {name} will mittrinken', { name: r.name })}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip wide label={t('Komm ran')} selected onPress={() => act(api.decide(c.id, r.userId, true))} />
-            <Chip wide label={t('Heute nicht')} onPress={() => act(api.decide(c.id, r.userId, false))} />
+            <Chip wide label={t('Komm ran')} color="#15803d" onPress={() => act(api.decide(c.id, r.userId, true))} />
+            <Chip wide label={t('Heute nicht')} color="#dc2626" onPress={() => act(api.decide(c.id, r.userId, false))} />
           </View>
         </View>
       )))}
@@ -168,7 +158,7 @@ export default function Home() {
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Chip
                   wide
-                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN[turn])}
+                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
                   selected={answer === 'coming' || answer === 'ask'}
                   onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                 />

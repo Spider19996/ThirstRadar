@@ -152,8 +152,10 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
 }
 
 /** Small action inside a card. With only an icon, `label` is what screen readers say. */
-export function Chip({ icon, label, onPress, selected, wide }: {
+export function Chip({ icon, label, onPress, selected, wide, color }: {
   icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
+  /** A filled button in this colour. */
+  color?: string;
 }) {
   const c = useColors();
   return (
@@ -163,10 +165,10 @@ export function Chip({ icon, label, onPress, selected, wide }: {
       accessibilityState={{ selected }}
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       style={({ pressed }) => ({
-        flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: selected ? c.accent : c.bg, opacity: pressed ? 0.6 : 1,
+        flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: pressed ? 0.6 : 1,
       })}>
-      <Text style={{ color: selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600' }}>{icon ?? label}</Text>
+      <Text style={{ color: color ? '#fff' : selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{icon ?? label}</Text>
     </Pressable>
   );
 }

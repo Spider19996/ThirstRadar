@@ -49,7 +49,7 @@ function isAscensionDay(d: Date) {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
@@ -93,6 +93,21 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
   const areas = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 10)},${Math.round(e.position.lng * 10)}`));
+
+  // Days with water next to something else, meetings you stayed sober at, and how long you are here.
+  const watered = distinct(log.filter((e) => e.drink === 'Wasser' && log.some((o) => o.drink !== 'Wasser' && day(o) === day(e))).map(day));
+  const sober = met.filter((e) => e.drinks.every((d) => familyOf(d) === 'Alkoholfrei' && d !== 'Kaffee')).length;
+  // Cells of about fifty kilometres.
+  const regions = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 2)},${Math.round(e.position.lng * 2)}`));
+  const age = log.length ? Math.floor((Math.max(now, ...log.map((e) => e.at)) - Math.min(...log.map((e) => e.at))) / 86_400_000) : 0;
+  // The most weeks in a row with the same friend.
+  const week = (at: number) => Math.floor((at / 86_400_000 + 3) / 7);
+  const round = Math.max(0, ...[...new Set(friends)].map((id) => {
+    const weeks = [...new Set(met.filter((e) => e.with.includes(id)).map((e) => week(e.at)))].sort((a, b) => a - b);
+    let best = 0, run = 0;
+    weeks.forEach((w, i) => (best = Math.max(best, (run = i && w === weeks[i - 1] + 1 ? run + 1 : 1))));
+    return best;
+  }));
 
   // The longest stretch without an entry, including the one that is running now.
   const stamps = log.map((e) => e.at).sort((a, b) => a - b);
@@ -267,6 +282,14 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Leicht', '🙈', 'Vergesser', 'Insgesamt 1-mal getadelt worden', facts?.scoldsGot ?? 0, 1],
       ['Mittel', '🐌', 'Trödler', 'Insgesamt 10-mal getadelt worden', facts?.scoldsGot ?? 0, 10],
       ['Schwer', '🦥', 'Dauerschläfer', 'Insgesamt 50-mal getadelt worden', facts?.scoldsGot ?? 0, 50],
+    ],
+    'Besonderes': [
+      ['Mittel', '🫗', 'Wasserträger', 'An 10 Tagen auch ein Wasser eingetragen', watered, 10],
+      ['Mittel', '🚘', 'Fahrer', 'Bei 5 Treffen nur Alkoholfreies gehabt', sober, 5],
+      ['Mittel', '🛂', 'Landstreicher', 'Einträge in fünf Gegenden, die etwa 50 km auseinander liegen', regions, 5],
+      ['Schwer', '🎂', 'Jubilar', 'Seit einem Jahr dabei: 365 Tage nach deinem ersten Eintrag', age, 365],
+      ['Mittel', '🤗', 'Türsteher', 'Insgesamt 10-mal „Komm ran“ gesagt', facts?.hosted ?? 0, 10],
+      ['Schwer', '🧩', 'Stammrunde', 'Vier Wochen hintereinander denselben Freund getroffen', round, 4],
     ],
     'Pausen': [
       ['Leicht', '🌬️', 'Durchatmer', 'Eine Pause von mindestens 3 Tagen ohne Eintrag', pause, 3],

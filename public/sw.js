@@ -3,6 +3,24 @@
 // already decrypted it. A push without content (from an older app) gets a general text.
 self.addEventListener('install', () => self.skipWaiting());
 
+// The app's own files carry their content's fingerprint in the name, so a stored one is never stale.
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET' || !event.request.url.includes('/_expo/static/')) return;
+  event.respondWith(
+    caches.open('app').then(async (cache) => {
+      const stored = await cache.match(event.request);
+      if (stored) return stored;
+      const fresh = await fetch(event.request);
+      if (fresh.ok) {
+        await cache.put(event.request, fresh.clone());
+        // Old versions go, oldest first.
+        for (const old of (await cache.keys()).slice(0, -60)) await cache.delete(old);
+      }
+      return fresh;
+    }),
+  );
+});
+
 /** The app leaves the nicknames here; a notification may show them instead of the real name. */
 async function nameFor(note) {
   try {
