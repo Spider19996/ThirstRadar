@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Badges reward company and variety. None of them counts how much or how long somebody drinks: a meeting counts once a day.
+// Badges reward company and variety. None of them counts how much somebody drinks: a day counts once. The streaks are the one exception
+// to not rewarding how often.
 import { t } from './i18n.ts';
 import type { LogEntry, Position } from '../data/types';
 import { meters } from './geo.ts';
@@ -101,6 +102,13 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const alcoholic = met.flatMap((e) => e.drinks).filter((name) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0));
   const spirits = distinct(alcoholic);
   const families = distinct(alcoholic.map(familyOf));
+  // The most days in a row with alcohol. A day lasts until six in the morning, so that one long night is one day.
+  const boozed = [...new Set(log.filter((e) => BASE_DRINKS.some((d) => d.name === e.drink && d.abv > 0)).map((e) => {
+    const d = new Date(e.at - 6 * 3_600_000);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  }))].sort((a, b) => a - b);
+  let streak = 0;
+  for (let i = 0, run = 0; i < boozed.length; i++) streak = Math.max(streak, (run = i && boozed[i] === boozed[i - 1] + 1 ? run + 1 : 1));
   const guests = distinct(atHome.flatMap((e) => e.with));
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
@@ -331,6 +339,14 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '⛱️', 'Sommerspritz', 'Ein Treffen mit Aperol Spritz im Juni, Juli oder August', during(['Aperol Spritz'], (d) => d.getMonth() >= 5 && d.getMonth() <= 7), 1],
       ['Mittel', '🌰', 'Festzelt', 'Ein Treffen mit Bier im September oder Oktober', during(['Bier'], (d) => d.getMonth() === 8 || d.getMonth() === 9), 1],
       ['Leicht', '🌃', 'Wochenendbier', 'Ein Treffen mit Bier an einem Freitag oder Samstag', during(['Bier'], (d) => d.getDay() === 5 || d.getDay() === 6), 1],
+    ],
+    'Serien': [
+      ['Leicht', '🐫', 'Nachschlag', 'An 2 Tagen am Stück etwas Alkoholisches eingetragen', streak, 2],
+      ['Leicht', '🎬', 'Trilogie', 'An 3 Tagen am Stück etwas Alkoholisches eingetragen', streak, 3],
+      ['Mittel', '🚂', 'Werkwoche', 'An 5 Tagen am Stück etwas Alkoholisches eingetragen', streak, 5],
+      ['Mittel', '📆', 'Durchzecher', 'An 7 Tagen am Stück etwas Alkoholisches eingetragen', streak, 7],
+      ['Schwer', '🦾', 'Dauerläufer', 'An 14 Tagen am Stück etwas Alkoholisches eingetragen', streak, 14],
+      ['Schwer', '🚒', 'Eiserne Leber', 'An 30 Tagen am Stück etwas Alkoholisches eingetragen', streak, 30],
     ],
     'Alkoholfrei und Kaffee': [
       ['Leicht', '💧', 'Klardenker', 'An 1 Tag etwas Alkoholfreies eingetragen (Kaffee zählt nicht)', free, 1],
