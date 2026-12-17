@@ -276,7 +276,7 @@ export function Tile({ icon, label, selected, onPress, onLongPress }: { icon?: s
         onLongPress={onLongPress}
         // A long press on a phone would otherwise select the text instead of opening the kinds.
         {...{ onContextMenu: (e: { preventDefault(): void }) => e.preventDefault() }}
-        style={{ userSelect: 'none', flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg }}>
+        style={{ flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg }}>
         {!!icon && <Text selectable={false} style={{ fontSize: 20 }}>{icon}</Text>}
         <Text selectable={false} numberOfLines={1} style={{ maxWidth: '100%', fontSize: 12, fontWeight: '600', color: selected ? c.onAccent : c.text }}>{label}</Text>
       </Pressable>
