@@ -5,6 +5,11 @@ self.addEventListener('install', () => self.skipWaiting());
 
 // The app's own files carry their content's fingerprint in the name, so a stored one is never stale.
 self.addEventListener('fetch', (event) => {
+  // The page itself is always asked for anew, or a phone keeps showing the old version for a while.
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(event.request)));
+    return;
+  }
   if (event.request.method !== 'GET' || !event.request.url.includes('/_expo/static/')) return;
   event.respondWith(
     caches.open('app').then(async (cache) => {
