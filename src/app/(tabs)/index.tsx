@@ -26,9 +26,13 @@ import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
 
-// Three wordings on trial, a different one from check-in to check-in.
+// Three wordings on trial, the next one after every reload.
 const JOIN = ['🙋 Mittrinker erlaubt?', '🏃 Nachzügler erlaubt?', '🥲 Trinkst du immer alleine?'];
-const joinLabel = (id: string) => JOIN[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % JOIN.length];
+const joinTurn = AsyncStorage.getItem('joinTurn').then(async (last) => {
+  const next = (Number(last ?? -1) + 1) % JOIN.length;
+  await AsyncStorage.setItem('joinTurn', String(next));
+  return next;
+});
 
 const RED = '#ef4444';
 
@@ -39,6 +43,10 @@ export default function Home() {
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    joinTurn.then(setTurn).catch(console.warn);
+  }, []);
   const [more, setMore] = useState(false);
   const colors = useColors();
   const maxWidth = useContentWidth();
@@ -159,7 +167,7 @@ export default function Home() {
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Chip
                   wide
-                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : joinLabel(c.id))}
+                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN[turn])}
                   selected={answer === 'coming' || answer === 'ask'}
                   onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                 />

@@ -8,7 +8,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
 import { useSession } from '@/lib/session';
-import { Button, Card, confirm, Input, showError, T, useColors } from '.';
+import { Button, Card, Chip, confirm, Input, showError, T, useColors } from '.';
 import { Scanner } from './Scanner';
 
 /** Everything for connecting with somebody: scan or type their code, or show your own. */
@@ -18,6 +18,7 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
   const [short, setShort] = useState('');
+  const [info, setInfo] = useState(false);
   // A new code after each request, or a new one asked for, has to be published again.
   useEffect(() => {
     api.shareCode().then(setShort).catch(showError);
@@ -59,19 +60,38 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
       </View>
 
       <Card>
-        <T big>{t('Dein Einladungscode')}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flexShrink: 1 }}>
+            <T big>{t('Dein Einladungscode')}</T>
+          </View>
+          <Chip icon="ⓘ" label={t('Erklärung')} selected={info} onPress={() => setInfo(!info)} />
+        </View>
+        {info && (
+          <T dim>
+            {t('So werdet ihr Freunde: Dein Freund öffnet in der App „Freunde“, dann „Freund hinzufügen“, und tippt deinen Code ein oder scannt den QR-Code. Du bekommst eine Anfrage und nimmst sie unter „Freunde“ an. Erst dann seht ihr euch gegenseitig. Über „Einladung teilen“ schickst du Code und Link zum Beispiel per WhatsApp.')}
+            {` ${me.keepCode ? t('Dein Code bleibt gültig, bis du einen neuen erzeugst.') : t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}
+          </T>
+        )}
         <Text selectable style={{ color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
-        <T dim>{t('Dein Freund tippt ihn in der App ein oder scannt dort den QR-Code.')}{me.keepCode ? '' : ` ${t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}</T>
         <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
           <QRCode value={link} size={160} />
         </View>
         {!!short && <Button title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />}
-        {!!short && <Button title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />}
-        <Button
-          title={t('Neuen Code erzeugen')}
-          secondary
-          onPress={() => confirm(t('Neuer Code?'), t('Der alte Einladungscode gilt dann nicht mehr.'), t('Neuen Code erzeugen'), () => api.renewCode())}
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {!!short && (
+            <View style={{ flex: 1 }}>
+              <Button small title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Button
+              small
+              title={t('Neuer Code')}
+              secondary
+              onPress={() => confirm(t('Neuer Code?'), t('Der alte Einladungscode gilt dann nicht mehr.'), t('Neuen Code erzeugen'), () => api.renewCode())}
+            />
+          </View>
+        </View>
       </Card>
     </>
   );

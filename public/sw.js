@@ -42,6 +42,7 @@ function words(note, german) {
 }
 
 async function show(note, german) {
+  if (note?.delay) await new Promise((done) => setTimeout(done, Math.min(note.delay, 10) * 1000));
   if (note?.kind) note.name = await nameFor(note);
   const { title, body } = note?.kind
     ? words(note, german)

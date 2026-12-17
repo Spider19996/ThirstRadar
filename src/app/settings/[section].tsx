@@ -13,6 +13,7 @@ import { mapHtml } from '@/lib/mapHtml';
 import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
+import type { PushNote } from '@/data/push';
 import { getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
 import { DrinkPicker } from '@/ui/DrinkPicker';
@@ -218,6 +219,33 @@ function Visible() {
   );
 }
 
+function MoodHours() {
+  const [hours, setHours] = useState(8);
+  useEffect(() => {
+    AsyncStorage.getItem('moodHours').then((h) => h && setHours(Number(h)));
+  }, []);
+  return (
+    <>
+      <T big>{t('Stimmung')}</T>
+      <T dim>{t('Verschwindet nach')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[2, 4, 8, 24].map((h) => (
+          <Chip
+            key={h}
+            wide
+            label={`${h} h`}
+            selected={h === hours}
+            onPress={async () => {
+              setHours(h);
+              await AsyncStorage.setItem('moodHours', String(h));
+            }}
+          />
+        ))}
+      </View>
+    </>
+  );
+}
+
 function Privacy() {
   const me = useSession()!;
   return (
@@ -227,6 +255,7 @@ function Privacy() {
       <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       <Notify />
       <Visible />
+      <MoodHours />
     </>
   );
 }
@@ -395,7 +424,34 @@ function DrinkStrength() {
 
 const flip = (since: number) => (since ? 0 : Date.now());
 
-const clock = () => Date.now();
+/** Rings this device a few seconds later, as the test friend. */
+async function testRing(kind: PushNote['kind'], friend: TestFriend) {
+  const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: friend.drink, place: friend.place, at: Date.now() });
+  if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
+}
+
+const TESTS: [PushNote['kind'], string][] = [
+  ['checkin', 'Freund sagt Bescheid'],
+  ['scold', 'Du wirst getadelt'],
+  ['ask', 'Freund will mittrinken'],
+  ['accepted', 'Antwort: Komm ran'],
+  ['declined', 'Antwort: Heute nicht'],
+  ['coming', 'Freund ist dabei'],
+  ['cheers', 'Freund prostet dir zu'],
+  ['retract', 'Freund nimmt zurück'],
+];
+
+function TestNotifications() {
+  return (
+    <Card>
+      <T big>{t('Test-Benachrichtigungen')}</T>
+      <T dim>{t('Kommt nach 5 Sekunden. Du kannst die App in der Zeit verlassen.')}</T>
+      {TESTS.map(([kind, label]) => (
+        <Button key={kind} title={t(label)} secondary onPress={async () => testRing(kind, await getTestFriend())} />
+      ))}
+    </Card>
+  );
+}
 
 function TestFriendSettings() {
   const [friend, setFriend] = useState<TestFriend>();
@@ -405,10 +461,7 @@ function TestFriendSettings() {
   if (!friend) return null;
   const change = async (c: Partial<TestFriend>) => setFriend(await setTestFriend(c));
   // What would ring from a real friend rings from this one too.
-  const ring = async (kind: 'checkin' | 'ask' | 'scold') => {
-    const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: friend.drink, place: friend.place, at: clock() });
-    if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
-  };
+  const ring = (kind: PushNote['kind']) => testRing(kind, friend);
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
     <Card>
@@ -444,6 +497,7 @@ function Developer() {
       <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
       <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
       {quiet && <TestFriendSettings />}
+      <TestNotifications />
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary

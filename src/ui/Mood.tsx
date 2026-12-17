@@ -8,8 +8,10 @@ import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
-import { Card, Chip, Strip, T, useColors } from '.';
+import { Card, Chip, Input, showError, T, useColors } from '.';
 
+// The favourites to start with, and more to pick from after a long press.
+const MORE = ['🤣', '😊', '😍', '🤪', '😇', '🤓', '🫠', '😬', '🙄', '😤', '😭', '🤯', '🥶', '🤢', '🥴', '🤗', '🫡', '💪', '🎉', '🍷', '☕', '🏖️', '💼', '📚', '🎮', '⚽', '🚴', '🛌', '❤️', '💔', '🔥', '👻'];
 const MOODS = ['🤩', '😄', '😎', '🥳', '🙂', '😐', '😴', '🥱', '😩', '😢', '😡', '🤒', '🥵', '🤔', '🍻', '🏠'];
 const load = () => api.moods();
 
@@ -20,13 +22,20 @@ export function Mood({ title }: { title: string }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
-  const [hours, setHours] = useState(8);
+  const [favourites, setFavourites] = useState(MOODS);
+  const [editing, setEditing] = useState(false);
+  const [custom, setCustom] = useState('');
   useEffect(() => {
-    AsyncStorage.getItem('moodHours').then((h) => h && setHours(Number(h)));
+    AsyncStorage.getItem('moodFavorites').then((f) => f && setFavourites(JSON.parse(f)));
   }, []);
+  const toggle = async (emoji: string) => {
+    const next = favourites.includes(emoji) ? favourites.filter((e) => e !== emoji) : [...favourites, emoji];
+    setFavourites(next);
+    await AsyncStorage.setItem('moodFavorites', JSON.stringify(next));
+  };
   const mine = moods.find((m) => m.mine);
-  const set = async (emoji: string | null, length = hours) => {
-    await api.setMood(emoji, length);
+  const set = async (emoji: string | null) => {
+    await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 8);
     await reload();
   };
 
@@ -58,27 +67,41 @@ export function Mood({ title }: { title: string }) {
       {open && (
         <Card>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
-          <Strip>
-            {MOODS.map((emoji) => (
-              <Chip key={emoji} label={emoji} icon={emoji} selected={mine?.emoji === emoji} onPress={() => set(mine?.emoji === emoji ? null : emoji)} />
-            ))}
-          </Strip>
-          <T dim>{t('Verschwindet nach')}</T>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[2, 4, 8, 24].map((h) => (
-              <Chip
-                key={h}
-                wide
-                label={`${h} h`}
-                selected={h === hours}
-                onPress={async () => {
-                  setHours(h);
-                  await AsyncStorage.setItem('moodHours', String(h));
-                  if (mine) await set(mine.emoji, h);
-                }}
-              />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {(editing ? [...new Set([...favourites, ...MOODS, ...MORE])] : favourites).map((emoji) => (
+              <Pressable
+                key={emoji}
+                accessibilityRole="button"
+                accessibilityLabel={emoji}
+                accessibilityState={{ selected: editing ? favourites.includes(emoji) : mine?.emoji === emoji }}
+                onPress={() => (editing ? toggle(emoji) : set(mine?.emoji === emoji ? null : emoji)).catch(showError)}
+                onLongPress={() => setEditing(!editing)}
+                // A long press on a phone would otherwise open the text menu.
+                {...{ onContextMenu: (e: { preventDefault(): void }) => e.preventDefault() }}
+                style={{ width: 44, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: (editing ? favourites.includes(emoji) : mine?.emoji === emoji) ? colors.accent : colors.bg }}>
+                <Text selectable={false} style={{ fontSize: 20 }}>{emoji}</Text>
+              </Pressable>
             ))}
           </View>
+          {editing && (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Input placeholder={t('Eigenes Emoji')} value={custom} onChangeText={setCustom} maxLength={16} />
+              </View>
+              <Chip
+                icon="＋"
+                label={t('Zu den Favoriten')}
+                onPress={async () => {
+                  const emoji = custom.trim();
+                  if (!/^\p{Extended_Pictographic}/u.test(emoji)) return;
+                  if (!favourites.includes(emoji)) await toggle(emoji);
+                  setCustom('');
+                }}
+              />
+            </View>
+          )}
+          <T dim>{editing ? t('Antippen wählt deine Favoriten aus.') : t('Lange drücken für Favoriten.')}</T>
+          {editing && <Chip label={t('Fertig')} onPress={() => setEditing(false)} />}
         </Card>
       )}
     </>

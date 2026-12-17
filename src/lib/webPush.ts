@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Push for the web app, also on iPhones once it is on the home screen (iOS 16.4 or later).
-import type { PushNote } from '@/data/push';
+import { canForward, sendPush, type PushNote } from '@/data/push';
 
 const vapid = process.env.EXPO_PUBLIC_VAPID_KEY;
 const base = process.env.EXPO_BASE_URL ?? '';
@@ -29,10 +29,15 @@ export async function shareNotifyNames(friends: { id: string; name: string; ownN
   await (await caches.open('notify')).put('names.json', new Response(JSON.stringify({ mode, names })));
 }
 
-/** Rings this device itself, as a friend's push would. False without permission. */
+/**
+ * Rings this device itself after 5 s, the way a friend's push would arrive. The service worker does
+ * the waiting, as a phone pauses an app that is left. False without permission.
+ */
 export async function ringMyself(note: PushNote) {
-  if (!webPushAllowed()) return false;
-  await subscribe();
-  (await navigator.serviceWorker.ready).active?.postMessage({ note });
+  if (!webPushPossible() || (await Notification.requestPermission()) !== 'granted') return false;
+  const token = await subscribe();
+  const later = { ...note, delay: 5 };
+  if (canForward) await sendPush([token], later);
+  else (await navigator.serviceWorker.ready).active?.postMessage({ note: later });
   return true;
 }

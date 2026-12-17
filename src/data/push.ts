@@ -13,9 +13,12 @@ export type PushNote = {
   /** Whether a spot on the map came with it. */
   spot?: boolean;
   at: number;
+  /** Seconds the service worker waits before showing it; only for tests. */
+  delay?: number;
 };
 
 const url = process.env.EXPO_PUBLIC_PUSH_URL;
+export const canForward = !!url;
 
 const fromBase64 = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));

@@ -118,7 +118,7 @@ const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
   noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
 });
 const feeling = (m: { emoji: unknown; until: unknown }) =>
-  ({ emoji: text(m.emoji, 8), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
+  ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];

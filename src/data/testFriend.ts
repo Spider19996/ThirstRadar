@@ -3,6 +3,7 @@
 // You decide in the developer settings what they are doing; nothing about them is ever sent.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { ringMyself } from '@/lib/webPush';
 import type { Api, Checkin, Friend, ResponseKind } from './types';
 
 export const TEST_ID = 'test';
@@ -79,7 +80,10 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     },
     respond: async (id, kind) => {
       if (id !== TEST_ID) return real.respond(id, kind);
-      await setTestFriend({ answer: kind ?? undefined });
+      const f = await setTestFriend({ answer: kind ?? undefined });
+      // Their answer rings like a real one. Without permission it just shows in the list.
+      if (kind === 'ask' && f.says !== 'open')
+        await ringMyself({ kind: f.says === 'yes' ? 'accepted' : 'declined', from: TEST_ID, name: f.name, drink: f.drink, place: f.place, at: Date.now() });
     },
     decide: async (id, userId, ok) => {
       if (userId !== TEST_ID) return real.decide(id, userId, ok);
