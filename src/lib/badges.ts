@@ -409,9 +409,9 @@ export const wornLabel = (icons?: string[]) => {
 };
 /** The colour of the worn badge, so that others see how rare it is. */
 export const wornColor = (icons?: string[]) => (icons?.[0] ? known.find((b) => b.icon === icons[0])?.color : undefined);
-/** From red on a worn badge also dresses up the whole card of its wearer. */
+/** A worn badge that is not white also dresses up the whole card of its wearer. */
 export const wornEffect = (icons?: string[]) => {
   const badge = icons?.[0] ? known.find((b) => b.icon === icons[0]) : undefined;
-  return badge && badge.rarity >= 4 ? { rarity: badge.rarity, color: badge.color } : undefined;
+  return badge && badge.rarity >= 1 ? { rarity: badge.rarity, color: badge.color } : undefined;
 };
 
