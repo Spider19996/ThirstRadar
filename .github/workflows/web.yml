@@ -48,3 +48,21 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # Only the three newest deployments are kept in the list; the published site is one of them.
+  tidy:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      deployments: write
+    steps:
+      - name: Delete old deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[].id' > all.txt
+          # Newest first. A deployment has to be inactive before it can be deleted.
+          tail -n +4 all.txt | while read -r id; do
+            gh api --silent -X POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=inactive
+            gh api --silent -X DELETE "repos/$GITHUB_REPOSITORY/deployments/$id"
+          done
