@@ -1,44 +1,124 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Every emoji in tabs, as on a keyboard, without opening one.
-import { useState } from 'react';
+// Every emoji in tabs, as on a keyboard, with a search over their names.
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { EMOJI_GROUPS } from '@/lib/emojis';
-import { t } from '@/lib/i18n';
-import { showError, useColors } from '.';
+import { EMOJI_GROUPS, EMOJI_NAMES_DE, EMOJI_NAMES_EN } from '@/lib/emojis';
+import { locale, t } from '@/lib/i18n';
+import { Input, showError, T, useColors } from '.';
 
-/** `first` fills the tab in front, the favourites or suggestions. */
-export function EmojiPicker({ first, selected, onPick }: { first: readonly string[]; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
+const search = (query: string) => {
+  const names = locale().startsWith('de') ? EMOJI_NAMES_DE : EMOJI_NAMES_EN;
+  return names.split('\n').flatMap((line) => {
+    const [emoji, words] = line.split('\t');
+    return words.includes(query) ? [emoji] : [];
+  }).slice(0, 80);
+};
+
+type Props = {
+  /** Fills the tab in front, the favourites or suggestions. */
+  first: readonly string[];
+  selected: (emoji: string) => boolean;
+  onPick: (emoji: string) => unknown;
+  /** Lets the front tab be sorted: hold one and drag it. */
+  onReorder?: (next: string[]) => unknown;
+};
+
+export function EmojiPicker({ first, selected, onPick, onReorder }: Props) {
   const colors = useColors();
   const [tab, setTab] = useState(0);
-  const emojis = tab ? EMOJI_GROUPS[tab - 1].emojis.split(' ') : first;
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const sortable = !!onReorder && !tab && !needle;
+  // The order while something is being dragged.
+  const [draft, setDraft] = useState<{ order: string[]; lifted: string }>();
+  const held = useRef<{ emoji: string; timer?: ReturnType<typeof setTimeout>; dragging: boolean; moved: boolean }>(null);
+  const emojis = needle ? search(needle) : tab ? EMOJI_GROUPS[tab - 1].emojis.split(' ') : (draft?.order ?? first);
+  const pick = (emoji: string) => Promise.resolve(onPick(emoji)).catch(showError);
+
+  const cell = (emoji: string) => ({ width: '12.5%', height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: selected(emoji) ? colors.accent : 'transparent' }) as const;
+  const drop = () => {
+    const h = held.current;
+    if (!h) return;
+    clearTimeout(h.timer);
+    held.current = null;
+    if (h.dragging && draft) Promise.resolve(onReorder?.(draft.order)).catch(showError);
+    else if (!h.moved) pick(h.emoji);
+    setDraft(undefined);
+  };
+
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row' }}>
-        {[{ icon: '⭐', name: 'Favoriten' }, ...EMOJI_GROUPS].map((group, i) => (
-          <Pressable
-            key={group.icon}
-            accessibilityRole="tab"
-            accessibilityLabel={t(group.name)}
-            accessibilityState={{ selected: tab === i }}
-            onPress={() => setTab(i)}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 4, borderBottomWidth: 2, borderBottomColor: tab === i ? colors.accent : 'transparent' }}>
-            <Text style={{ fontSize: 17 }}>{group.icon}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Input placeholder={t('🔍 Emoji suchen')} value={query} onChangeText={setQuery} autoCapitalize="none" />
+      {!needle && (
+        <View style={{ flexDirection: 'row' }}>
+          {[{ icon: '⭐', name: 'Favoriten' }, ...EMOJI_GROUPS].map((group, i) => (
+            <Pressable
+              key={group.icon}
+              accessibilityRole="tab"
+              accessibilityLabel={t(group.name)}
+              accessibilityState={{ selected: tab === i }}
+              onPress={() => setTab(i)}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 4, borderBottomWidth: 2, borderBottomColor: tab === i ? colors.accent : 'transparent' }}>
+              <Text style={{ fontSize: 17 }}>{group.icon}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {!!needle && emojis.length === 0 && <T dim>{t('Nichts gefunden.')}</T>}
       {/* A tab of its own scroll position: every tab starts at the top. */}
       <ScrollView key={tab} nestedScrollEnabled style={{ height: 200 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {emojis.map((emoji) => (
-          <Pressable
-            key={emoji}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selected(emoji) }}
-            onPress={() => Promise.resolve(onPick(emoji)).catch(showError)}
-            style={{ width: '12.5%', height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: selected(emoji) ? colors.accent : 'transparent' }}>
-            <Text style={{ fontSize: 24 }}>{emoji}</Text>
-          </Pressable>
-        ))}
+        {emojis.map((emoji) =>
+          sortable ? (
+            // Plain elements: dragging needs the pointer itself, and the page must not scroll meanwhile.
+            <div
+              key={emoji}
+              role="button"
+              data-emoji={emoji}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const h: NonNullable<typeof held.current> = { emoji, dragging: false, moved: false };
+                h.timer = setTimeout(() => {
+                  h.dragging = true;
+                  setDraft({ order: [...first], lifted: emoji });
+                }, 350);
+                held.current = h;
+              }}
+              onPointerMove={(e) => {
+                const h = held.current;
+                if (!h) return;
+                if (!h.dragging) {
+                  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) {
+                    h.moved = true;
+                    clearTimeout(h.timer);
+                  }
+                  return;
+                }
+                const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-emoji]')?.getAttribute('data-emoji');
+                if (!over || over === h.emoji) return;
+                setDraft((d) => {
+                  if (!d) return d;
+                  const order = d.order.filter((o) => o !== d.lifted);
+                  order.splice(d.order.indexOf(over), 0, d.lifted);
+                  return { ...d, order };
+                });
+              }}
+              onPointerUp={drop}
+              onPointerCancel={() => {
+                clearTimeout(held.current?.timer);
+                held.current = null;
+                setDraft(undefined);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ width: '12.5%', height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, fontSize: 24, cursor: 'grab', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', background: selected(emoji) ? colors.accent : 'transparent', transform: draft?.lifted === emoji ? 'scale(1.35)' : undefined }}>
+              {emoji}
+            </div>
+          ) : (
+            <Pressable key={emoji} accessibilityRole="button" accessibilityState={{ selected: selected(emoji) }} onPress={() => pick(emoji)} style={cell(emoji)}>
+              <Text style={{ fontSize: 24 }}>{emoji}</Text>
+            </Pressable>
+          ),
+        )}
       </ScrollView>
     </View>
   );

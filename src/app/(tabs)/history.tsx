@@ -62,7 +62,7 @@ export default function History() {
     <Screen>
       {view === 'Verlauf' ? (
         <>
-          <Info>
+          <Info title={t('Verlauf')}>
             <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
           </Info>
           <Button title={t('➕ Nachtragen')} onPress={() => router.push('/entry')} />

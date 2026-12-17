@@ -31,6 +31,11 @@ export function Mood({ title }: { title: string }) {
     setFavourites(next);
     await AsyncStorage.setItem('moodFavorites', JSON.stringify(next));
   };
+  const reorder = async (next: string[]) => {
+    setFavourites(next);
+    await AsyncStorage.setItem('moodFavorites', JSON.stringify(next));
+  };
+  const [hint, setHint] = useState(false);
   const mine = moods.find((m) => m.mine);
   const set = async (emoji: string | null) => {
     await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 4);
@@ -69,9 +74,13 @@ export function Mood({ title }: { title: string }) {
             first={favourites}
             selected={(emoji) => (editing ? favourites.includes(emoji) : mine?.emoji === emoji)}
             onPick={(emoji) => (editing ? toggle(emoji) : set(mine?.emoji === emoji ? null : emoji))}
+            onReorder={editing ? reorder : undefined}
           />
-          {editing && <T dim>{t('Antippen wählt deine Favoriten aus.')}</T>}
-          <Chip label={editing ? t('Fertig') : t('✏️ Favoriten bearbeiten')} onPress={() => setEditing(!editing)} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Chip wide label={editing ? t('Fertig') : t('✏️ Favoriten bearbeiten')} onPress={() => setEditing(!editing)} />
+            {editing && <Chip icon="ⓘ" label={t('Erklärung')} selected={hint} onPress={() => setHint(!hint)} />}
+          </View>
+          {editing && hint && <T dim>{t('Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.')}</T>}
         </Card>
       )}
     </>

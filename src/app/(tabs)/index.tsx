@@ -4,7 +4,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
@@ -25,15 +25,16 @@ import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, notice, Screen, showError, Strip, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
 
 const RED = '#ef4444';
 
-const JOIN = 'Trinkst du immer alleine? 🥲';
+const JOIN = '🥲 Trinkst du immer alleine?';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
+  const { width } = useWindowDimensions();
   const me = useSession()!;
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
@@ -126,9 +127,17 @@ export default function Home() {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={mine ? t('Beenden') : t('Ausblenden')}
+                accessibilityLabel={mine ? t('Zurücknehmen') : t('Ausblenden')}
                 hitSlop={10}
-                onPress={() => (mine ? act(api.endCheckin(c.id)).catch(showError) : confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id))))}>
+                onPress={() =>
+                  mine
+                    ? confirm(t('Zurücknehmen?'), t('Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.'), t('Zurücknehmen'), async () => {
+                        await act(api.retractCheckin(c.id));
+                        await removeSipSince(Date.parse(c.createdAt));
+                        setCounted((n) => n + 1);
+                      })
+                    : confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))
+                }>
                 <Text style={{ color: colors.dim, fontSize: 18 }}>✕</Text>
               </Pressable>
             </View>
@@ -141,33 +150,24 @@ export default function Home() {
                 ))}
               </View>
             )}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {mine ? (
-                <Chip
-                  wide
-                  label={t('↩ Zurücknehmen')}
-                  onPress={() =>
-                    confirm(t('Zurücknehmen?'), t('Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.'), t('Zurücknehmen'), async () => {
-                      await act(api.retractCheckin(c.id));
-                      await removeSipSince(Date.parse(c.createdAt));
-                      setCounted((n) => n + 1);
-                    })
-                  }
-                />
-              ) : (
-                <>
-                  <Chip
-                    wide
-                    label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
-                    selected={answer === 'coming' || answer === 'ask'}
-                    onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
-                  />
-                  <Chip label={`🍺 ${t('Prost')}`} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
-                  {phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
-                </>
-              )}
-              {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
-            </View>
+            {(!mine || c.position) && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {!mine && (
+                  <>
+                    <Chip
+                      wide
+                      label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
+                      selected={answer === 'coming' || answer === 'ask'}
+                      onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
+                    />
+                    {/* Narrow phones keep just the mug when other buttons share the row. */}
+                    <Chip {...(width < 420 && (phone || c.position) ? { icon: '🍺', label: t('Prost') } : { label: `🍺 ${t('Prost')}` })} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
+                    {phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
+                  </>
+                )}
+                {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
+              </View>
+            )}
           </Card>
         );
         });

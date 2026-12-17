@@ -760,7 +760,6 @@ export const en: Record<string, string> = {
   'Gezählt wird jeder Biereintrag in diesem Monat. Wer den Verlauf nicht teilt, hat keine Zahl.': 'Every beer entry of this month counts. Who does not share their diary has no number.',
   'keine Angabe': 'not shared',
   '{n} Bier diesen Monat': '{n} beers this month',
-  'Trinkst du immer alleine? 🥲': 'Do you always drink alone? 🥲',
   'Gesichter': 'Faces',
   'Essen und Trinken': 'Food and drink',
   'Zeichen': 'Symbols',
@@ -966,4 +965,6 @@ export const en: Record<string, string> = {
   'Nichts': 'Nothing',
   '🏃 Ist dabei': '🏃 Is in',
   '🍻 Prostet dir zu': '🍻 Says cheers',
+  '🔍 Emoji suchen': '🔍 Search emoji',
+  'Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.': 'Tap to choose your favourites. Hold and drag to sort them.',
 };
