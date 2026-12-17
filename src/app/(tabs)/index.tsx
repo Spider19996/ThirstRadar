@@ -102,6 +102,16 @@ export default function Home() {
           <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{t('{names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</Text>
         </View>
       )}
+      {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}
+      {checkins.filter((c) => c.userId === me.id).flatMap((c) => c.responses.filter((r) => r.kind === 'ask').map((r) => (
+        <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
+          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🙋 {name} will mittrinken', { name: r.name })}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Chip wide label={t('Komm ran')} selected onPress={() => act(api.decide(c.id, r.userId, true))} />
+            <Chip wide label={t('Heute nicht')} onPress={() => act(api.decide(c.id, r.userId, false))} />
+          </View>
+        </View>
+      )))}
       <Mood title={t('Gerade unterwegs')} />
       {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
@@ -142,15 +152,6 @@ export default function Home() {
                 {c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers').map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
               </Text>
             )}
-            {mine && c.responses.filter((r) => r.kind === 'ask').map((r) => (
-              <View key={r.userId} style={{ gap: 8 }}>
-                <T>{t('🙋 {name} will mittrinken', { name: r.name })}</T>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Chip wide label={t('Komm ran')} selected onPress={() => act(api.decide(c.id, r.userId, true))} />
-                  <Chip wide label={t('Heute nicht')} onPress={() => act(api.decide(c.id, r.userId, false))} />
-                </View>
-              </View>
-            ))}
             {mine && (
               <Chip
                 label={t('↩ Zurücknehmen')}

@@ -9,9 +9,9 @@ import type { Friend, LogEntry } from '@/data/types';
 import { navigateTo } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
-import { lasted, ranking } from '@/lib/stats';
+import { beerRanking, beersThisMonth, lasted, ranking, type RankSort } from '@/lib/stats';
 import { useData } from '@/lib/useData';
-import { Button, Card, Chip, confirm, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Info, Screen, T, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
 import { Map } from '@/ui/Map';
 
@@ -21,7 +21,8 @@ const PERIODS = ['Gesamt', 'Dieses Jahr', 'Dieser Monat'] as const;
 /** The start of the chosen period. */
 const since = (period: (typeof PERIODS)[number], now = new Date()) =>
   period === 'Gesamt' ? 0 : new Date(now.getFullYear(), period === 'Dieser Monat' ? now.getMonth() : 0, 1).getTime();
-const SORTS = ['Treffen', 'Zuletzt', 'Verschiedene Orte', 'Name'] as const;
+const BEER = 'Bier im Monat';
+const SORTS = ['Treffen', 'Zuletzt', 'Verschiedene Orte', 'Name', BEER] as const;
 const when = (at: number) =>
   new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -59,6 +60,9 @@ export default function History() {
       {tabs}
       {view === 'Verlauf' ? (
         <>
+          <Info>
+            <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
+          </Info>
           <Button title={t('➕ Nachtragen')} onPress={() => router.push('/entry')} />
           {entries.length === 0 && <T dim>{t('Noch keine Einträge.')}</T>}
           {entries.map((e) => (
@@ -86,24 +90,39 @@ export default function History() {
               </View>
             </Card>
           ))}
-          <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
         </>
       ) : view === 'Abzeichen' ? (
         <Badges log={log} />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {PERIODS.map((p) => (
-              <Chip key={p} wide label={t(p)} selected={p === period} onPress={() => setPeriod(p)} />
-            ))}
-          </View>
+          <Info>
+            <T dim>{sort === BEER
+              ? t('Gezählt wird jeder Biereintrag in diesem Monat. Wer den Verlauf nicht teilt, hat keine Zahl.')
+              : t('Gezählt werden Tage, an denen ihr zusammen wart, egal wie viel getrunken wurde. Gleichstand teilt sich den Platz.')}</T>
+          </Info>
+          {sort !== BEER && (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {PERIODS.map((p) => (
+                <Chip key={p} wide label={t(p)} selected={p === period} onPress={() => setPeriod(p)} />
+              ))}
+            </View>
+          )}
           <T dim>{t('Sortieren nach')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {SORTS.map((s) => (
               <Chip key={s} label={t(s)} selected={s === sort} onPress={() => setSort(s)} />
             ))}
           </View>
-          {ranking(log.filter((e) => e.at >= since(period)), friends, sort).map((r, i, all) => {
+          {sort === BEER && beerRanking(beersThisMonth(log), friends, t('Du')).map((r, i, all) => {
+            const place = all.findIndex((x) => x.beers === r.beers);
+            return (
+              <Card key={r.id}>
+                <T big>{`${r.beers ? (MEDALS[place] ?? `${place + 1}.`) : '·'} ${r.name}`}</T>
+                <T dim>{r.beers === undefined ? t('keine Angabe') : t('{n} Bier diesen Monat', { n: r.beers })}</T>
+              </Card>
+            );
+          })}
+          {sort !== BEER && ranking(log.filter((e) => e.at >= since(period)), friends, sort as RankSort).map((r, i, all) => {
             // Equal values share a place.
             const value = (x: typeof r) => (sort === 'Zuletzt' ? x.last : sort === 'Verschiedene Orte' ? x.places : x.together);
             const place = all.findIndex((x) => value(x) === value(r));
@@ -114,7 +133,6 @@ export default function History() {
             </Card>
             );
           })}
-          <T dim>{t('Gezählt werden Tage, an denen ihr zusammen wart, egal wie viel getrunken wurde. Gleichstand teilt sich den Platz.')}</T>
         </>
       )}
     </Screen>

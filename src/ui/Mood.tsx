@@ -8,7 +8,7 @@ import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
-import { Card, Chip, Input, showError, T, useColors } from '.';
+import { Card, Chip, EmojiInput, showError, T, useColors } from '.';
 
 // The favourites to start with, and more to pick from after a long press.
 const MORE = ['🤣', '😊', '😍', '🤪', '😇', '🤓', '🫠', '😬', '🙄', '😤', '😭', '🤯', '🥶', '🤢', '🥴', '🤗', '🫡', '💪', '🎉', '🍷', '☕', '🏖️', '💼', '📚', '🎮', '⚽', '🚴', '🛌', '❤️', '💔', '🔥', '👻'];
@@ -24,7 +24,6 @@ export function Mood({ title }: { title: string }) {
   const [open, setOpen] = useState(false);
   const [favourites, setFavourites] = useState(MOODS);
   const [editing, setEditing] = useState(false);
-  const [custom, setCustom] = useState('');
   useEffect(() => {
     AsyncStorage.getItem('moodFavorites').then((f) => f && setFavourites(JSON.parse(f)));
   }, []);
@@ -83,23 +82,7 @@ export function Mood({ title }: { title: string }) {
               </Pressable>
             ))}
           </View>
-          {editing && (
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Input placeholder={t('Eigenes Emoji')} value={custom} onChangeText={setCustom} maxLength={16} />
-              </View>
-              <Chip
-                icon="＋"
-                label={t('Zu den Favoriten')}
-                onPress={async () => {
-                  const emoji = custom.trim();
-                  if (!/^\p{Extended_Pictographic}/u.test(emoji)) return;
-                  if (!favourites.includes(emoji)) await toggle(emoji);
-                  setCustom('');
-                }}
-              />
-            </View>
-          )}
+          {editing && <EmojiInput label={t('Zu den Favoriten')} onAdd={(emoji) => (favourites.includes(emoji) ? undefined : toggle(emoji))} />}
           <T dim>{editing ? t('Antippen wählt deine Favoriten aus.') : t('Lange drücken für Favoriten.')}</T>
           {editing && <Chip label={t('Fertig')} onPress={() => setEditing(false)} />}
         </Card>

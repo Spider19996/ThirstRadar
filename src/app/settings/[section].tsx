@@ -23,7 +23,7 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Card, Button, Chip, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
+import { Card, Button, Chip, confirm, Input, notice, Row, Screen, T, useColors, Info } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { Spots } from '@/ui/Spots';
@@ -100,8 +100,9 @@ function Home() {
   }, []);
   return (
     <>
-      <T big>{t('Zuhause')}</T>
-      <T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>
+      <Info title={t('Zuhause')}>
+        <T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>
+      </Info>
       <Button title={t('🏠 Hier ist mein Zuhause')} secondary onPress={async () => save(await currentPosition())} />
       <Button
         title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
@@ -199,8 +200,9 @@ function Visible() {
   }, []);
   return (
     <>
-      <T big>{t('Sichtbar für Freunde')}</T>
-      <T dim>{t('So lange sehen Freunde deinen Check-in.')}</T>
+      <Info title={t('Sichtbar für Freunde')}>
+        <T dim>{t('So lange sehen Freunde deinen Check-in.')}</T>
+      </Info>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[1, 2, 4, 8].map((h) => (
           <Chip
@@ -250,8 +252,9 @@ function Privacy() {
   const me = useSession()!;
   return (
     <>
-      <T big>{t('Verlauf teilen')}</T>
-      <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
+      <Info title={t('Verlauf teilen')}>
+        <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
+      </Info>
       <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       <Notify />
       <Visible />
@@ -268,8 +271,9 @@ function Account() {
   }, [me.id]);
   return (
     <>
-      <T big>{t('Konto sichern')}</T>
-      <T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>
+      <Info title={t('Konto sichern')}>
+        <T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>
+      </Info>
       {backup && (
         <>
           <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
@@ -285,8 +289,9 @@ function Account() {
       )}
       <LinkDevice />
       <Accounts />
-      <T big>{t('Einladungscode')}</T>
-      <T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>
+      <Info title={t('Einladungscode')}>
+        <T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>
+      </Info>
       <Button
         title={me.keepCode ? t('Code bleibt gleich') : t('✓ Nach jeder Anfrage neuer Code')}
         secondary
@@ -310,8 +315,9 @@ function Accounts() {
   };
   return (
     <>
-      <T big>{t('Konten auf diesem Gerät')}</T>
-      <T dim>{t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}</T>
+      <Info title={t('Konten auf diesem Gerät')}>
+        <T dim>{t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}</T>
+      </Info>
       {list.map((a) => (
         <Button key={a.id} title={a.name ?? t('Ohne Namen')} secondary selected={a.active} onPress={() => (a.active ? undefined : change(() => switchAccount(a.id)))} />
       ))}
@@ -350,7 +356,9 @@ function BodyData() {
   );
   return (
     <>
-      <T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>
+      <Info>
+        <T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>
+      </Info>
       <Row>
         {([['m', 'Männlich'], ['f', 'Weiblich'], ['x', 'Keine Angabe']] as const).map(([sex, title]) => (
           <Button key={sex} title={t(title)} secondary selected={form.sex === sex} onPress={() => setForm({ ...form, sex })} />
@@ -395,7 +403,9 @@ function DrinkStrength() {
   }, []);
   return (
     <>
-      <T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>
+      <Info>
+        <T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>
+      </Info>
       {Object.entries(abvs).map(([name, value]) => (
         <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -444,8 +454,9 @@ const TESTS: [PushNote['kind'], string][] = [
 function TestNotifications() {
   return (
     <Card>
-      <T big>{t('Test-Benachrichtigungen')}</T>
-      <T dim>{t('Kommt nach 5 Sekunden. Du kannst die App in der Zeit verlassen.')}</T>
+      <Info title={t('Test-Benachrichtigungen')}>
+        <T dim>{t('Kommt nach 5 Sekunden. Du kannst die App in der Zeit verlassen.')}</T>
+      </Info>
       {TESTS.map(([kind, label]) => (
         <Button key={kind} title={t(label)} secondary onPress={async () => testRing(kind, await getTestFriend())} />
       ))}
@@ -465,8 +476,9 @@ function TestFriendSettings() {
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
     <Card>
-      <T big>{t('Test-Freund')}</T>
-      <T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus.')}</T>
+      <Info title={t('Test-Freund')}>
+        <T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus.')}</T>
+      </Info>
       <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
       {toggle(!!friend.since, t('Ist gerade eingecheckt'), async () => { await change({ since: flip(friend.since), answer: undefined }); if (!friend.since) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
@@ -494,7 +506,9 @@ function Developer() {
   const set = setTestMode;
   return (
     <>
-      <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
+      <Info>
+        <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
+      </Info>
       <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
       {quiet && <TestFriendSettings />}
       <TestNotifications />

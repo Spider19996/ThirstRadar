@@ -10,7 +10,7 @@ import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
 import { sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
-import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
+import { beerRanking, beersThisMonth, duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { atOneSpot, linkTogether } from '../src/lib/together.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
@@ -404,4 +404,13 @@ test('scolding counts once a day, and test mode keeps friends out', async () => 
   assert.equal((await a.activeCheckins()).length, 1);
   assert.deepEqual(await b.api.activeCheckins(), []);
   assert.deepEqual(await b.api.friendHistory((await b.api.friends())[0].id), []);
+});
+
+test('the beer ranking counts this month and puts those without a number last', () => {
+  const now = new Date(2026, 11, 17).getTime();
+  const at = (month) => new Date(2026, month, 3).getTime();
+  const log = [{ drink: 'Pils', at: at(11) }, { drink: 'Bier', at: at(11) }, { drink: 'Wein', at: at(11) }, { drink: 'Bier', at: at(10) }, { drink: 'Bier', at: at(11), test: true }];
+  assert.equal(beersThisMonth(log, now), 2);
+  const friend = (id, beers) => ({ id, name: id, state: 'friend', beers });
+  assert.deepEqual(beerRanking(2, [friend('a'), friend('b', 5)], 'Du').map((r) => r.id), ['b', 'me', 'a']);
 });

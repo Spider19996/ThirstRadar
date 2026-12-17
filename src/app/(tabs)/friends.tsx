@@ -45,7 +45,9 @@ export default function Friends() {
             <Avatar data={f.avatar} />
             <View style={{ flex: 1 }}>
               {/* A nickname keeps their own name beside it. */}
-              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.ownName ? `${f.name} (${f.ownName})` : f.name}</Text>
+              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
+                {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
+              </Text>
               {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>

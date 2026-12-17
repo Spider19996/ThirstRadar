@@ -10,7 +10,7 @@ import { SPOT_ICONS, spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
 import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
-import { Button, Card, Chip, Input, showError, T } from '.';
+import { Button, Card, Chip, EmojiInput, Info, Input, showError, T } from '.';
 import { Map } from './Map';
 
 export function Spots() {
@@ -41,8 +41,10 @@ export function Spots() {
 
   return (
     <>
-      <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
-      <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
+      <Info title={t('Meine Orte')}>
+        <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
+        <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
+      </Info>
       {spots.map((s) => (
         <Card key={spotKey(s)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -100,9 +102,12 @@ export function Spots() {
 function Icons({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-      {SPOT_ICONS.map((i) => (
+      {[...new Set([...SPOT_ICONS, value])].map((i) => (
         <Chip key={i} label={i} icon={i} selected={i === value} onPress={() => onChange(i)} />
       ))}
+      <View style={{ width: '100%' }}>
+        <EmojiInput label={t('Emoji übernehmen')} onAdd={onChange} />
+      </View>
     </View>
   );
 }

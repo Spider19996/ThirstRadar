@@ -9,7 +9,7 @@ import { badges, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Shine } from './Shine';
-import { Button, Input, T, useColors } from '.';
+import { Button, Card, Info, Input, T, useColors } from '.';
 
 const seriesOf = (b: { series: string }) => b.series;
 
@@ -69,7 +69,21 @@ export function Badges({ log }: { log: LogEntry[] }) {
 
   return (
     <>
-      <T big>{t('Deine Abzeichen')}</T>
+      <Info title={t('Deine Abzeichen')}>
+        <Card>
+          {([
+            ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
+            ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
+            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt.'],
+            ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
+          ] as const).map(([head, text]) => (
+            <View key={head}>
+              <T>{t(head)}</T>
+              <T dim>{t(text)}</T>
+            </View>
+          ))}
+        </Card>
+      </Info>
       <T>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</T>
       <View
         accessibilityRole="progressbar"
@@ -77,9 +91,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
         style={{ height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
-      <T dim>{t('Eines davon kannst du am Namen tragen.')}</T>
-      <T dim>{t('Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.')}</T>
-      <T dim>{t('Alles wird insgesamt gezählt, Pausen sind erlaubt. „Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.')}</T>
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.map((b) => card(b))}

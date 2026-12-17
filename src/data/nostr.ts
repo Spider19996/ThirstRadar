@@ -9,6 +9,7 @@ import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
 import { familyOf } from '../lib/drinks.ts';
+import { beersThisMonth, monthOf } from '../lib/stats.ts';
 import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
@@ -41,7 +42,7 @@ type Body =
   | { t: 'avatar'; data: string | null }
   | { t: 'badges'; icons: string[] }
   | { t: 'unlocked'; icons: string[] }
-  | { t: 'history'; entries: Shared[] }
+  | { t: 'history'; entries: Shared[]; beers?: { month: string; n: number } }
   | { t: 'push'; token: string; off?: boolean };
 /** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
@@ -58,7 +59,7 @@ type State = Backup & {
   scoldsGiven?: string[]; scoldsGot?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
-  rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[] }>;
+  rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
   synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
 };
@@ -291,6 +292,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } }, 365 * 24 * 3600);
   }
 
+  /** What they counted for this month; older apps send no count, so their shared entries have to do. */
+  const beersOf = (h?: State['histories'][string]) => {
+    if (h?.beers) return h.beers.month === monthOf(Date.now()) ? h.beers.n : 0;
+    return h?.entries.length ? beersThisMonth(h.entries) : undefined;
+  };
+
   const sharedHistory = (s: State): Shared[] =>
     s.hideHistory ? [] : s.log.filter((e) => !e.test).slice(-50).map(({ key, drink, place, position, at, until }) => ({ key, drink, place, position, at, until }));
 
@@ -299,7 +306,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     await Promise.allSettled(targets.map((pk) => send(sk, s, pk, body)));
   }
   const shareHistory = (sk: Uint8Array, s: State, targets?: string[]) =>
-    tell(sk, s, { t: 'history', entries: sharedHistory(s) }, targets);
+    tell(sk, s, {
+      t: 'history', entries: sharedHistory(s),
+      // Counted here: the shared list ends after 50 entries.
+      ...(!s.hideHistory && { beers: { month: monthOf(Date.now()), n: beersThisMonth(s.log) } }),
+    }, targets);
   /** A push service that is down must not fail what the user just did. */
   const wake = (s: State, targets: string[], note: PushNote, spot = '') => {
     const ring = targets.filter((pk) => {
@@ -435,6 +446,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
       s.histories[from] = {
         at: m.at,
+        beers: m.beers && { month: text(m.beers.month, 7), n: Math.min(Math.max(Math.floor(Number(m.beers.n)) || 0, 0), 9999) },
         entries: m.entries.slice(-50).map((e) => ({
           key: text(e?.key, 100), drink: text(e?.drink, 30), place: text(e?.place, 60) || undefined,
           position: place(e?.position), at: Number(e?.at) || 0, until: Number(e?.until) || undefined, mine: false, with: [],
@@ -644,7 +656,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
           id, name: f.nickname || f.name || t('Neuer Kontakt'), ownName: f.nickname ? f.name : undefined, state: f.state,
-          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id], unlocked: s.unlockedBy?.[id],
+          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id], unlocked: s.unlockedBy?.[id], beers: beersOf(s.histories[id]),
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>

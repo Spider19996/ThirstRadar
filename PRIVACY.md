@@ -18,7 +18,7 @@ relays; it expires after 5 minutes.
 
 ## What is sent
 Check-ins, answers (to the person who checked in and to your other friends), friend requests, your name, picture, badge and (unless switched off) your last 50
-history entries are sent end-to-end encrypted to your friends through public Nostr relays
+history entries with the number of beers you logged this month are sent end-to-end encrypted to your friends through public Nostr relays
 (relay.damus.io, nos.lol, relay.primal.net). Relays see IP address, time and recipient.
 
 | Message | Kept on relays |

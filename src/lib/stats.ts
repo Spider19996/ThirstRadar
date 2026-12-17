@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Rankings and badges reward company and variety, never how much somebody drinks.
+// Badges reward company and variety, never how much somebody drinks. Only the monthly beer
+// ranking counts drinks.
 import type { Friend, LogEntry } from '../data/types';
+import { familyOf } from './drinks.ts';
 
 export type Rank = { id: string; name: string; together: number; places: number; last: number };
 export type RankSort = 'Treffen' | 'Zuletzt' | 'Verschiedene Orte' | 'Name';
@@ -46,3 +48,15 @@ export function duration(from: number, until?: number) {
 
 /** How long an occasion has lasted; a running one counts up to now. */
 export const lasted = (at: number, until?: number) => duration(at, Math.min(until ?? 0, Date.now()));
+
+export const monthOf = (at: number) => `${new Date(at).getFullYear()}-${new Date(at).getMonth() + 1}`;
+
+/** Every beer of this month in a diary, each kind counted. */
+export const beersThisMonth = (log: { drink: string; at: number; test?: boolean }[], now = Date.now()) =>
+  log.filter((e) => !e.test && familyOf(e.drink) === 'Bier' && monthOf(e.at) === monthOf(now)).length;
+
+/** You and your friends, most beers first; those who do not share come last. */
+export function beerRanking(mine: number, friends: Friend[], you: string): { id: string; name: string; beers?: number }[] {
+  return [{ id: 'me', name: you, beers: mine as number | undefined }, ...friends.filter((f) => f.state === 'friend').map((f) => ({ id: f.id, name: f.name, beers: f.beers }))]
+    .sort((a, b) => (b.beers ?? -1) - (a.beers ?? -1) || a.name.localeCompare(b.name));
+}

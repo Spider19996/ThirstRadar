@@ -163,7 +163,7 @@ export function Chip({ icon, label, onPress, selected, wide }: {
       accessibilityState={{ selected }}
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       style={({ pressed }) => ({
-        flex: wide ? 1 : undefined, minWidth: 40, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+        flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
         backgroundColor: selected ? c.accent : c.bg, opacity: pressed ? 0.6 : 1,
       })}>
       <Text style={{ color: selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600' }}>{icon ?? label}</Text>
@@ -193,3 +193,39 @@ const styles = StyleSheet.create({
   button: { borderRadius: 999, borderWidth: 2, paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center' },
   input: { borderRadius: 12, padding: 12, fontSize: 16 },
 });
+
+/** Explanations hide behind ⓘ at the top right; `title` stands beside it. */
+export function Info({ title, children }: { title?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>{!!title && <T big>{title}</T>}</View>
+        <Chip icon="ⓘ" label={t('Erklärung')} selected={open} onPress={() => setOpen(!open)} />
+      </View>
+      {open && children}
+    </View>
+  );
+}
+
+/** Any emoji from the phone's keyboard. */
+export function EmojiInput({ label, onAdd }: { label: string; onAdd: (emoji: string) => unknown }) {
+  const [value, setValue] = useState('');
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}>
+        <Input placeholder={t('Eigenes Emoji')} value={value} onChangeText={setValue} maxLength={16} />
+      </View>
+      <Chip
+        icon="＋"
+        label={label}
+        onPress={async () => {
+          const emoji = value.trim();
+          if (!/^(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(emoji)) throw new Error(t('Bitte genau ein Emoji eingeben.'));
+          await onAdd(emoji);
+          setValue('');
+        }}
+      />
+    </View>
+  );
+}

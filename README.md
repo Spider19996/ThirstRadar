@@ -14,7 +14,7 @@ account with anybody. In German it is called DurstRadar.
 - Friends by QR code or invite link, local nicknames, profile pictures
 - Map inside the app (street, satellite, terrain) with one pin per friend, navigation to a friend
 - History you can add to and delete from, shared with friends unless you switch that off
-- Ranking and badges that reward company and variety, never the amount
+- Badges that reward company and variety, never the amount; rankings by company, plus one of beers per month
 - Your own drinks, and a private, rough blood alcohol estimate
 - Several accounts on one device, and one account on several devices; sign a PC in by scanning its code
 - [Privacy policy](PRIVACY.md)

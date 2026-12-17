@@ -6,7 +6,7 @@ export type LogEntry = { key: string; mine: boolean; drink: string; place?: stri
   /** Made in test mode: never shown to friends. */
   test?: boolean };
 
-export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; /** Beers this month, if they share their diary. */ beers?: number; state: 'friend' | 'incoming' | 'outgoing' };
 /** `ask` waits for the drinker, who turns it into `coming` or `declined`. */
 export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Mood = { userId: string; mine: boolean; name: string; emoji: string; until: number };

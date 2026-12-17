@@ -32,7 +32,7 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Drink ratings and photos | 5 | ⬜ |
 | History with map, add and delete entries | 6 | 🟡 |
 | History visible to friends, can be switched off (opt-out; GDPR Art. 25 suggests opt-in, review) | 6 | 🟡 |
-| Ranking and badges in categories (never for amount), one worn next to the name | 6 | 🟡 |
+| Ranking (incl. beers per month) and badges in categories (badges never for amount), one worn next to the name | 6 | 🟡 |
 | Own drinks | 5 | 🟡 |
 | Private blood alcohol estimate | 6 | 🟡 |
 | Grouped map markers, navigation from the map | 1 | 🟡 |
