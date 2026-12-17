@@ -97,7 +97,7 @@ export default function Home() {
       {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}
       {checkins.filter((c) => c.userId === me.id).flatMap((c) => c.responses.filter((r) => r.kind === 'ask').map((r) => (
         <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
-          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🙋 {name} will mittrinken', { name: r.name })}</Text>
+          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🥲 {name} fragt, ob du immer alleine trinkst', { name: r.name })}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Chip wide label={t('Komm ran')} color="#15803d" onPress={() => act(api.decide(c.id, r.userId, true))} />
             <Chip wide label={t('Heute nicht')} color="#dc2626" onPress={() => act(api.decide(c.id, r.userId, false))} />

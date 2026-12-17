@@ -15,6 +15,14 @@ const TOP: Record<string, number> = { Leicht: 1, Mittel: 3, Schwer: 6 };
 
 const WORDS = /\b(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)(mal)?\b/gi;
 /** Goals that differ only in the number are levels of one series. */
+/** Small groups are shown together, so that no menu looks empty. */
+const MERGED: Record<string, string> = {
+  'Gemeinsam': 'Freunde', 'Tadel': 'Freunde',
+  'Gastgeber und Gast': 'Gastgeber und Zuhause', 'Zuhause': 'Gastgeber und Zuhause',
+  'Orte': 'Orte und Unterwegs', 'Unterwegs': 'Orte und Unterwegs',
+  'Pausen': 'Zeiten und Pausen', 'Tageszeit': 'Zeiten und Pausen',
+};
+
 const seriesOf = (category: string, goal: string) =>
   `${category}|${goal.replace(/, eigene zählen mit/, '').replace(/\d+(-mal)?/g, '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
 
@@ -375,7 +383,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   };
 
   const all = Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(category), series: seriesOf(category, goal), rarity: BASE[level], color: '', raw: level })));
+    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal), rarity: BASE[level], color: '', raw: level })));
   // Within a series each level of the same difficulty is one step rarer than the one before.
   const seen = new Map<string, number>();
   for (const b of [...all].sort((x, y) => x.need - y.need)) {

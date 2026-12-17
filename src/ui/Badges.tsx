@@ -13,22 +13,17 @@ import { Button, Card, Chip, Info, Input, T, useColors } from '.';
 
 const CATEGORY_ICONS: Record<string, string> = {
   'Erste Schritte': '👣',
-  'Gemeinsam': '🎉',
   'Freunde': '🧑‍🤝‍🧑',
-  'Gastgeber und Gast': '🏡',
-  'Orte': '📍',
-  'Zuhause': '🏠',
+  'Gastgeber und Zuhause': '🏡',
+  'Orte und Unterwegs': '📍',
   'Vielfalt': '🌈',
   'Alkoholfrei und Kaffee': '☕',
   'Kalender': '🗓️',
-  'Unterwegs': '🚶',
   'Monate': '📅',
   'Feiertage': '🎄',
   'Profil': '🪪',
-  'Tadel': '👆',
   'Besonderes': '⭐',
-  'Pausen': '🌵',
-  'Tageszeit': '🕒',
+  'Zeiten und Pausen': '🕒',
 };
 
 const seriesOf = (b: { series: string }) => b.series;
@@ -168,7 +163,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <>
           <Button title={t('‹ Alle Kategorien')} secondary onPress={() => setOpen(undefined)} />
           <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
-          {(open === t('Zuhause') || open === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
+          {(open === t('Gastgeber und Zuhause') || open === t('Orte und Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
           <View style={grid}>
           {(() => {
             const list = all.filter((b) => b.category === open);

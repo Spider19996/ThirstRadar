@@ -54,7 +54,7 @@ function words(note, german) {
   if (note.kind === 'scold')
     return { title: german ? `👆 ${name} tadelt dich` : `👆 ${name} tells you off`, body: german ? 'Vergessen, dein Getränk einzutragen?' : 'Forgot to log your drink?' };
   if (note.kind === 'ask')
-    return { title: german ? `🙋 ${name} will mittrinken` : `🙋 ${name} wants to join`, body: german ? 'Tippe, um zu antworten.' : 'Tap to answer.' };
+    return { title: german ? `🥲 ${name} fragt, ob du immer alleine trinkst` : `🥲 ${name} asks if you always drink alone`, body: german ? 'Tippe, um zu antworten.' : 'Tap to answer.' };
   if (note.kind === 'accepted')
     return { title: german ? `🍻 ${name}: Komm ran!` : `🍻 ${name}: Come over!`, body: [drink, place].filter(Boolean).join(' · ') };
   if (note.kind === 'declined')

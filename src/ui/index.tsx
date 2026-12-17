@@ -126,7 +126,9 @@ export function Strip({ children }: { children: ReactNode }) {
 }
 
 /** Disables itself while the action runs and reports its errors. */
-export function Button({ title, onPress, onLongPress, secondary, selected, small }: {
+export function Button({ title, onPress, onLongPress, secondary, selected, small, danger }: {
+  /** Red, for what cannot be undone. */
+  danger?: boolean;
   title: string; onPress: () => unknown; onLongPress?: () => unknown; secondary?: boolean; selected?: boolean;
   /** Narrower, for two side by side. */
   small?: boolean;
@@ -155,9 +157,9 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
       style={({ pressed }) => [
         styles.button,
         small && { paddingHorizontal: 6 },
-        { borderColor: c.accent, backgroundColor: filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
+        { borderColor: danger ? '#dc2626' : c.accent, backgroundColor: danger ? '#dc2626' : filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
       ]}>
-      <Text selectable={!onLongPress} style={{ color: filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>
+      <Text selectable={!onLongPress} style={{ color: danger ? '#fff' : filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>
     </Pressable>
   );
 }

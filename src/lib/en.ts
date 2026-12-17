@@ -629,7 +629,7 @@ export const en: Record<string, string> = {
   '✓ Du bist dabei': '✓ You are in',
   '⏳ Angefragt': '⏳ Asked',
   '🙅 Heute nicht': '🙅 Not today',
-  '🙋 {name} will mittrinken': '🙋 {name} wants to join',
+  '🥲 {name} fragt, ob du immer alleine trinkst': '🥲 {name} asks if you always drink alone',
   'Komm ran': 'Come over',
   'Heute nicht': 'Not today',
   'Entwickler': 'Developer',
@@ -968,4 +968,7 @@ export const en: Record<string, string> = {
   'Trägt am Namen': 'Wears by the name',
   'Noch keine Favoriten.': 'No favourites yet.',
   'Auto': 'Auto',
+  'Gastgeber und Zuhause': 'Hosting and home',
+  'Orte und Unterwegs': 'Places and on the road',
+  'Zeiten und Pausen': 'Times and breaks',
 };
