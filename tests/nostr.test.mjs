@@ -335,3 +335,47 @@ test('a mood reaches friends and goes away', async () => {
   await a.api.friends();
   assert.equal((await b.api.notifyWishes()).everyMinutes, 30);
 });
+
+test('two friends: badges, drinking together and held-back notifications', async () => {
+  const rings = [];
+  const withPush = () => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], push: async (tokens, note) => void (tokens.length && rings.push(note)) });
+  const join = async (api, name) => {
+    await api.createAccount();
+    await api.saveProfile(name);
+    let profile;
+    api.watchSession((p) => (profile = p));
+    await new Promise((r) => setTimeout(r, 50));
+    return () => profile.friendCode;
+  };
+  const [a, b] = [withPush(), withPush()];
+  await join(a, 'Ada');
+  const code = await join(b, 'Bo');
+  await a.requestFriend(code());
+  await b.acceptFriend((await b.friends())[0].id);
+  await a.friends();
+  await b.registerPushToken('https://fcm.googleapis.com/fcm/send/bo');
+  await a.friends();
+
+  // Ada's unlocked badges can be looked at by Bo.
+  const [icon] = badges([{ key: 'x', mine: true, drink: 'Bier', at: Date.now(), with: [] }]).filter((x) => x.have >= x.need).map((x) => x.icon);
+  await a.setUnlocked([icon]);
+  assert.deepEqual((await b.friends())[0].unlocked, [icon]);
+
+  // Both at the same spot without tapping anything: it counts as together.
+  const position = { lat: 50, lng: 8 };
+  await a.checkIn({ drink: 'Bier', position });
+  await b.checkIn({ drink: 'Wein', position });
+  await a.history();
+  await b.history();
+  assert.ok((await a.history()).some((e) => e.mine && e.with.length === 1), 'Ada counts Bo');
+  assert.ok((await b.history()).some((e) => e.mine && e.with.length === 1), 'Bo counts Ada');
+
+  // Bo wants no alcohol-free news.
+  await b.setNotifyWishes({ noFree: true, everyMinutes: 0, oncePerPlace: false });
+  await a.friends();
+  rings.length = 0;
+  await a.checkIn({ drink: 'Kaffee', position });
+  assert.deepEqual(rings.filter((n) => n.kind === 'checkin'), []);
+  await a.checkIn({ drink: 'Bier', position });
+  assert.equal(rings.filter((n) => n.kind === 'checkin').length, 1);
+});
