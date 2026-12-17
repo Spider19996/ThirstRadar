@@ -8,7 +8,7 @@ const SWEEP = '@keyframes badge-shine{0%{transform:translateX(-100%)}60%,100%{tr
 export function Shine({ rarity, color, radius = 16, children }: { rarity: number; color: string; radius?: number; children: ReactNode }) {
   if (rarity < 4) return <>{children}</>;
   return (
-    <View style={{ borderRadius: radius, boxShadow: `0 0 ${rarity >= 6 ? 18 : 10}px ${color}` }}>
+    <View style={{ flexGrow: 1, borderRadius: radius, boxShadow: `0 0 ${rarity >= 6 ? 18 : 10}px ${color}` }}>
       {children}
       {rarity >= 5 && (
         <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: radius, pointerEvents: 'none' }}>

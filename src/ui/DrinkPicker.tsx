@@ -6,12 +6,21 @@ import { Text, View } from 'react-native';
 import { BASE_DRINKS, drinkIcon, familyOf, sizesFor, type Drink } from '@/lib/drinks';
 import { getDrinks, removeDrink, setSize } from '@/lib/prefs';
 import { api } from '@/data';
-import { Button, confirm, Row, Strip, T, useColors } from '.';
+import { Button, confirm, Grid, Row, T, Tile, useColors } from '.';
 
 /** The built-in drinks plus your own. */
 export function DrinkPicker({ value, onChange, compact, label }: { value: string; onChange: (name: string) => void; compact?: boolean; label?: string }) {
-  // Compact: everything in one scrolling line each, for the small announce menu.
-  const Line = compact ? Strip : Row;
+  // Compact: tiles, everything in sight, for the announce menu.
+  const Line = compact ? Grid : Row;
+  const size = (ml: number) => (ml < 100 ? `${ml / 10} cl` : `${(ml / 1000).toLocaleString(locale())} l`);
+  const choose = (name: string) => {
+    setOpen(undefined);
+    onChange(name);
+  };
+  const hold = (name: string) => {
+    if (!drinks.some((k) => k.family === name)) return onChange(name);
+    setOpen(open === name ? undefined : name);
+  };
   const colors = useColors();
   const [drinks, setDrinks] = useState<Drink[]>(BASE_DRINKS);
   const load = () => getDrinks().then(setDrinks);
@@ -34,56 +43,39 @@ export function DrinkPicker({ value, onChange, compact, label }: { value: string
       <Line>
         {drinks.filter((d) => !d.family).map((d) => {
           const picked = d.name === familyOf(value);
-          return (
-            <Button
-              key={d.name}
-              // A chosen kind takes the place of its basic drink.
-              title={picked && value !== d.name ? `${drinkIcon(value)} ${t(value)}` : t(d.name)}
-              secondary
-              selected={picked}
-              onPress={() => {
-                setOpen(undefined);
-                onChange(d.name);
-              }}
-              onLongPress={() => {
-                if (!drinks.some((k) => k.family === d.name)) return onChange(d.name);
-                setOpen(open === d.name ? undefined : d.name);
-              }}
-            />
+          const name = picked && value !== d.name ? value : d.name;
+          return compact ? (
+            <Tile key={d.name} icon={drinkIcon(name)} label={t(name)} selected={picked} onPress={() => choose(d.name)} onLongPress={() => hold(d.name)} />
+          ) : (
+            // A chosen kind takes the place of its basic drink.
+            <Button key={d.name} title={name === d.name ? t(name) : `${drinkIcon(name)} ${t(name)}`} secondary selected={picked} onPress={() => choose(d.name)} onLongPress={() => hold(d.name)} />
           );
         })}
       </Line>
-      {kinds.length > 1 && (
+      {kinds.length > 1 && compact && (
+        <Grid>
+          {kinds.map((d) => (
+            <Tile key={d.name} icon={drinkIcon(d.name)} label={t(d.name)} selected={d.name === value} onPress={() => choose(d.name)} />
+          ))}
+        </Grid>
+      )}
+      {kinds.length > 1 && !compact && (
         <View style={{ gap: 6 }}>
           {kinds.map((d) => (
-            <Button
-              key={d.name}
-              title={`${drinkIcon(d.name)} ${t(d.name)}`}
-              secondary
-              selected={d.name === value}
-              onPress={() => {
-                setOpen(undefined);
-                onChange(d.name);
-              }}
-            />
+            <Button key={d.name} title={`${drinkIcon(d.name)} ${t(d.name)}`} secondary selected={d.name === value} onPress={() => choose(d.name)} />
           ))}
         </View>
       )}
       {!!chosen?.abv && (
         <Line>
-          {sizesFor(chosen).map((ml) => (
-            <Button
-              key={ml}
-              title={ml < 100 ? `${ml / 10} cl` : `${(ml / 1000).toLocaleString(locale())} l`}
-              secondary
-              selected={ml === chosen.ml}
-              onPress={async () => {
-                await setSize(chosen.name, ml);
-                api.syncSettings().catch(console.warn);
-                await load();
-              }}
-            />
-          ))}
+          {sizesFor(chosen).map((ml) => {
+            const pick = async () => {
+              await setSize(chosen.name, ml);
+              api.syncSettings().catch(console.warn);
+              await load();
+            };
+            return compact ? <Tile key={ml} label={size(ml)} selected={ml === chosen.ml} onPress={pick} /> : <Button key={ml} title={size(ml)} secondary selected={ml === chosen.ml} onPress={pick} />;
+          })}
         </Line>
       )}
       {own && (

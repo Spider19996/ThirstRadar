@@ -14,7 +14,7 @@ import { atOneSpot } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
-import { wornColor, wornLabel } from '@/lib/badges';
+import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
 import { useSession } from '@/lib/session';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
@@ -25,7 +25,7 @@ import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 
 const RED = '#ef4444';
 
@@ -114,7 +114,7 @@ export default function Home() {
         const there = c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers');
         const reply = (kind: ResponseKind) => act(api.respond(c.id, answer === kind ? null : kind));
         return (
-          <Card key={c.id}>
+          <Card key={c.id} effect={wornEffect(c.badges)}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Avatar data={c.avatar} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -187,15 +187,18 @@ export default function Home() {
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <DrinkPicker label={t('Getränk')} compact value={drink} onChange={setDrink} />
             <T dim>{t('Ort')}</T>
-            <Strip>
-              <Button title={t('📡 Auto')} secondary selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />
-              {home && <Button title={t('🏠 Zuhause')} secondary selected={placeName === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />}
+            <Grid>
+              <Tile icon="📡" label={t('Auto')} selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />
+              {home ? (
+                <Tile icon="🏠" label={t('Zuhause')} selected={placeName === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
+              ) : (
+                <Tile icon="➕" label={t('Zuhause')} onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'spots' } })} />
+              )}
               {saved.map((s) => (
-                <Button key={`${s.name}${s.position.lat}`} title={`${s.icon} ${s.name}`} secondary selected={placeName === s.name} onPress={() => choose(s.name, s.position)} />
+                <Tile key={`${s.name}${s.position.lat}`} icon={s.icon} label={s.name} selected={placeName === s.name} onPress={() => choose(s.name, s.position)} />
               ))}
-              <Button title={t('🗺️ Karte')} secondary selected={!!page && !placeName} onPress={() => openMap()} />
-              {!home && <Button title={t('➕ Zuhause')} secondary onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'spots' } })} />}
-            </Strip>
+              <Tile icon="🗺️" label={t('Karte')} selected={!!page && !placeName} onPress={() => openMap()} />
+            </Grid>
             {page && (
               <>
                 <View style={{ height: 260, borderRadius: 16, overflow: 'hidden' }}>

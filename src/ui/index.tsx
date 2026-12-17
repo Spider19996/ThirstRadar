@@ -2,6 +2,7 @@
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { useContentWidth, useWide } from './layout';
+import { Shine } from './Shine';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -97,8 +98,18 @@ export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; 
   return <Text style={[{ color: dim ? c.dim : c.text, fontSize: 16 }, big && styles.big]}>{children}</Text>;
 }
 
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={[styles.card, { backgroundColor: useColors().card }]}>{children}</View>;
+export function Card({ children, effect }: { children: ReactNode; effect?: { rarity: number; color: string } }) {
+  const card = useColors().card;
+  if (!effect) return <View style={[styles.card, { backgroundColor: card }]}>{children}</View>;
+  return (
+    <Shine rarity={effect.rarity} color={effect.color}>
+      {/* The colour as a thin wash over the card, so that text stays readable in every theme. */}
+      <View style={[styles.card, { backgroundColor: card, borderWidth: 2, borderColor: effect.color }]}>
+        <View style={{ position: 'absolute', inset: 0, borderRadius: 14, backgroundColor: effect.color, opacity: 0.14, pointerEvents: 'none' }} />
+        {children}
+      </View>
+    </Shine>
+  );
 }
 
 export function Row({ children }: { children: ReactNode }) {
@@ -240,6 +251,29 @@ export function Toggle({ label, on, onPress }: { label: string; on: boolean; onP
         <T>{label}</T>
       </View>
       <Chip label={on ? t('An') : t('Aus')} selected={on} onPress={onPress} />
+    </View>
+  );
+}
+
+/** Choices side by side in rows of four, all of them in sight. */
+export function Grid({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3, rowGap: 6 }}>{children}</View>;
+}
+
+/** One choice of a grid: an emoji over its name, drawn like the other chips. */
+export function Tile({ icon, label, selected, onPress, onLongPress }: { icon?: string; label: string; selected?: boolean; onPress: () => unknown; onLongPress?: () => unknown }) {
+  const c = useColors();
+  return (
+    <View style={{ width: '25%', paddingHorizontal: 3 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => Promise.resolve(onPress()).catch(showError)}
+        onLongPress={onLongPress}
+        style={{ flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg }}>
+        {!!icon && <Text style={{ fontSize: 20 }}>{icon}</Text>}
+        <Text numberOfLines={1} style={{ maxWidth: '100%', fontSize: 12, fontWeight: '600', color: selected ? c.onAccent : c.text }}>{label}</Text>
+      </Pressable>
     </View>
   );
 }
