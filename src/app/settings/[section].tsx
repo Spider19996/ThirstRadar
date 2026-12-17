@@ -10,6 +10,7 @@ import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import type { NotifyWishes, Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
+import { colorSamples } from '@/lib/badges';
 import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
@@ -407,6 +408,13 @@ function TestFriendSettings() {
       </View>
       {toggle(friend.asks, t('Will bei dir mittrinken'), async () => { await change({ asks: !friend.asks, decided: undefined }); if (!friend.asks) await ring('ask'); })}
       {toggle(friend.scolds, t('Tadelt dich'), async () => { await change({ scolds: !friend.scolds }); if (!friend.scolds) await ring('scold'); })}
+      <T dim>{t('Trägt am Namen')}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Chip label={t('Nichts')} selected={!friend.badge} onPress={() => change({ badge: undefined })} />
+        {colorSamples().map((b) => (
+          <Chip key={b.icon} label={`${b.icon} ${b.title}`} color={b.color} selected={friend.badge === b.icon} onPress={() => change({ badge: b.icon })} />
+        ))}
+      </View>
       <T dim>{t('Stimmung')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {['', '🍻', '🥱', '🎉'].map((mood) => (

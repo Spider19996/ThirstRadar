@@ -14,7 +14,7 @@ import { useColors } from '.';
 // News stays until it is closed, also over a reload.
 let show: (lines: string[]) => void = () => {};
 const stored = async (): Promise<string[]> => JSON.parse((await AsyncStorage.getItem('badgeNews')) || '[]');
-export async function tellBadgeNews(lines: string[]) {
+async function tellBadgeNews(lines: string[]) {
   const all = [...(await stored()), ...lines].slice(-20);
   await AsyncStorage.setItem('badgeNews', JSON.stringify(all));
   show(all);

@@ -109,7 +109,7 @@ function Icons({ value, onChange }: { value: string; onChange: (icon: string) =>
   return (
     <>
       <Button title={`${value} ${t('Emoji wählen')}`} secondary onPress={() => setOpen(!open)} />
-      {open && <EmojiPicker first={SPOT_ICONS} selected={(i) => i === value} onPick={(i) => { onChange(i); setOpen(false); }} />}
+      {open && <EmojiPicker store="spotFavorites" defaults={SPOT_ICONS} selected={(i) => i === value} onPick={(i) => { onChange(i); setOpen(false); }} />}
     </>
   );
 }

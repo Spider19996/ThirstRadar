@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -9,8 +8,6 @@ import type { LogEntry, Position } from '@/data/types';
 import { badges, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
-import { useTestMode } from '@/lib/devMode';
-import { tellBadgeNews } from './BadgeWatch';
 import { Shine } from './Shine';
 import { Button, Card, Chip, Info, Input, T, useColors } from '.';
 
@@ -58,21 +55,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
     if (!me) return;
     Promise.all([badgeInput(me), getEarned()]).then(([i, earned]) => setInput({ home: i.home, facts: i.facts, earned: earned ?? {} }));
   }, [log, me]);
-  // Test mode: pretend to have one, to look at it. Only this list knows; friends never hear of it.
-  const testing = useTestMode();
-  const [tried, setTried] = useState<string[]>([]);
-  useEffect(() => {
-    AsyncStorage.getItem('testUnlocked').then((v) => v && setTried(JSON.parse(v)));
-  }, []);
-  const real = badges(log, home, input.facts);
-  const all = testing ? real.map((b) => (tried.includes(b.icon) ? { ...b, have: b.need } : b)) : real;
-  const tryOut = async (b: (typeof all)[number]) => {
-    const on = !tried.includes(b.icon);
-    const next = on ? [...tried, b.icon] : tried.filter((i) => i !== b.icon);
-    setTried(next);
-    await AsyncStorage.setItem('testUnlocked', JSON.stringify(next));
-    if (on) await tellBadgeNews([t('🎉 Neues Abzeichen: {name}', { name: `${b.icon} ${b.title}` })]);
-  };
+  const all = badges(log, home, input.facts);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
@@ -81,7 +64,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
   // `tier` is the whole series when it has several levels; the arrow at the bottom right opens them.
   const card = (b: (typeof all)[number], tier?: typeof all, nested = false) => {
     const unlocked = b.have >= b.need;
-    const fake = testing && tried.includes(b.icon);
     const on = worn.includes(b.icon);
     const key = seriesOf(b);
     const opened = tiers.includes(key);
@@ -97,10 +79,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
               {!unlocked && !on && (
                 <Button title={pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')} secondary selected={pinned.includes(b.icon)} onPress={() => pin(b.icon)} />
               )}
-              {testing && (fake || !unlocked) && (
-                <Button title={fake ? t('🧪 Wieder sperren') : t('🧪 Zum Test freischalten')} secondary onPress={() => tryOut(b)} />
-              )}
-              {(unlocked || on) && !fake && (
+              {(unlocked || on) && (
                 <Button title={on ? t('✓ Wird getragen') : t('Am Namen tragen')} secondary selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
               )}
             </View>

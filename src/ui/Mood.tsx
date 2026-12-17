@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How you feel, apart from any drink. It goes away by itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
-import { Card, Chip, T, useColors } from '.';
+import { Card, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
 
 const MOODS = ['🤩', '😄', '😎', '🥳', '🙂', '😐', '😴', '🥱', '😩', '😢', '😡', '🤒', '🥵', '🤔', '🍻', '🏠'];
@@ -21,21 +21,6 @@ export function Mood({ title }: { title: string }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
-  const [favourites, setFavourites] = useState(MOODS);
-  const [editing, setEditing] = useState(false);
-  useEffect(() => {
-    AsyncStorage.getItem('moodFavorites').then((f) => f && setFavourites(JSON.parse(f)));
-  }, []);
-  const toggle = async (emoji: string) => {
-    const next = favourites.includes(emoji) ? favourites.filter((e) => e !== emoji) : [...favourites, emoji];
-    setFavourites(next);
-    await AsyncStorage.setItem('moodFavorites', JSON.stringify(next));
-  };
-  const reorder = async (next: string[]) => {
-    setFavourites(next);
-    await AsyncStorage.setItem('moodFavorites', JSON.stringify(next));
-  };
-  const [hint, setHint] = useState(false);
   const mine = moods.find((m) => m.mine);
   const set = async (emoji: string | null) => {
     await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 4);
@@ -70,17 +55,7 @@ export function Mood({ title }: { title: string }) {
       {open && (
         <Card>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
-          <EmojiPicker
-            first={favourites}
-            selected={(emoji) => (editing ? favourites.includes(emoji) : mine?.emoji === emoji)}
-            onPick={(emoji) => (editing ? toggle(emoji) : set(mine?.emoji === emoji ? null : emoji))}
-            onReorder={editing ? reorder : undefined}
-          />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip wide label={editing ? t('Fertig') : t('✏️ Favoriten bearbeiten')} onPress={() => setEditing(!editing)} />
-            {editing && <Chip icon="ⓘ" label={t('Erklärung')} selected={hint} onPress={() => setHint(!hint)} />}
-          </View>
-          {editing && hint && <T dim>{t('Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.')}</T>}
+          <EmojiPicker store="moodFavorites" defaults={MOODS} selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
         </Card>
       )}
     </>

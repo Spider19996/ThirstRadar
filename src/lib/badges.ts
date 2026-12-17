@@ -389,6 +389,8 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
 }
 
 const known = badges([]);
+/** One badge of every colour, the rarest last. */
+export const colorSamples = () => [...new Map(badges([]).map((b) => [b.rarity, b])).values()].sort((a, b) => a.rarity - b.rarity);
 /** Only these may appear next to a name, whatever a friend's app sends. */
 export const BADGE_ICONS = new Set(known.map((b) => b.icon));
 export const MAX_WORN = 1;

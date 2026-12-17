@@ -15,6 +15,8 @@ export type TestFriend = {
   drink: string;
   place: string;
   mood: string;
+  /** The badge they wear, by its icon. */
+  badge?: string;
   /** Asks to join your check-in. */
   asks: boolean;
   scolds: boolean;
@@ -39,12 +41,14 @@ export async function setTestFriend(change: Partial<TestFriend>) {
 const testing = async () => !!(await AsyncStorage.getItem('devQuiet'));
 const HOUR = 3_600_000;
 
-const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: f.name, state: 'friend' });
+const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
+const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: f.name, badges: worn(f), unlocked: worn(f), state: 'friend' });
 
 const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
   id: TEST_ID,
   userId: TEST_ID,
   userName: f.name,
+  badges: worn(f),
   drink: f.drink,
   place: f.place || undefined,
   createdAt: new Date(f.since).toISOString(),

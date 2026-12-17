@@ -940,8 +940,6 @@ export const en: Record<string, string> = {
   '🙂 Wie lange bleibt deine Stimmung stehen?': '🙂 How long does your mood stay?',
   'Danach wird sie von selbst entfernt.': 'Then it is removed by itself.',
   '📖 Dürfen Freunde deinen Verlauf sehen?': '📖 May friends see your diary?',
-  '🧪 Wieder sperren': '🧪 Lock again',
-  '🧪 Zum Test freischalten': '🧪 Unlock for testing',
   'Stimmungen klingeln nicht': 'Moods stay silent',
   '✓ Auch bei neuer Stimmung': '✓ Also for a new mood',
   'Freund zeigt eine Stimmung': 'Friend shows a mood',
@@ -967,4 +965,5 @@ export const en: Record<string, string> = {
   '🍻 Prostet dir zu': '🍻 Says cheers',
   '🔍 Emoji suchen': '🔍 Search emoji',
   'Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.': 'Tap to choose your favourites. Hold and drag to sort them.',
+  'Trägt am Namen': 'Wears by the name',
 };

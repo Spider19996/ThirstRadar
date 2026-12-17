@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Every emoji in tabs, as on a keyboard, with a search over their names.
-import { useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { EMOJI_GROUPS, EMOJI_NAMES_DE, EMOJI_NAMES_EN } from '@/lib/emojis';
 import { locale, t } from '@/lib/i18n';
-import { Input, showError, T, useColors } from '.';
+import { Chip, Input, showError, T, useColors } from '.';
 
 const search = (query: string) => {
   const names = locale().startsWith('de') ? EMOJI_NAMES_DE : EMOJI_NAMES_EN;
@@ -24,7 +25,7 @@ type Props = {
   onReorder?: (next: string[]) => unknown;
 };
 
-export function EmojiPicker({ first, selected, onPick, onReorder }: Props) {
+function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
   const colors = useColors();
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
@@ -121,5 +122,34 @@ export function EmojiPicker({ first, selected, onPick, onReorder }: Props) {
         )}
       </ScrollView>
     </View>
+  );
+}
+
+/** The picker with favourites of your own, kept under `store`: the same wherever emojis are chosen. */
+export function EmojiPicker({ store, defaults, selected, onPick }: { store: string; defaults: readonly string[]; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
+  const [favourites, setFavourites] = useState<readonly string[]>(defaults);
+  const [editing, setEditing] = useState(false);
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(store).then((f) => f && setFavourites(JSON.parse(f)));
+  }, [store]);
+  const keep = async (next: readonly string[]) => {
+    setFavourites(next);
+    await AsyncStorage.setItem(store, JSON.stringify(next));
+  };
+  return (
+    <>
+      <EmojiGrid
+        first={favourites}
+        selected={(emoji) => (editing ? favourites.includes(emoji) : selected(emoji))}
+        onPick={(emoji) => (editing ? keep(favourites.includes(emoji) ? favourites.filter((e) => e !== emoji) : [...favourites, emoji]) : onPick(emoji))}
+        onReorder={editing ? keep : undefined}
+      />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Chip wide label={editing ? t('Fertig') : t('✏️ Favoriten bearbeiten')} onPress={() => setEditing(!editing)} />
+        {editing && <Chip icon="ⓘ" label={t('Erklärung')} selected={hint} onPress={() => setHint(!hint)} />}
+      </View>
+      {editing && hint && <T dim>{t('Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.')}</T>}
+    </>
   );
 }
