@@ -18,7 +18,9 @@ import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
-  const [friends, reload] = useData<Friend[]>(load, []);
+  // Undefined until read, so that an empty list is not mistaken for one that is still coming.
+  const [loaded, reload] = useData<Friend[] | undefined>(load, undefined);
+  const friends = loaded ?? [];
   const [number, setNumber] = useState<{ id: string; phone: string }>();
   const [menu, setMenu] = useState<Friend>();
   const colors = useColors();
@@ -28,6 +30,8 @@ export default function Friends() {
     await p;
     await reload();
   };
+
+  if (!loaded) return <Screen><T dim>{t('Lädt …')}</T></Screen>;
 
   return (
     <Screen>

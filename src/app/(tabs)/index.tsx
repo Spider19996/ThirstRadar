@@ -3,7 +3,7 @@ import { locale, t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
@@ -38,7 +38,8 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const noEffects = useEffectsOff();
   const me = useSession()!;
-  const [checkins, reload] = useData<Checkin[]>(load, []);
+  const [loaded, reload] = useData<Checkin[] | undefined>(load, undefined);
+  const checkins = useMemo(() => loaded ?? [], [loaded]);
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
@@ -111,7 +112,7 @@ export default function Home() {
         </View>
       )))}
       <Mood title={t('Gerade unterwegs')} />
-      {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
+      {loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;

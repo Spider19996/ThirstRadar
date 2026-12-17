@@ -1584,4 +1584,5 @@ export const en: Record<string, string> = {
   'Kurioses': 'Oddities',
   'Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.': 'Please choose another name, this one contains a swear word.',
   'Dein bisheriger Name wurde entfernt, weil er ein Schimpfwort enthält.': 'Your previous name was removed because it contains a swear word.',
+  'Lädt …': 'Loading …',
 };
