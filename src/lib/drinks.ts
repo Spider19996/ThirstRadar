@@ -12,8 +12,7 @@ const FAMILIES: Row[][] = [
   [['Cocktail', 300, 12, '🍹'], ['Mojito', 300, 10, '🍹'], ['Caipirinha', 250, 15, '🍹'], ['Aperol Spritz', 200, 9, '🍊']],
   [['Longdrink', 300, 8, '🍸'], ['Gin Tonic', 300, 9, '🍸'], ['Wodka Energy', 300, 8, '🍸'], ['Cola-Rum', 300, 9, '🍸']],
   [['Likör', 40, 20, '🍸'], ['Kräuterlikör', 40, 35, '🌿']],
-  [['Schnaps', 40, 38, '🥃'], ['Wodka', 40, 40, '🥃'], ['Korn', 20, 32, '🥃'], ['Tequila', 40, 38, '🌵'], ['Obstler', 20, 40, '🍐']],
-  [['Whisky', 40, 40, '🥃']],
+  [['Schnaps', 40, 38, '🥃'], ['Wodka', 40, 40, '🥃'], ['Korn', 20, 32, '🥃'], ['Tequila', 40, 38, '🌵'], ['Obstler', 20, 40, '🍐'], ['Whisky', 40, 40, '🥃']],
   [['Alkoholfrei', 330, 0, '🥤'], ['Wasser', 330, 0, '💧'], ['Limo / Cola', 330, 0, '🥤'], ['Saft', 250, 0, '🧃'], ['Energy', 250, 0, '⚡'], ['Kaffee', 200, 0, '☕'], ['Tee', 250, 0, '🫖'], ['Alkoholfreies Bier', 500, 0, '🍺']],
 ];
 

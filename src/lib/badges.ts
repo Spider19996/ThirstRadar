@@ -316,7 +316,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Schwer', '🧠', 'Wandelndes Barbuch', 'Bei Treffen nach und nach 25 verschiedene alkoholische Sorten gehabt', spirits, 25],
       ['Leicht', '🍏', 'Dreikampf', 'Bei Treffen nach und nach 3 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 3],
       ['Mittel', '🌶️', 'Fünfkampf', 'Bei Treffen nach und nach 5 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 5],
-      ['Schwer', '🎽', 'Zehnkämpfer', 'Bei Treffen nach und nach 8 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 8],
+      ['Schwer', '🎽', 'Zehnkämpfer', 'Bei Treffen nach und nach 7 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)', families, 7],
     ],
     'Bier': [
       ['Leicht', '🌼', 'Hopfenschnupperer', 'Ein Treffen, bei dem du Pils eingetragen hast', having('Pils'), 1],

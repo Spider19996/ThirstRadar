@@ -1122,7 +1122,7 @@ export const en: Record<string, string> = {
   'Fünfkampf': 'Pentathlon',
   'Bei Treffen nach und nach 5 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)': 'Had 5 kinds of alcohol at meetups (beer, wine, schnapps …)',
   'Zehnkämpfer': 'Decathlete',
-  'Bei Treffen nach und nach 8 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)': 'Had 8 kinds of alcohol at meetups (beer, wine, schnapps …)',
+  'Bei Treffen nach und nach 7 Getränkearten mit Alkohol gehabt (Bier, Wein, Schnaps …)': 'Had 7 kinds of alcohol at meetups (beer, wine, schnapps …)',
   'Glühweinadvent': 'Mulled Advent',
   'Ein Treffen mit Glühwein im Dezember': 'A meetup with mulled wine in December',
   'Anstoßen um zwölf': 'Midnight Toast',
