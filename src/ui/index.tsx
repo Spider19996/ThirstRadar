@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import { useEffectsOff } from '@/lib/effects';
 import { useTheme } from '@/lib/theme';
 import { useContentWidth, useWide } from './layout';
 import { Shine } from './Shine';
@@ -100,7 +101,8 @@ export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; 
 
 export function Card({ children, effect }: { children: ReactNode; effect?: { rarity: number; color: string } }) {
   const card = useColors().card;
-  if (!effect) return <View style={[styles.card, { backgroundColor: card }]}>{children}</View>;
+  const off = useEffectsOff();
+  if (!effect || off) return <View style={[styles.card, { backgroundColor: card }]}>{children}</View>;
   return (
     <Shine rarity={effect.rarity} color={effect.color}>
       {/* The colour as a thin wash over the card, so that text stays readable in every theme. */}

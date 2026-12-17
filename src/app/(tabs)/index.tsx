@@ -10,6 +10,7 @@ import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, lastPosition } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
+import { useEffectsOff } from '@/lib/effects';
 import { atOneSpot } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
@@ -35,6 +36,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour:
 
 export default function Home() {
   const { width } = useWindowDimensions();
+  const noEffects = useEffectsOff();
   const me = useSession()!;
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
@@ -97,10 +99,10 @@ export default function Home() {
       {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}
       {checkins.filter((c) => c.userId === me.id).flatMap((c) => c.responses.filter((r) => r.kind === 'ask').map((r) => (
         <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
-          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🥲 {name} fragt, ob du immer alleine trinkst', { name: r.name })}</Text>
+          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🥲 {name} fragt: Trinkst du immer alleine?', { name: r.name })}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip wide label={t('Komm ran')} color="#15803d" onPress={() => act(api.decide(c.id, r.userId, true))} />
-            <Chip wide label={t('Heute nicht')} color="#dc2626" onPress={() => act(api.decide(c.id, r.userId, false))} />
+            <Chip wide label={t('🍺 Dein Bier wartet')} color="#15803d" onPress={() => act(api.decide(c.id, r.userId, true))} />
+            <Chip wide label={t('🔒 Jap, Privatparty')} color="#dc2626" onPress={() => act(api.decide(c.id, r.userId, false))} />
           </View>
         </View>
       )))}
@@ -122,7 +124,7 @@ export default function Home() {
                   {mine ? t('Du') : c.userName}
                   <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${time(c.createdAt)})`}</Text>
                 </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: !noEffects && ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>
               </View>
               <Pressable
@@ -156,7 +158,7 @@ export default function Home() {
                   <>
                     <Chip
                       wide
-                      label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
+                      label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🔒 Jap, Privatparty' : JOIN)}
                       selected={answer === 'coming' || answer === 'ask'}
                       onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                     />

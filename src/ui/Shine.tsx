@@ -5,6 +5,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { useEffectsOff } from '@/lib/effects';
+
 const CSS = `
 @property --badge-turn{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes badge-breathe{0%,100%{opacity:.25}50%{opacity:1}}
@@ -17,7 +19,8 @@ const CSS = `
 const SPARKS = [['6%', '12%', 0], ['88%', '8%', 0.7], ['94%', '70%', 1.4], ['10%', '82%', 2.1], ['52%', '4%', 1], ['70%', '90%', 0.3]] as const;
 
 export function Shine({ rarity, color, radius = 16, children }: { rarity: number; color: string; radius?: number; children: ReactNode }) {
-  if (rarity < 1) return <>{children}</>;
+  const off = useEffectsOff();
+  if (rarity < 1 || off) return <>{children}</>;
   const over: CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none' };
   return (
     <View style={{ flexGrow: 1, borderRadius: radius, ...((rarity === 2 || rarity === 4) && { boxShadow: `0 0 ${rarity === 2 ? 8 : 12}px ${color}` }) }}>

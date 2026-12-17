@@ -19,6 +19,7 @@ import { getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend
 import { setTestMode, useTestMode } from '@/lib/devMode';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
+import { setEffectsOff, useEffectsOff } from '@/lib/effects';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
@@ -163,6 +164,7 @@ function Look() {
   const theme = useThemeChoice();
   const lang = useLangChoice();
   const hidden = useAvatarsHidden();
+  const noEffects = useEffectsOff();
   return (
     <>
       <Group title={t('Modus')}>
@@ -170,6 +172,9 @@ function Look() {
       </Group>
       <Group title={t('Sprache')}>
         <Choices value={lang} options={[['', t('Automatisch')], ['de', 'Deutsch'], ['en', 'English']]} onChange={chooseLang} />
+      </Group>
+      <Group title={t('Abzeichen')}>
+        <Toggle label={t('Effekte anzeigen')} on={!noEffects} onPress={() => setEffectsOff(!noEffects)} />
       </Group>
       <Group title={t('Profilbilder')}>
         <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
@@ -403,7 +408,7 @@ function TestFriendSettings() {
       <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['open', 'yes', 'no'] as const).map((says) => (
-          <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? 'Komm ran' : 'Heute nicht')} selected={friend.says === says} onPress={() => change({ says })} />
+          <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? '🍺 Dein Bier wartet' : '🔒 Jap, Privatparty')} selected={friend.says === says} onPress={() => change({ says })} />
         ))}
       </View>
       {toggle(friend.asks, t('Will bei dir mittrinken'), async () => { await change({ asks: !friend.asks, decided: undefined }); if (!friend.asks) await ring('ask'); })}
