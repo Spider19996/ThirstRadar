@@ -105,6 +105,15 @@ export function Row({ children }: { children: ReactNode }) {
   return <View style={styles.row}>{children}</View>;
 }
 
+/** One line that scrolls sideways, for long rows of choices. */
+export function Strip({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
 /** Disables itself while the action runs and reports its errors. */
 export function Button({ title, onPress, secondary, selected }: {
   title: string; onPress: () => unknown; secondary?: boolean; selected?: boolean;

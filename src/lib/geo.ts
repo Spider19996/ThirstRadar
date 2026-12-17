@@ -35,7 +35,9 @@ export const whereabouts = (checkins: Out[]) =>
       .sort((a, b) => b.at - a.at),
   );
 
-export type Spot = Position & { name: string };
+export type Spot = Position & { name: string; icon?: string };
+/** To choose from for your own places. */
+export const SPOT_ICONS = ['📍', '🏠', '🍺', '🍻', '🍷', '🍸', '🥃', '☕', '🎉', '🔥', '⛺', '🌳', '🏖️', '🏔️', '⚽', '🎮', '🎵', '🏢', '🎓', '🛒', '🍕', '🚲', '⛪', '🏟️'];
 export const SPOT_RADIUS = 100;
 export const spotKey = (s: Spot) => `${s.lat},${s.lng}`;
 

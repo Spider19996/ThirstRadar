@@ -55,12 +55,12 @@ export default function Entry() {
     });
   }, [key]);
   // Quick choice: your own places (for example at friends') and the places you used before.
-  const [quick, setQuick] = useState<{ name: string; position: Position }[]>([]);
+  const [quick, setQuick] = useState<{ name: string; icon: string; position: Position }[]>([]);
   useEffect(() => {
     Promise.all([getSpots(), api.history()]).then(([spots, log]) => {
-      const list = spots.map((s) => ({ name: s.name, position: { lat: s.lat, lng: s.lng } }));
+      const list = spots.map((s) => ({ name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng } }));
       for (const e of [...log].sort((a, b) => b.at - a.at))
-        if (e.place && e.position && !list.some((q) => q.name.toLowerCase() === e.place!.trim().toLowerCase())) list.push({ name: e.place.trim(), position: e.position });
+        if (e.place && e.position && !list.some((q) => q.name.toLowerCase() === e.place!.trim().toLowerCase())) list.push({ name: e.place.trim(), icon: '🕘', position: e.position });
       setQuick(list.slice(0, 12));
     });
   }, []);
@@ -105,7 +105,7 @@ export default function Entry() {
               {quick.map((q) => (
                 <Button
                   key={q.name}
-                  title={`📍 ${q.name}`}
+                  title={`${q.icon} ${q.name}`}
                   secondary
                   selected={place === q.name}
                   onPress={() => {

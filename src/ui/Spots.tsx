@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api } from '@/data';
 import type { Position } from '@/data/types';
 import { currentPosition } from '@/lib/device';
-import { spotKey, type Spot } from '@/lib/geo';
+import { SPOT_ICONS, spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
 import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
@@ -16,9 +16,10 @@ import { Map } from './Map';
 export function Spots() {
   const [spots, setList] = useState<Spot[]>([]);
   const [name, setName] = useState('');
+  const [icon, setIcon] = useState('📍');
   const [page, setPage] = useState<string>();
   // Editing a place: a new name, and the pin can be moved on the map.
-  const [edit, setEdit] = useState<{ spot: Spot; name: string; position: Position; map: boolean }>();
+  const [edit, setEdit] = useState<{ spot: Spot; name: string; icon: string; position: Position; map: boolean }>();
   useEffect(() => {
     getSpots().then(setList);
   }, []);
@@ -30,7 +31,7 @@ export function Spots() {
   };
   const add = async (p: Position, here: boolean) => {
     if (!name.trim()) throw new Error(t('Bitte zuerst einen Namen für den Ort eingeben.'));
-    const spot = { name: name.trim(), lat: p.lat, lng: p.lng };
+    const spot = { name: name.trim(), icon, lat: p.lat, lng: p.lng };
     // You are standing there right now, no need to say so.
     if (here) await setInside([...(await getInside()), spotKey(spot)]);
     setName('');
@@ -46,14 +47,15 @@ export function Spots() {
         <Card key={spotKey(s)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <T>{`📍 ${s.name}`}</T>
+              <T>{`${s.icon ?? '📍'} ${s.name}`}</T>
             </View>
-            <Chip icon="✏️" label={t('Bearbeiten')} onPress={() => setEdit({ spot: s, name: s.name, position: { lat: s.lat, lng: s.lng }, map: false })} />
+            <Chip icon="✏️" label={t('Bearbeiten')} onPress={() => setEdit({ spot: s, name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng }, map: false })} />
             <Chip icon="✕" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
           </View>
           {edit?.spot === s && (
             <>
               <Input placeholder={t('Name des Ortes')} value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={60} />
+              <Icons value={edit.icon} onChange={(i) => setEdit({ ...edit, icon: i })} />
               <Button title={edit.map ? t('Karte schließen') : t('📍 Auf der Karte verschieben')} secondary onPress={() => setEdit({ ...edit, map: !edit.map })} />
               {edit.map && (
                 <View style={{ height: 300, borderRadius: 16, overflow: 'hidden' }}>
@@ -64,7 +66,7 @@ export function Spots() {
                 title={t('Speichern')}
                 onPress={async () => {
                   if (!edit.name.trim()) throw new Error(t('Bitte zuerst einen Namen für den Ort eingeben.'));
-                  await save(spots.map((o) => (o === s ? { name: edit.name.trim(), lat: edit.position.lat, lng: edit.position.lng } : o)));
+                  await save(spots.map((o) => (o === s ? { name: edit.name.trim(), icon: edit.icon, lat: edit.position.lat, lng: edit.position.lng } : o)));
                   setEdit(undefined);
                 }}
               />
@@ -74,6 +76,7 @@ export function Spots() {
         </Card>
       ))}
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
+      <Icons value={icon} onChange={setIcon} />
       <Button title={t('📍 Ich bin gerade dort')} onPress={async () => add(await currentPosition(), true)} />
       <Button
         title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
@@ -90,5 +93,16 @@ export function Spots() {
         </View>
       )}
     </>
+  );
+}
+
+/** A list of emojis to pick from. */
+function Icons({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {SPOT_ICONS.map((i) => (
+        <Chip key={i} label={i} icon={i} selected={i === value} onPress={() => onChange(i)} />
+      ))}
+    </View>
   );
 }

@@ -5,10 +5,12 @@ import { useEffect, useState } from 'react';
 import { BASE_DRINKS, sizesFor, type Drink } from '@/lib/drinks';
 import { getDrinks, removeDrink, setSize } from '@/lib/prefs';
 import { api } from '@/data';
-import { Button, confirm, Row } from '.';
+import { Button, confirm, Row, Strip } from '.';
 
 /** The built-in drinks plus your own. */
-export function DrinkPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+export function DrinkPicker({ value, onChange, compact }: { value: string; onChange: (name: string) => void; compact?: boolean }) {
+  // Compact: everything in one scrolling line each, for the small announce menu.
+  const Line = compact ? Strip : Row;
   const [drinks, setDrinks] = useState<Drink[]>(BASE_DRINKS);
   const load = () => getDrinks().then(setDrinks);
   useEffect(() => {
@@ -20,13 +22,13 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
 
   return (
     <>
-      <Row>
+      <Line>
         {drinks.map((d) => (
           <Button key={d.name} title={t(d.name)} secondary selected={d.name === value} onPress={() => onChange(d.name)} />
         ))}
-      </Row>
+      </Line>
       {!!chosen?.abv && (
-        <Row>
+        <Line>
           {sizesFor(chosen).map((ml) => (
             <Button
               key={ml}
@@ -40,7 +42,7 @@ export function DrinkPicker({ value, onChange }: { value: string; onChange: (nam
               }}
             />
           ))}
-        </Row>
+        </Line>
       )}
       {own && (
         <Button

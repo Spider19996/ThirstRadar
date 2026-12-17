@@ -85,7 +85,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           return (
             <View key={category} style={{ gap: 8 }}>
               <Button title={`${shown ? '▾' : '▸'} ${category} · ${done(list)}/${list.length}`} secondary onPress={() => setOpen(shown ? undefined : category)} />
-              {shown && (category === t('Zuhause') || category === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Zuhause dein Zuhause fest.')}</T>}
+              {shown && (category === t('Zuhause') || category === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
               {shown &&
                 series.map((tier) => {
                   const next = tier.find((b) => b.have < b.need) ?? tier[tier.length - 1];

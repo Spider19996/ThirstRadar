@@ -25,8 +25,8 @@ import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { spots: Spots, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, home: Home, privacy: Privacy, account: Account };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', home: 'Zuhause', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
+const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, account: Account };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -71,6 +71,16 @@ function Me() {
 }
 
 /** Kept on this device only; used for the home badges. */
+/** Home is one of your places, only with its own name and a use for the badges. */
+function SpotsAndHome() {
+  return (
+    <>
+      <Home />
+      <Spots />
+    </>
+  );
+}
+
 function Home() {
   const [home, setHome] = useState<Position | null>(null);
   const [page, setPage] = useState<string>();
