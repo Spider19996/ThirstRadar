@@ -12,20 +12,30 @@ import { Avatar } from '@/ui/Avatar';
 export default function ProfileScreen() {
   const me = useSession()!;
   const colors = useColors();
-  const item = (section: string, icon: string, title: string) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/settings/[section]', params: { section } })}
-      style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16,
-        backgroundColor: colors.card, opacity: pressed ? 0.6 : 1,
-      })}>
-      <Text style={{ fontSize: 20 }}>{icon}</Text>
-      <View style={{ flex: 1 }}>
-        <T>{t(title)}</T>
+  const open = (section: string) => router.push({ pathname: '/settings/[section]', params: { section } });
+  /** Entries that belong together share one card. */
+  const group = (heading: string, entries: [section: string, icon: string, title: string][]) => (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: colors.dim, fontSize: 13, fontWeight: '700', marginLeft: 4 }}>{t(heading).toUpperCase()}</Text>
+      <View style={{ borderRadius: 16, backgroundColor: colors.card, overflow: 'hidden' }}>
+        {entries.map(([section, icon, title], i) => (
+          <Pressable
+            key={section}
+            accessibilityRole="button"
+            onPress={() => open(section)}
+            style={({ pressed }) => ({
+              flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13,
+              borderTopWidth: i ? 1 : 0, borderTopColor: colors.bg, opacity: pressed ? 0.6 : 1,
+            })}>
+            <Text style={{ fontSize: 18, width: 26, textAlign: 'center' }}>{icon}</Text>
+            <View style={{ flex: 1 }}>
+              <T>{t(title)}</T>
+            </View>
+            <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
+          </Pressable>
+        ))}
       </View>
-      <Text style={{ color: colors.dim, fontSize: 20 }}>›</Text>
-    </Pressable>
+    </View>
   );
 
   const [dev, setDev] = useState(false);
@@ -39,18 +49,17 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <Avatar data={me.avatar} size={96} />
-        <T big>{me.name}</T>
-      </View>
-      {item('profile', '🙂', 'Name und Bild')}
-      {item('body', '⚖️', 'Körperdaten')}
-      {item('drinks', '🍺', 'Getränke und Umdrehungen')}
-      {item('spots', '📍', 'Meine Orte')}
-      {item('look', '🎨', 'Darstellung')}
-      {item('privacy', '🔒', 'Privatsphäre')}
-      {item('account', '🔑', 'Konto und Sicherung')}
-      {dev && item('dev', '🛠️', 'Entwickler')}
+      <Pressable accessibilityRole="button" onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, backgroundColor: colors.card, padding: 14 }}>
+        <Avatar data={me.avatar} size={64} plain />
+        <View style={{ flex: 1 }}>
+          <T big>{me.name}</T>
+          <T dim>{t('Name und Bild')}</T>
+        </View>
+        <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
+      </Pressable>
+      {group('Trinken', [['drinks', '🍺', 'Getränke und Umdrehungen'], ['body', '⚖️', 'Körperdaten'], ['spots', '📍', 'Meine Orte']])}
+      {group('App', [['notify', '🔔', 'Benachrichtigungen'], ['look', '🎨', 'Darstellung'], ['privacy', '🔒', 'Privatsphäre']])}
+      {group('Konto', [['account', '🔑', 'Konto und Sicherung'], ...(dev ? ([['dev', '🛠️', 'Entwickler']] as [string, string, string][]) : [])])}
       {/* As on Android: seven taps on this text open the developer menu. */}
       <Pressable
         onPress={async () => {

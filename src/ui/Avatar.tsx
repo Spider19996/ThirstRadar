@@ -6,12 +6,13 @@ import { useAvatarsHidden } from '@/lib/avatars';
 import { t } from '@/lib/i18n';
 
 /** `data` is a small JPEG in base64; without one there is the standard picture. A tap shows it large. */
-export function Avatar({ data, size = 40 }: { data?: string; size?: number }) {
+export function Avatar({ data, size = 40, plain }: { data?: string; size?: number; /** Inside a button: no tap of its own. */ plain?: boolean }) {
   const screen = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (useAvatarsHidden()) return null;
   const source = data ? { uri: `data:image/jpeg;base64,${data}` } : require('../../assets/images/avatar.jpg');
+  if (plain) return <Image source={source} style={round} />;
   const large = Math.min(screen.width, screen.height, 560) - 32;
   return (
     <>

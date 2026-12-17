@@ -4,11 +4,12 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, lastPosition } from '@/lib/device';
+import { drinkIcon } from '@/lib/drinks';
 import { atOneSpot } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
@@ -24,7 +25,7 @@ import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, notice, Screen, showError, Strip, T, useColors } from '@/ui';
 
 const RED = '#ef4444';
 
@@ -109,62 +110,62 @@ export default function Home() {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
         const phone = friends.find((f) => f.id === c.userId)?.phone;
+        const there = c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers');
         const reply = (kind: ResponseKind) => act(api.respond(c.id, answer === kind ? null : kind));
         return (
           <Card key={c.id}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
               <Avatar data={c.avatar} />
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
-                  {mine ? t('Du') : c.userName} · {t(c.drink)}
-                </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
-                <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>
-                  {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
-                </Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{mine ? t('Du') : c.userName}</Text>
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>
+                <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}</Text>
               </View>
-              {!mine && (
-                <View style={{ alignSelf: 'flex-start' }}>
-                  <Chip icon="✕" label={t('Ausblenden')} onPress={() => confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id)))} />
-                </View>
-              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={mine ? t('Beenden') : t('Ausblenden')}
+                hitSlop={10}
+                onPress={() => (mine ? act(api.endCheckin(c.id)).catch(showError) : confirm(t('Ausblenden?'), t('Dieser Check-in verschwindet bei dir.'), t('Ausblenden'), () => act(api.report(c.id))))}>
+                <Text style={{ color: colors.dim, fontSize: 18 }}>✕</Text>
+              </Pressable>
             </View>
-            {/* Below the text: on phones the buttons would cover it. */}
-            {(mine || !!phone || !!c.position) && (
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-                {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
-                {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
-                {mine && <Chip icon="✕" label={t('Beenden')} onPress={() => act(api.endCheckin(c.id))} />}
+            {there.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {there.map((r) => (
+                  <View key={r.userId} style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 4 }}>
+                    <Text style={{ color: colors.text, fontSize: 13 }}>{`${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`}</Text>
+                  </View>
+                ))}
               </View>
             )}
-            {c.responses.length > 0 && (
-              <Text style={{ color: colors.text, fontSize: 13 }}>
-                {c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers').map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
-              </Text>
-            )}
-            {mine && (
-              <Chip
-                label={t('↩ Zurücknehmen')}
-                onPress={() =>
-                  confirm(t('Zurücknehmen?'), t('Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.'), t('Zurücknehmen'), async () => {
-                    await act(api.retractCheckin(c.id));
-                    await removeSipSince(Date.parse(c.createdAt));
-                    setCounted((n) => n + 1);
-                  })
-                }
-              />
-            )}
-            {!mine && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {mine ? (
                 <Chip
                   wide
-                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
-                  selected={answer === 'coming' || answer === 'ask'}
-                  onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
+                  label={t('↩ Zurücknehmen')}
+                  onPress={() =>
+                    confirm(t('Zurücknehmen?'), t('Der Check-in verschwindet auch aus dem Verlauf, und das Getränk wird nicht gezählt.'), t('Zurücknehmen'), async () => {
+                      await act(api.retractCheckin(c.id));
+                      await removeSipSince(Date.parse(c.createdAt));
+                      setCounted((n) => n + 1);
+                    })
+                  }
                 />
-                <Chip wide label={t('Prost')} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
-              </View>
-            )}
+              ) : (
+                <>
+                  <Chip
+                    wide
+                    label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : JOIN)}
+                    selected={answer === 'coming' || answer === 'ask'}
+                    onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
+                  />
+                  <Chip label={`🍺 ${t('Prost')}`} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
+                  {phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
+                </>
+              )}
+              {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
+            </View>
           </Card>
         );
         });

@@ -8,7 +8,8 @@ import { useLangChoice } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
 import { keepAppFiles } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
-import { DialogHost } from '@/ui';
+import { confirm, DialogHost } from '@/ui';
+import { watchForUpdate } from '@/lib/update';
 import { BadgeWatch } from '@/ui/BadgeWatch';
 import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
@@ -39,6 +40,11 @@ function Screens() {
   useEffect(() => {
     document.title = t('DurstRadar');
   });
+
+  useEffect(
+    () => watchForUpdate(() => confirm(t('Neue Version verfügbar'), t('Jetzt aktualisieren? Die Seite lädt dann neu.'), t('Aktualisieren'), () => location.reload())),
+    [],
+  );
 
   if (profile === undefined) return null;
   if (landing) return <InviteLanding onStay={() => setLanding(false)} />;

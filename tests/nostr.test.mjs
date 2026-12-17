@@ -416,3 +416,19 @@ test('the beer ranking counts this month and puts those without a number last', 
   const friend = (id, beers) => ({ id, name: id, state: 'friend', beers });
   assert.deepEqual(beerRanking(2, [friend('a'), friend('b', 5)], 'Du').map((r) => r.id), ['b', 'me', 'a']);
 });
+
+test('news reaches an open screen without waiting for the next look', async () => {
+  const a = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], reuseMs: 60_000 });
+  await a.createAccount();
+  await a.saveProfile('Ada');
+  let profile;
+  a.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  const b = await account('Bo');
+  const news = new Promise((done) => a.onSynced(done));
+  await new Promise((r) => setTimeout(r, 200));
+  await b.api.requestFriend(profile.friendCode);
+  await news;
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal((await a.friends()).length, 1);
+});

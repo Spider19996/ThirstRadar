@@ -779,4 +779,13 @@ export const en: Record<string, string> = {
   'Landstreicher': 'Rambler',
   'Türsteher': 'Doorkeeper',
   'Stammrunde': 'Regular round',
+  'Neue Version verfügbar': 'New version available',
+  'Jetzt aktualisieren? Die Seite lädt dann neu.': 'Update now? The page will reload.',
+  'Aktualisieren': 'Update',
+  'Als Nächstes': 'Up next',
+  '‹ Alle Kategorien': '‹ All categories',
+  'Auf diesem Gerät sind keine Benachrichtigungen möglich.': 'Notifications are not possible on this device.',
+  'Trinken': 'Drinking',
+  'App': 'App',
+  'Konto': 'Account',
 };

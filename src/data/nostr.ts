@@ -509,25 +509,63 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   let syncedAt = 0;
   let refreshing = false;
   const synced = new Set<() => void>();
+  let again = false;
   function refresh(sk: Uint8Array) {
-    if (refreshing) return;
+    if (refreshing) return void (again = true);
     refreshing = true;
     queued(async () => {
       // Signed out or switched in the meantime: nothing to fetch for.
       if ((await keyStore.get()) !== toHex(sk)) return;
       await sync(sk);
       synced.forEach((l) => l());
-    }).catch(console.warn).finally(() => void (refreshing = false));
+    }).catch(console.warn).finally(() => {
+      refreshing = false;
+      // News arrived while the answer was on its way.
+      if (again) {
+        again = false;
+        refresh(sk);
+      }
+    });
+  }
+
+  // Relays tell at once when something new arrives, so nobody waits for the next look.
+  let live: { close: () => void } | undefined;
+  let soon: ReturnType<typeof setTimeout> | undefined;
+  async function listen() {
+    const sk = await secretKey();
+    if (!sk || !reuseMs || live || !synced.size) return;
+    live = pool.subscribeMany(defaultRelays, { kinds: [WRAP], '#p': [getPublicKey(sk)], limit: 0 }, {
+      onevent: () => {
+        clearTimeout(soon);
+        soon = setTimeout(() => refresh(sk), 200);
+      },
+    });
+  }
+
+  /** The stored mail. Screens that do not wait take what the first relay has and a little more. */
+  async function fetchMail(me: string) {
+    const filter = { kinds: [WRAP], '#p': [me], limit: 500 };
+    if (!reuseMs) return pool.querySync(defaultRelays, filter, { maxWait: 4000 });
+    const found = new Map<string, Awaited<ReturnType<typeof pool.querySync>>[number]>();
+    await new Promise<void>((done) => {
+      let open = defaultRelays.length;
+      let grace: ReturnType<typeof setTimeout> | undefined;
+      for (const relay of defaultRelays)
+        pool.querySync([relay], filter, { maxWait: 4000 }).catch(() => []).then((events) => {
+          for (const e of events) found.set(e.id, e);
+          if (!--open) {
+            clearTimeout(grace);
+            done();
+          } else if (events.length) grace ??= setTimeout(done, 500);
+        });
+    });
+    return [...found.values()];
   }
 
   async function sync(sk: Uint8Array) {
     const s = await load();
     const me = getPublicKey(sk);
-    const events = await pool.querySync(
-      defaultRelays,
-      { kinds: [WRAP], '#p': [me], limit: 500 },
-      { maxWait: 4000 },
-    );
+    const events = await fetchMail(me);
     const seen = new Set(s.seen);
     const fresh = events
       .filter((e) => !seen.has(e.id))
@@ -590,7 +628,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   return {
     onSynced(cb) {
       synced.add(cb);
-      return () => void synced.delete(cb);
+      listen().catch(console.warn);
+      return () => {
+        synced.delete(cb);
+        if (synced.size) return;
+        live?.close();
+        live = undefined;
+      };
     },
     watchSession(cb) {
       listeners.add(cb);

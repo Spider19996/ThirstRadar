@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
@@ -10,6 +10,26 @@ import { badgeInput, getEarned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Shine } from './Shine';
 import { Button, Card, Info, Input, T, useColors } from '.';
+
+const CATEGORY_ICONS: Record<string, string> = {
+  'Erste Schritte': '👣',
+  'Gemeinsam': '🎉',
+  'Freunde': '🧑‍🤝‍🧑',
+  'Gastgeber und Gast': '🏡',
+  'Orte': '📍',
+  'Zuhause': '🏠',
+  'Vielfalt': '🌈',
+  'Alkoholfrei und Kaffee': '☕',
+  'Kalender': '🗓️',
+  'Unterwegs': '🚶',
+  'Monate': '📅',
+  'Feiertage': '🎄',
+  'Profil': '🪪',
+  'Tadel': '👆',
+  'Besonderes': '⭐',
+  'Pausen': '🌵',
+  'Tageszeit': '🕒',
+};
 
 const seriesOf = (b: { series: string }) => b.series;
 
@@ -29,6 +49,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const all = badges(log, home, input.facts);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
+  // The three you are closest to.
+  const near = all.filter((b) => b.have > 0 && b.have < b.need).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 3);
+  const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
   // `tier` is the whole series when it has several levels; the arrow at the bottom right opens them.
   const card = (b: (typeof all)[number], tier?: typeof all, nested = false) => {
@@ -94,24 +117,56 @@ export function Badges({ log }: { log: LogEntry[] }) {
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.map((b) => card(b))}
-      {!needle &&
-        [...new Set(all.map((b) => b.category))].map((category) => {
-          const list = all.filter((b) => b.category === category);
-          // One entry for each series: the lowest tier not reached yet, or the top one when all are.
-          const series = [...new Set(list.map(seriesOf))].map((key) => list.filter((b) => seriesOf(b) === key).sort((a, b) => a.need - b.need));
-          const shown = open === category;
-          return (
-            <View key={category} style={{ gap: 8 }}>
-              <Button title={`${shown ? '▾' : '▸'} ${category} · ${done(list)}/${list.length}`} secondary onPress={() => setOpen(shown ? undefined : category)} />
-              {shown && (category === t('Zuhause') || category === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
-              {shown &&
-                series.map((tier) => {
-                  const next = tier.find((b) => b.have < b.need) ?? tier[tier.length - 1];
-                  return card(next, tier);
-                })}
+      {!needle && !open && near.length > 0 && (
+        <Card>
+          <T>{t('Als Nächstes')}</T>
+          {near.map((b) => (
+            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontSize: 22 }}>{b.icon}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
+                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
+              </View>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.have}/${b.need}`}</Text>
             </View>
-          );
-        })}
+          ))}
+        </Card>
+      )}
+      {!needle && !open && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[...new Set(all.map((b) => b.category))].map((category) => {
+            const list = all.filter((b) => b.category === category);
+            return (
+              <Pressable
+                key={category}
+                accessibilityRole="button"
+                onPress={() => setOpen(category)}
+                style={{ flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, backgroundColor: colors.card, padding: 10 }}>
+                <Text style={{ fontSize: 28 }}>{icons[category] ?? '🏅'}</Text>
+                <Text numberOfLines={2} style={{ color: colors.text, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>{category}</Text>
+                <Text style={{ color: colors.dim, fontSize: 12 }}>{`${done(list)}/${list.length}`}</Text>
+                <View style={{ alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.bg, overflow: 'hidden' }}>
+                  <View style={{ height: 4, width: `${(done(list) / list.length) * 100}%`, backgroundColor: colors.accent }} />
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {!needle && !!open && (
+        <>
+          <Button title={t('‹ Alle Kategorien')} secondary onPress={() => setOpen(undefined)} />
+          <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
+          {(open === t('Zuhause') || open === t('Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
+          {(() => {
+            const list = all.filter((b) => b.category === open);
+            // One entry for each series: the lowest tier not reached yet, or the top one when all are.
+            return [...new Set(list.map(seriesOf))]
+              .map((key) => list.filter((b) => seriesOf(b) === key).sort((a, b) => a.need - b.need))
+              .map((tier) => card(tier.find((b) => b.have < b.need) ?? tier[tier.length - 1], tier));
+          })()}
+        </>
+      )}
     </>
   );
 }

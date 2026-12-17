@@ -30,8 +30,8 @@ import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, dev: Developer, account: Account };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', dev: 'Entwickler', account: 'Konto und Sicherung' };
+const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, account: Account };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -117,6 +117,10 @@ function Home() {
       {home && <Button title={t('Zuhause vergessen')} secondary onPress={() => save(null)} />}
     </>
   );
+}
+
+function Notifications() {
+  return webPushPossible() ? <Notify /> : <T dim>{t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T>;
 }
 
 function Notify() {
@@ -256,7 +260,6 @@ function Privacy() {
         <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
       </Info>
       <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
-      <Notify />
       <Visible />
       <MoodHours />
     </>
