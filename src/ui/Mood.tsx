@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How you feel, apart from any drink. It goes away by itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -20,10 +20,22 @@ export function Mood({ title }: { title: string }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
-  const mine = moods.find((m) => m.mine);
+  // Shown at once; sending it to your friends takes a moment.
+  const [chosen, setChosen] = useState<{ emoji: string; until: number } | null>();
+  const latest = useRef(0);
+  const mine = chosen === undefined ? moods.find((m) => m.mine) : chosen;
   const set = async (emoji: string | null) => {
-    await api.setMood(emoji, Number(await AsyncStorage.getItem('moodHours')) || 4);
-    await reload();
+    const turn = ++latest.current;
+    const hours = Number(await AsyncStorage.getItem('moodHours')) || 4;
+    if (turn !== latest.current) return;
+    setChosen(emoji ? { emoji, until: Date.now() + hours * 3_600_000 } : null);
+    try {
+      await api.setMood(emoji, hours);
+      await reload();
+    } finally {
+      // Only the newest tap hands over to what is really stored.
+      if (turn === latest.current) setChosen(undefined);
+    }
   };
 
   const others = moods.filter((m) => !m.mine);
