@@ -1,0 +1,60 @@
+name: Android APK
+# Started by hand (Actions → Android APK → Run workflow). The APK is attached to the run.
+# Signed with the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and
+# KEY_PASSWORD (KEY_ALIAS defaults to thirstradar, KEY_PASSWORD to the store password); without them
+# a test build is made, which cannot be updated by a later one.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+      - name: Icons
+        run: |
+          mkdir -p twa/app/src/main/res/drawable-nodpi
+          cp public/icon-maskable.png twa/app/src/main/res/drawable-nodpi/ic_launcher.png
+          cp public/notification-badge.png twa/app/src/main/res/drawable-nodpi/ic_notification.png
+      - name: Build
+        run: |
+          export TWA_HOST="${GITHUB_REPOSITORY_OWNER,,}.github.io"
+          export TWA_PATH="/${GITHUB_REPOSITORY#*/}/"
+          export VERSION_CODE="$GITHUB_RUN_NUMBER"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            gradle -p twa assembleRelease
+            mkdir out && cp twa/app/build/outputs/apk/release/app-release.apk out/ThirstRadar.apk
+          else
+            echo "::warning::No signing secrets, so this is only a test build."
+            gradle -p twa assembleDebug
+            mkdir out && cp twa/app/build/outputs/apk/debug/app-debug.apk out/ThirstRadar-test.apk
+          fi
+      - name: Fingerprint for assetlinks.json
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          sha=$("$signer" verify --print-certs out/*.apk | grep -m1 'SHA-256' | awk '{print toupper($NF)}' | sed 's/../&:/g; s/:$//')
+          {
+            echo "Publish this as https://${GITHUB_REPOSITORY_OWNER,,}.github.io/.well-known/assetlinks.json to hide the address bar:"
+            echo '```json'
+            echo "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"io.github.spider19996.thirstradar\",\"sha256_cert_fingerprints\":[\"$sha\"]}}]"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ThirstRadar-apk
+          path: out/*.apk

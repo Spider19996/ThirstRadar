@@ -55,3 +55,12 @@ google-services.json
 
 # the "Claude" test account: its secret key must never be published
 .claude-account/
+
+# The signing key in any form: never in the repository.
+*.pfx
+keystore.properties
+key.properties
+*.b64
+*.base64
+*keystore*.txt
+*.jks.*
