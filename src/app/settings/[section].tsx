@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -25,8 +26,8 @@ import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, account: Account };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', account: 'Konto und Sicherung' };
+const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, dev: Developer, account: Account };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', dev: 'Entwickler', account: 'Konto und Sicherung' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -356,6 +357,34 @@ function DrinkStrength() {
           </select>
         </View>
       ))}
+    </>
+  );
+}
+
+function Developer() {
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem('devQuiet').then((v) => setQuiet(!!v));
+  }, []);
+  const set = async (on: boolean) => {
+    if (on) await AsyncStorage.setItem('devQuiet', '1');
+    else await AsyncStorage.removeItem('devQuiet');
+    setQuiet(on);
+  };
+  return (
+    <>
+      <T dim>{t('Im Testmodus bekommen deine Freunde von diesem Gerät keine Benachrichtigungen. Deine Check-ins sehen sie in der App trotzdem.')}</T>
+      <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
+      <Button
+        title={t('Entwickler-Menü deaktivieren')}
+        secondary
+        onPress={async () => {
+          // Nothing hidden may stay switched on.
+          await set(false);
+          await AsyncStorage.removeItem('devMode');
+          router.back();
+        }}
+      />
     </>
   );
 }

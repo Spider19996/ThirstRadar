@@ -8,6 +8,7 @@ import type { LogEntry, Position } from '@/data/types';
 import { badges } from '@/lib/badges';
 import { getHome } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
+import { Shine } from './Shine';
 import { Button, Input, T, useColors } from '.';
 
 const seriesOf = (b: { series: string }) => b.series;
@@ -34,6 +35,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
     const opened = tiers.includes(key);
     return (
       <View key={b.title} style={{ gap: 8, marginLeft: nested ? 16 : 0 }}>
+        <Shine rarity={unlocked ? b.rarity : 0} color={b.color}>
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: colors.card, borderLeftWidth: 6, borderLeftColor: b.color, opacity: unlocked ? 1 : 0.85 }}>
           <T big>{`${unlocked ? b.icon : '🔒'} ${b.title}`}</T>
           <T dim>{`${b.level} · ${b.goal} · ${b.have}/${b.need}`}</T>
@@ -55,6 +57,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
             )}
           </View>
         </View>
+        </Shine>
         {tier && opened && tier.filter((o) => o !== b).map((o) => card(o, undefined, true))}
       </View>
     );

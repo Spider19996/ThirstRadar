@@ -14,6 +14,7 @@ import { lasted } from '@/lib/stats';
 import { useData } from '@/lib/useData';
 import { Card, Chip, Screen, T, useColors } from '@/ui';
 import { Map } from '@/ui/Map';
+import { Shine } from '@/ui/Shine';
 
 const when = (at: number) =>
   new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -62,10 +63,12 @@ export default function FriendHistory() {
           <>
             <T big>{t('{done} von {all} freigeschaltet', { done: list.length, all: total })}</T>
             {list.map((b) => (
-              <View key={b.icon} style={{ borderRadius: 16, padding: 14, gap: 4, backgroundColor: colors.card, borderLeftWidth: 6, borderLeftColor: b.color }}>
+              <Shine key={b.icon} rarity={b.rarity} color={b.color}>
+              <View style={{ borderRadius: 16, padding: 14, gap: 4, backgroundColor: colors.card, borderLeftWidth: 6, borderLeftColor: b.color }}>
                 <T big>{`${b.icon} ${b.title}`}</T>
                 <T dim>{`${b.level} · ${b.goal}`}</T>
               </View>
+              </Shine>
             ))}
           </>
         )}

@@ -24,6 +24,10 @@ import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Strip, T, useColors } from '@/ui';
 
+// Three wordings on trial, a different one from check-in to check-in.
+const JOIN = ['🙋 Mittrinker erlaubt?', '🏃 Nachzügler erlaubt?', '🥲 Trinkst du immer alleine?'];
+const joinLabel = (id: string) => JOIN[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % JOIN.length];
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
@@ -93,7 +97,7 @@ export default function Home() {
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
                   {mine ? t('Du') : c.userName} · {t(c.drink)}
                 </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(c.badges)}</Text>}
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>
                   {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
                 </Text>
@@ -111,9 +115,18 @@ export default function Home() {
             </View>
             {c.responses.length > 0 && (
               <Text style={{ color: colors.text, fontSize: 13 }}>
-                {c.responses.map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
+                {c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers').map((r) => `${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`).join('   ')}
               </Text>
             )}
+            {mine && c.responses.filter((r) => r.kind === 'ask').map((r) => (
+              <View key={r.userId} style={{ gap: 8 }}>
+                <T>{t('🙋 {name} will mittrinken', { name: r.name })}</T>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Chip wide label={t('Komm ran')} selected onPress={() => act(api.decide(c.id, r.userId, true))} />
+                  <Chip wide label={t('Heute nicht')} onPress={() => act(api.decide(c.id, r.userId, false))} />
+                </View>
+              </View>
+            ))}
             {mine && (
               <Chip
                 label={t('↩ Zurücknehmen')}
@@ -128,7 +141,12 @@ export default function Home() {
             )}
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Chip wide label={t('Bin dabei')} selected={answer === 'coming'} onPress={() => reply('coming')} />
+                <Chip
+                  wide
+                  label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🙅 Heute nicht' : joinLabel(c.id))}
+                  selected={answer === 'coming' || answer === 'ask'}
+                  onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
+                />
                 <Chip wide label={t('Prost')} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
               </View>
             )}

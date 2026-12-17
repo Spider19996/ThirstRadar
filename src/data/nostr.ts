@@ -23,6 +23,8 @@ type Body =
   | { t: 'end'; id: string; retract?: boolean }
   /** `to` is set in the copies for your own devices and your friends: whose check-in you answered. */
   | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string }
+  /** The drinker's answer to somebody who asked to join. */
+  | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
   /** The secret key, for a device that shows its sign-in code. */
@@ -92,6 +94,11 @@ function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boole
 // Entries can be added for the past, so the oldest ones go first, not the ones added first.
 function trim(s: State) {
   s.log = s.log.sort((a, b) => a.at - b.at).slice(-500);
+}
+
+/** A yes makes them one of the party, a no stays visible to them only. */
+function decided(s: State, c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {
+  if (c) c.responses = [...c.responses.filter((r) => r.userId !== user), { userId: user, name, kind: ok ? 'coming' : 'declined', at }];
 }
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
@@ -321,6 +328,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
       };
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
+    if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
       if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), ...(m.kind === 'none' ? [] : [{ userId: me, name: s.name, kind: m.kind, at: m.at }])];
@@ -414,8 +422,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
       return;
     }
+    if (m.t === 'decision') {
+      const c = s.checkins[`${from}:${text(m.id, 20)}`];
+      if (!c) return;
+      if (m.user === me) meet(s, c, false, from, m.ok === true);
+      decided(s, c, text(m.user, 64), text(m.name, 40), m.ok === true, m.at);
+    }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
+      if (c && m.kind === 'ask') c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: 'ask', at: m.at }];
       if (c && m.kind === 'none') {
         meet(s, c, true, from, false);
         c.responses = c.responses.filter((r) => r.userId !== from);
@@ -765,6 +780,21 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
         meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
         if (kind) await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
+      }),
+    decide: (key, userId, ok) =>
+      act(async (sk, s) => {
+        const c = s.checkins[key];
+        const asked = c?.responses.find((r) => r.userId === userId && r.kind === 'ask');
+        if (!c || !asked) return;
+        const me = getPublicKey(sk);
+        const note = { t: 'decision' as const, id: key.split(':')[1], user: userId, name: asked.name, ok };
+        await send(sk, s, userId, note, MAX_HOURS * 3600);
+        await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
+        await tell(sk, s, note, friendPubkeys(s).filter((pk) => pk !== userId));
+        decided(s, c, userId, asked.name, ok, Date.now());
+        meet(s, c, true, userId, ok);
+        await shareHistory(sk, s);
+        await wake(s, [userId], { kind: ok ? 'accepted' : 'declined', from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),

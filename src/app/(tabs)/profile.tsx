@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useRef, useState } from 'react';
 import { t } from '@/lib/i18n';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { useSession } from '@/lib/session';
-import { Screen, T, useColors } from '@/ui';
+import { notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 
 export default function ProfileScreen() {
@@ -26,6 +28,15 @@ export default function ProfileScreen() {
     </Pressable>
   );
 
+  const [dev, setDev] = useState(false);
+  const taps = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      taps.current = 0;
+      AsyncStorage.getItem('devMode').then((v) => setDev(!!v));
+    }, []),
+  );
+
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 8 }}>
@@ -39,7 +50,17 @@ export default function ProfileScreen() {
       {item('look', '🎨', 'Darstellung')}
       {item('privacy', '🔒', 'Privatsphäre')}
       {item('account', '🔑', 'Konto und Sicherung')}
-      <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
+      {dev && item('dev', '🛠️', 'Entwickler')}
+      {/* As on Android: seven taps on this text open the developer menu. */}
+      <Pressable
+        onPress={async () => {
+          if (dev || (taps.current += 1) < 7) return;
+          await AsyncStorage.setItem('devMode', '1');
+          setDev(true);
+          notice(t('Entwickler-Menü aktiviert.'));
+        }}>
+        <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
+      </Pressable>
     </Screen>
   );
 }

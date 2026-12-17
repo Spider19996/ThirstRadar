@@ -26,6 +26,12 @@ function words(note, german) {
     };
   if (note.kind === 'retract')
     return { title: german ? `↩ ${name} hat es zurückgenommen` : `↩ ${name} took it back`, body: drink };
+  if (note.kind === 'ask')
+    return { title: german ? `🙋 ${name} will mittrinken` : `🙋 ${name} wants to join`, body: german ? 'Tippe, um zu antworten.' : 'Tap to answer.' };
+  if (note.kind === 'accepted')
+    return { title: german ? `🍻 ${name}: Komm ran!` : `🍻 ${name}: Come over!`, body: [drink, place].filter(Boolean).join(' · ') };
+  if (note.kind === 'declined')
+    return { title: german ? `🙅 ${name}: Heute nicht` : `🙅 ${name}: Not today`, body: drink };
   const title =
     note.kind === 'coming'
       ? german ? `🏃 ${name} ist dabei` : `🏃 ${name} is in`

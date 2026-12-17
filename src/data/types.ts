@@ -5,7 +5,8 @@ export type Profile = { id: string; name: string; friendCode: string; ageOk: boo
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[] };
 
 export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; state: 'friend' | 'incoming' | 'outgoing' };
-export type ResponseKind = 'coming' | 'cheers';
+/** `ask` waits for the drinker, who turns it into `coming` or `declined`. */
+export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {
@@ -69,6 +70,8 @@ export interface Api {
   retractCheckin(id: string): Promise<void>;
   /** `null` takes the answer back. */
   respond(checkinId: string, kind: ResponseKind | null): Promise<void>;
+  /** Says yes or no to somebody who asked to join your check-in. */
+  decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;
   /** Signs in the device that shows this code with your account. */

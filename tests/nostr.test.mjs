@@ -48,7 +48,11 @@ test('friends, check-in, answer, restore and block without a server', async () =
   const [seen] = await anna.api.activeCheckins();
   assert.equal(seen.userName, 'Robin');
   assert.equal((await eve.api.activeCheckins()).length, 0);
-  await anna.api.respond(seen.id, 'coming');
+  await anna.api.respond(seen.id, 'ask');
+  const [waiting] = (await robin.api.activeCheckins())[0].responses;
+  assert.equal(waiting.kind, 'ask');
+  await robin.api.decide((await robin.api.activeCheckins())[0].id, waiting.userId, true);
+  assert.equal((await anna.api.activeCheckins())[0].responses[0].kind, 'coming');
   assert.deepEqual((await robin.api.activeCheckins())[0].responses.map((r) => r.name), ['Anna']);
 
   const [annaContact] = await robin.api.friends();
