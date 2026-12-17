@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A friend who only exists on this device, for trying things out in test mode.
+// You decide in the developer settings what they are doing; nothing about them is ever sent.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { Api, Checkin, Friend, ResponseKind } from './types';
+
+export const TEST_ID = 'test';
+
+export type TestFriend = {
+  name: string;
+  /** Since when they are checked in; 0 if not. */
+  since: number;
+  drink: string;
+  place: string;
+  mood: string;
+  /** Asks to join your check-in. */
+  asks: boolean;
+  scolds: boolean;
+  /** What they say when you ask to join them. */
+  says: 'open' | 'yes' | 'no';
+  /** Your answer to their check-in, and theirs to yours once you decided. */
+  answer?: ResponseKind;
+  decided?: boolean;
+};
+
+const EMPTY: TestFriend = { name: 'Max Muster', since: 0, drink: 'Bier', place: 'Stammkneipe', mood: '', asks: false, scolds: false, says: 'open' };
+
+export const getTestFriend = async (): Promise<TestFriend> => ({ ...EMPTY, ...JSON.parse((await AsyncStorage.getItem('testFriend')) || '{}') });
+export async function setTestFriend(change: Partial<TestFriend>) {
+  const next = { ...(await getTestFriend()), ...change };
+  await AsyncStorage.setItem('testFriend', JSON.stringify(next));
+  return next;
+}
+
+const testing = async () => !!(await AsyncStorage.getItem('devQuiet'));
+const HOUR = 3_600_000;
+
+const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: f.name, state: 'friend' });
+
+const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
+  id: TEST_ID,
+  userId: TEST_ID,
+  userName: f.name,
+  drink: f.drink,
+  place: f.place || undefined,
+  createdAt: new Date(f.since).toISOString(),
+  expiresAt: new Date(f.since + 4 * HOUR).toISOString(),
+  responses: f.answer
+    ? [{ userId: me.id, name: me.name, kind: f.answer === 'ask' && f.says !== 'open' ? (f.says === 'yes' ? 'coming' : 'declined') : f.answer }]
+    : [],
+});
+
+/** Mixes the test friend into what the screens ask for, and keeps their part away from the network. */
+export function withTestFriend(real: Api, me: () => { id: string; name: string }): Partial<Api> {
+  const on = async () => ((await testing()) ? getTestFriend() : undefined);
+  return {
+    friends: async () => {
+      const [list, f] = await Promise.all([real.friends(), on()]);
+      return f ? [...list, friend(f)] : list;
+    },
+    activeCheckins: async () => {
+      const [list, f] = await Promise.all([real.activeCheckins(), on()]);
+      if (!f) return list;
+      const mine = list.map((c) =>
+        c.userId === me().id && f.asks
+          ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: f.name, kind: f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const) }] }
+          : c,
+      );
+      return f.since && Date.now() < f.since + 4 * HOUR ? [checkin(f, me()), ...mine] : mine;
+    },
+    moods: async () => {
+      const [list, f] = await Promise.all([real.moods(), on()]);
+      return f?.mood ? [...list, { userId: TEST_ID, mine: false, name: f.name, emoji: f.mood, until: Date.now() + HOUR }] : list;
+    },
+    scolds: async () => {
+      const [state, f] = await Promise.all([real.scolds(), on()]);
+      return f?.scolds ? { ...state, today: [...state.today, f.name] } : state;
+    },
+    respond: async (id, kind) => {
+      if (id !== TEST_ID) return real.respond(id, kind);
+      await setTestFriend({ answer: kind ?? undefined });
+    },
+    decide: async (id, userId, ok) => {
+      if (userId !== TEST_ID) return real.decide(id, userId, ok);
+      await setTestFriend({ decided: ok });
+    },
+    report: async (id) => {
+      if (id !== TEST_ID) return real.report(id);
+      await setTestFriend({ since: 0 });
+    },
+    scold: async (id) => {
+      if (id !== TEST_ID) return real.scold(id);
+    },
+    friendHistory: async (id) => {
+      if (id !== TEST_ID) return real.friendHistory(id);
+      return [{ key: 'test:1', mine: true, drink: 'Bier', place: 'Stammkneipe', at: Date.now() - 24 * HOUR, with: [] }];
+    },
+    setNickname: async (id, nickname) => {
+      if (id !== TEST_ID) return real.setNickname(id, nickname);
+      await setTestFriend({ name: nickname || EMPTY.name });
+    },
+    setPhone: async (id, phone) => {
+      if (id !== TEST_ID) return real.setPhone(id, phone);
+    },
+    removeFriend: async (id) => {
+      if (id !== TEST_ID) return real.removeFriend(id);
+    },
+  };
+}

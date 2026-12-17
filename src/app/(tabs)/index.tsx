@@ -20,7 +20,6 @@ import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
 import { DrinkPicker } from '@/ui/DrinkPicker';
-import { useTestMode } from '@/lib/devMode';
 import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
@@ -38,13 +37,11 @@ export default function Home() {
   const [checkins, reload] = useData<Checkin[]>(load, []);
   const [friends] = useData<Friend[]>(loadFriends, []);
   const [drink, setDrink] = useState('Bier');
-  const [hours, setHours] = useState(4);
   const [more, setMore] = useState(false);
   const colors = useColors();
   const maxWidth = useContentWidth();
   const wide = useWide();
   const [counted, setCounted] = useState(0);
-  const testing = useTestMode();
   const [scolded, setScolded] = useState<string[]>([]);
   useEffect(() => {
     api.scolds().then((s) => setScolded(s.today)).catch(console.warn);
@@ -76,7 +73,6 @@ export default function Home() {
   // The last drink becomes the usual one, ready for a single tap next time.
   useEffect(() => {
     AsyncStorage.getItem('usualDrink').then((d) => d && setDrink(d));
-    AsyncStorage.getItem('shareHours').then((h) => h && setHours(Number(h)));
   }, []);
 
   const act = async (p: Promise<void>) => {
@@ -93,23 +89,7 @@ export default function Home() {
       <Promille changed={counted} />
       <Mood />
       <T big>{t('Gerade unterwegs')}</T>
-      {checkins.length === 0 && !testing && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
-      {testing && checkins.length === 0 && (
-        <Card>
-          <T dim>{t('Beispiel (nur im Testmodus, niemand hat etwas eingetragen)')}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Avatar />
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{`Max Muster · ${t('Bier')}`}</Text>
-              <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{t('Stammkneipe · seit 20:15 Uhr · bis 00:15')}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip wide label={t(JOIN[0])} onPress={() => {}} />
-            <Chip wide label={t('Prost')} onPress={() => {}} />
-          </View>
-        </Card>
-      )}
+      {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
@@ -196,12 +176,6 @@ export default function Home() {
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <T dim>{t('Getränk')}</T>
             <DrinkPicker compact value={drink} onChange={setDrink} />
-            <T dim>{t('Sichtbar für Freunde')}</T>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[1, 2, 4, 8].map((h) => (
-                <Chip key={h} wide label={`${h} h`} selected={h === hours} onPress={() => setHours(h)} />
-              ))}
-            </View>
             <T dim>{t('Ort')}</T>
             <Strip>
               <Button title={t('📡 Auto')} secondary selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />
@@ -239,10 +213,10 @@ export default function Home() {
                     return;
                   }
                 }
+                const hours = Number(await AsyncStorage.getItem('visibleHours')) || 1;
                 await act(api.checkIn({ drink, place: placeName, position, hours }));
                 await addSip(drink);
                 setCounted((n) => n + 1);
-                await AsyncStorage.setItem('shareHours', String(hours));
                 await AsyncStorage.setItem('usualDrink', drink);
                 setMore(false);
                 setPage(undefined);

@@ -115,8 +115,10 @@ export function Strip({ children }: { children: ReactNode }) {
 }
 
 /** Disables itself while the action runs and reports its errors. */
-export function Button({ title, onPress, secondary, selected }: {
-  title: string; onPress: () => unknown; secondary?: boolean; selected?: boolean;
+export function Button({ title, onPress, onLongPress, secondary, selected, small }: {
+  title: string; onPress: () => unknown; onLongPress?: () => unknown; secondary?: boolean; selected?: boolean;
+  /** Narrower, for two side by side. */
+  small?: boolean;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -136,11 +138,15 @@ export function Button({ title, onPress, secondary, selected }: {
           setBusy(false);
         }
       }}
+      onLongPress={onLongPress}
+      // A long press on a phone would otherwise select the text.
+      {...(onLongPress && { onContextMenu: (e: { preventDefault(): void }) => e.preventDefault() })}
       style={({ pressed }) => [
         styles.button,
+        small && { paddingHorizontal: 6 },
         { borderColor: c.accent, backgroundColor: filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
       ]}>
-      <Text style={{ color: filled ? c.onAccent : c.text, fontWeight: '600', fontSize: 16 }}>{title}</Text>
+      <Text selectable={!onLongPress} style={{ color: filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>
     </Pressable>
   );
 }

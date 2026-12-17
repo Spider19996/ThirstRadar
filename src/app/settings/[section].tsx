@@ -13,14 +13,16 @@ import { mapHtml } from '@/lib/mapHtml';
 import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
+import { getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
+import { DrinkPicker } from '@/ui/DrinkPicker';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, Chip, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
+import { Card, Button, Chip, confirm, Input, notice, Row, Screen, T, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { LinkDevice } from '@/ui/Devices';
 import { Spots } from '@/ui/Spots';
@@ -189,6 +191,33 @@ function Language() {
   );
 }
 
+function Visible() {
+  const [hours, setHours] = useState(1);
+  useEffect(() => {
+    AsyncStorage.getItem('visibleHours').then((h) => h && setHours(Number(h)));
+  }, []);
+  return (
+    <>
+      <T big>{t('Sichtbar für Freunde')}</T>
+      <T dim>{t('So lange sehen Freunde deinen Check-in.')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[1, 2, 4, 8].map((h) => (
+          <Chip
+            key={h}
+            wide
+            label={`${h} h`}
+            selected={h === hours}
+            onPress={async () => {
+              setHours(h);
+              await AsyncStorage.setItem('visibleHours', String(h));
+            }}
+          />
+        ))}
+      </View>
+    </>
+  );
+}
+
 function Privacy() {
   const me = useSession()!;
   return (
@@ -197,6 +226,7 @@ function Privacy() {
       <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
       <Button title={me.shareHistory ? t('✓ Freunde sehen meinen Verlauf') : t('Verlauf ist privat')} secondary selected={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       <Notify />
+      <Visible />
     </>
   );
 }
@@ -363,6 +393,42 @@ function DrinkStrength() {
   );
 }
 
+const flip = (since: number) => (since ? 0 : Date.now());
+
+function TestFriendSettings() {
+  const [friend, setFriend] = useState<TestFriend>();
+  useEffect(() => {
+    getTestFriend().then(setFriend);
+  }, []);
+  if (!friend) return null;
+  const change = async (c: Partial<TestFriend>) => setFriend(await setTestFriend(c));
+  const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
+  return (
+    <Card>
+      <T big>{t('Test-Freund')}</T>
+      <T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus.')}</T>
+      <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
+      {toggle(!!friend.since, t('Ist gerade eingecheckt'), () => change({ since: flip(friend.since), answer: undefined }))}
+      <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
+      <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
+      <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(['open', 'yes', 'no'] as const).map((says) => (
+          <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? 'Komm ran' : 'Heute nicht')} selected={friend.says === says} onPress={() => change({ says })} />
+        ))}
+      </View>
+      {toggle(friend.asks, t('Will bei dir mittrinken'), () => change({ asks: !friend.asks, decided: undefined }))}
+      {toggle(friend.scolds, t('Tadelt dich'), () => change({ scolds: !friend.scolds }))}
+      <T dim>{t('Stimmung')}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {['', '🍻', '🥱', '🎉'].map((mood) => (
+          <Chip key={mood} wide label={mood || '✕'} selected={friend.mood === mood} onPress={() => change({ mood })} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
 function Developer() {
   const quiet = useTestMode();
   const set = setTestMode;
@@ -370,6 +436,7 @@ function Developer() {
     <>
       <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
       <Button title={quiet ? t('✓ Testmodus ist an') : t('Testmodus ist aus')} secondary selected={quiet} onPress={() => set(!quiet)} />
+      {quiet && <TestFriendSettings />}
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary

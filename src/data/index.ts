@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createLink, createNostrApi, type Store } from './nostr';
 import { sendPush } from './push';
+import { withTestFriend } from './testFriend';
 import type { Api } from './types';
 
 /** Development builds can point at a local relay (tools/test-relay.mjs) instead. */
@@ -100,15 +101,22 @@ const leave = (method: 'signOut' | 'deleteAccount') => async () => {
   await removeSlot();
 };
 
+let me = { id: '', name: '' };
+const track = (cb: Parameters<Api['watchSession']>[0]) => (profile: Parameters<typeof cb>[0]) => {
+  me = { id: profile?.id ?? '', name: profile?.name ?? '' };
+  cb(profile);
+};
+
 /** The account that is active right now. */
 export const api: Api = new Proxy({} as Api, {
   get(_, key: keyof Api) {
     if (key === 'watchSession')
       return (cb: Parameters<Api['watchSession']>[0]) => {
-        let stop = active.watchSession(cb);
+        const tracked = track(cb);
+        let stop = active.watchSession(tracked);
         const restart = () => {
           stop();
-          stop = active.watchSession(cb);
+          stop = active.watchSession(tracked);
         };
         switched.add(restart);
         return () => {
@@ -117,7 +125,7 @@ export const api: Api = new Proxy({} as Api, {
         };
       };
     if (key === 'signOut' || key === 'deleteAccount') return leave(key);
-    const value = active[key];
+    const value = withTestFriend(active, () => me)[key] ?? active[key];
     return typeof value === 'function' ? value.bind(active) : value;
   },
 });

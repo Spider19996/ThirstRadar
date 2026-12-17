@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { BASE_DRINKS, drinkIcon, familyOf, sizesFor, type Drink } from '@/lib/drinks';
 import { getDrinks, removeDrink, setSize } from '@/lib/prefs';
 import { api } from '@/data';
-import { Button, confirm, Row, Strip } from '.';
+import { Button, confirm, Row, Strip, T } from '.';
 
 /** The built-in drinks plus your own. */
 export function DrinkPicker({ value, onChange, compact }: { value: string; onChange: (name: string) => void; compact?: boolean }) {
@@ -19,23 +20,51 @@ export function DrinkPicker({ value, onChange, compact }: { value: string; onCha
   const own = drinks.some((d) => d.name === value) && !BASE_DRINKS.some((d) => d.name === value);
 
   const chosen = drinks.find((d) => d.name === value);
-  const kinds = drinks.filter((d) => d.name === familyOf(value) || d.family === familyOf(value));
+  // The kinds only show after a long press, to keep the choice short.
+  const [open, setOpen] = useState<string>();
+  const kinds = open ? drinks.filter((d) => d.name === open || d.family === open) : [];
 
   return (
     <>
       <Line>
-        {drinks.filter((d) => !d.family).map((d) => (
-          <Button key={d.name} title={t(d.name)} secondary selected={d.name === familyOf(value)} onPress={() => onChange(d.name)} />
-        ))}
+        {drinks.filter((d) => !d.family).map((d) => {
+          const picked = d.name === familyOf(value);
+          return (
+            <Button
+              key={d.name}
+              // A chosen kind takes the place of its basic drink.
+              title={picked && value !== d.name ? `${drinkIcon(value)} ${t(value)}` : t(d.name)}
+              secondary
+              selected={picked}
+              onPress={() => {
+                setOpen(undefined);
+                onChange(d.name);
+              }}
+              onLongPress={() => {
+                if (!drinks.some((k) => k.family === d.name)) return onChange(d.name);
+                setOpen(open === d.name ? undefined : d.name);
+              }}
+            />
+          );
+        })}
       </Line>
-      {/* The kinds of the chosen one; the basic drink itself stays first. */}
       {kinds.length > 1 && (
-        <Line>
+        <View style={{ gap: 6 }}>
           {kinds.map((d) => (
-            <Button key={d.name} title={`${drinkIcon(d.name)} ${t(d.name)}`} secondary selected={d.name === value} onPress={() => onChange(d.name)} />
+            <Button
+              key={d.name}
+              title={`${drinkIcon(d.name)} ${t(d.name)}`}
+              secondary
+              selected={d.name === value}
+              onPress={() => {
+                setOpen(undefined);
+                onChange(d.name);
+              }}
+            />
           ))}
-        </Line>
+        </View>
       )}
+      <T dim>{t('Lange drücken für Sorten.')}</T>
       {!!chosen?.abv && (
         <Line>
           {sizesFor(chosen).map((ml) => (

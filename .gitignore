@@ -52,3 +52,6 @@ google-services.json
 *.jks
 /credentials.json
 .claude/
+
+# the "Claude" test account: its secret key must never be published
+.claude-account/

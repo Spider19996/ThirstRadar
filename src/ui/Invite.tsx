@@ -49,8 +49,14 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
         />
       )}
       <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
-      <Button title={t('Anfrage senden')} secondary onPress={() => send(code)} />
-      <Button title={t('📋 Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Button small title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button small title={t('Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
+        </View>
+      </View>
 
       <Card>
         <T big>{t('Dein Einladungscode')}</T>

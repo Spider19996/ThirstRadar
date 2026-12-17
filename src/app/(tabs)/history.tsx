@@ -66,7 +66,7 @@ export default function History() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
-                    {t(e.drink)}{e.place ? ` · ${e.place}` : ''}
+                    {drinkIcon(e.drink)} {t(e.drink)}{e.place ? ` · ${e.place}` : ''}
                   </Text>
                   <Text style={{ color: colors.dim, fontSize: 13 }}>
                     {when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}{names(e.with) ? ` · ${t('mit {names}', { names: names(e.with) })}` : ''}

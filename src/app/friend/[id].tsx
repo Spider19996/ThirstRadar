@@ -82,7 +82,7 @@ export default function FriendHistory() {
       {entries.length === 0 && <T dim>{t('Nichts zu sehen: noch keine Einträge, oder das Teilen ist abgeschaltet.')}</T>}
       {entries.map((e) => (
         <Card key={e.key}>
-          <T>{t(e.drink)}{e.place ? ` · ${e.place}` : ''}</T>
+          <T>{drinkIcon(e.drink)} {t(e.drink)}{e.place ? ` · ${e.place}` : ''}</T>
           <T dim>{when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}</T>
         </Card>
       ))}
