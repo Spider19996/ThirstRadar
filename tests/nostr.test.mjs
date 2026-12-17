@@ -11,6 +11,7 @@ import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/l
 import { sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
 import { duration, parseWhen, ranking } from '../src/lib/stats.ts';
+import { atOneSpot, linkTogether } from '../src/lib/together.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
@@ -309,4 +310,14 @@ test('one line for each drink at a spot', () => {
   const at = { lat: 50, lng: 8 };
   const [spot] = groupMarkers([['Micha', 'Bier'], ['Anna', 'Wein'], ['Robin', 'Bier']].map(([name, drink]) => ({ ...at, name, drink })));
   assert.deepEqual([spot.count, spot.labels], [3, ['Micha, Robin trinken Bier', 'Anna trinkt Wein']]);
+});
+
+test('drinking at one spot at one time counts as together', () => {
+  const at = { lat: 50, lng: 8 };
+  const log = [{ key: 'a', mine: true, drink: 'Bier', at: 1000, until: 9000, position: at, with: [] }];
+  const histories = { anna: { entries: [{ at: 5000, position: at }] }, ben: { entries: [{ at: 20_000_000, position: at }] } };
+  linkTogether(log, histories);
+  linkTogether(log, histories);
+  assert.deepEqual(log[0].with, ['anna']);
+  assert.deepEqual(atOneSpot([{ position: at }, {}, { position: at }]).map((g) => g.length), [2, 1]);
 });

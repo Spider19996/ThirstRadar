@@ -686,4 +686,5 @@ export const en: Record<string, string> = {
   '💨 Abzeichen verloren: {name}': '💨 Badge lost: {name}',
   'Du trägst es nicht mehr am Namen.': 'You no longer wear it next to your name.',
   'Erhalten am {date}': 'Received on {date}',
+  '🤝 Zusammen unterwegs: {names}': '🤝 Out together: {names}',
 };

@@ -8,6 +8,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import { SimplePool } from 'nostr-tools/pool';
 
 import { BADGE_ICONS, MAX_WORN } from '../lib/badges.ts';
+import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
 import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind } from './types';
@@ -472,6 +473,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras }: 
     // A missed refresh is made up for next time.
     else if (s.name && Date.now() - s.backupAt > BACKUP_EVERY) await backUp(sk, s).catch(() => {});
     if (s.name && Date.now() - (s.snapshotAt ?? 0) > BACKUP_EVERY) await snapshot(sk, s).catch(() => {});
+    linkTogether(s.log, s.histories);
     await syncLog(sk, s).catch(() => {});
     await save(s);
     if (s.secret !== code) await publishProfile();

@@ -9,6 +9,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, lastPosition } from '@/lib/device';
+import { atOneSpot } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
@@ -84,7 +85,8 @@ export default function Home() {
       <Promille changed={counted} />
       <T big>{t('Gerade unterwegs')}</T>
       {checkins.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
-      {checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i).map((c) => {
+      {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
+        const cards = group.map((c) => {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
         const phone = friends.find((f) => f.id === c.userId)?.phone;
@@ -151,6 +153,14 @@ export default function Home() {
               </View>
             )}
           </Card>
+        );
+        });
+        if (group.length < 2) return cards;
+        return (
+          <View key={`group-${group[0].id}`} style={{ gap: 8, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, padding: 8 }}>
+            <T>{t('🤝 Zusammen unterwegs: {names}', { names: group.map((c) => (c.userId === me.id ? t('Du') : c.userName)).join(', ') })}</T>
+            {cards}
+          </View>
         );
       })}
         </Screen>
