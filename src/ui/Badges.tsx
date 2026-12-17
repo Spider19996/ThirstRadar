@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { t } from '@/lib/i18n';
+import { locale, t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
-import { badges } from '@/lib/badges';
-import { getHome } from '@/lib/prefs';
+import { badges, type Facts } from '@/lib/badges';
+import { badgeInput, getEarned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Shine } from './Shine';
 import { Button, Input, T, useColors } from '.';
@@ -16,14 +16,17 @@ const seriesOf = (b: { series: string }) => b.series;
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
   const worn = useSession()?.badges ?? [];
-  const [home, setHome] = useState<Position | null>(null);
+  const me = useSession();
+  const [input, setInput] = useState<{ home: Position | null; facts?: Facts; earned: Earned }>({ home: null, earned: {} });
+  const { home } = input;
   const [open, setOpen] = useState<string>();
   const [query, setQuery] = useState('');
   const [tiers, setTiers] = useState<string[]>([]);
   useEffect(() => {
-    getHome().then(setHome);
-  }, [log]);
-  const all = badges(log, home);
+    if (!me) return;
+    Promise.all([badgeInput(me), getEarned()]).then(([i, earned]) => setInput({ home: i.home, facts: i.facts, earned: earned ?? {} }));
+  }, [log, me]);
+  const all = badges(log, home, input.facts);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
@@ -39,6 +42,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: colors.card, borderLeftWidth: 6, borderLeftColor: b.color, opacity: unlocked ? 1 : 0.85 }}>
           <T big>{`${unlocked ? b.icon : '🔒'} ${b.title}`}</T>
           <T dim>{`${b.level} · ${b.goal} · ${b.have}/${b.need}`}</T>
+          {unlocked && !!input.earned[b.icon] && <T dim>{t('Erhalten am {date}', { date: new Date(input.earned[b.icon]).toLocaleDateString(locale()) })}</T>}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               {(unlocked || on) && (

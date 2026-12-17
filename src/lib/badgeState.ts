@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What badges are worked out from on this device, and when each one was reached.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { api } from '@/data';
+import type { LogEntry, Position, Profile } from '@/data/types';
+import { badges, type Facts } from './badges';
+import { getBody, getHome, getSpots } from './prefs';
+
+export async function badgeInput(me: Profile) {
+  const [log, friends, home, body, spots] = await Promise.all([api.history(), api.friends(), getHome(), getBody(), getSpots()]);
+  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length, friends: friends.filter((f) => f.state === 'friend').length };
+  return { log, home, facts };
+}
+
+export type Earned = Record<string, number>;
+export const getEarned = async (): Promise<Earned | null> => JSON.parse((await AsyncStorage.getItem('earned')) || 'null');
+export const setEarned = (e: Earned) => AsyncStorage.setItem('earned', JSON.stringify(e));
+
+/** For badges reached before dates were kept: replay the history and note the first day each one holds. */
+export function pastDates(log: LogEntry[], home: Position | null, icons: string[]): Earned {
+  const sorted = [...log].sort((a, b) => a.at - b.at);
+  const found: Earned = {};
+  sorted.forEach((e, i) => {
+    const next = sorted[i + 1];
+    if (next && new Date(next.at).toDateString() === new Date(e.at).toDateString()) return;
+    for (const b of badges(sorted.slice(0, i + 1), home, undefined, e.at))
+      if (b.have >= b.need && icons.includes(b.icon)) found[b.icon] ??= e.at;
+  });
+  for (const icon of icons) found[icon] ??= Date.now();
+  return found;
+}

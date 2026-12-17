@@ -8,6 +8,7 @@ import { useLangChoice } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/lib/session';
 import { DialogHost } from '@/ui';
+import { BadgeWatch } from '@/ui/BadgeWatch';
 import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
@@ -39,6 +40,7 @@ function Screens() {
   return (
     <>
       {ready && <SpotWatch key={userId} />}
+      {ready && <BadgeWatch key={`badges-${userId}`} />}
       <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
         <Stack.Protected guard={!profile}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />

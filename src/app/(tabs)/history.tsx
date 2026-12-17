@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -9,8 +9,6 @@ import type { Friend, LogEntry } from '@/data/types';
 import { navigateTo } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
-import { badges } from '@/lib/badges';
-import { getHome } from '@/lib/prefs';
 import { lasted, ranking } from '@/lib/stats';
 import { useData } from '@/lib/useData';
 import { Button, Card, Chip, confirm, Screen, T, useColors } from '@/ui';
@@ -28,12 +26,6 @@ export default function History() {
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Treffen');
   const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
-  // Friends can look at your unlocked badges; only a change is sent.
-  useEffect(() => {
-    getHome()
-      .then((home) => api.setUnlocked(badges(log, home).filter((b) => b.have >= b.need).map((b) => b.icon)))
-      .catch(console.warn);
-  }, [log]);
   const entries = [...log].sort((a, b) => b.at - a.at);
   const names = (ids: string[]) => friends.filter((f) => ids.includes(f.id)).map((f) => f.name).join(', ');
   const tabs = (

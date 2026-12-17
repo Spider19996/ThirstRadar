@@ -41,7 +41,7 @@ export function DialogHost() {
   }, []);
   useEffect(() => {
     if (!note) return;
-    const timer = setTimeout(() => setNote(undefined), 4000);
+    const timer = setTimeout(() => setNote(undefined), 6000);
     return () => clearTimeout(timer);
   }, [note]);
   const close = () => setDialog(null);

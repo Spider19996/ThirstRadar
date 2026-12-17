@@ -48,7 +48,11 @@ function isAscensionDay(d: Date) {
 /** `level`, icon, title, goal, how far you are, how far to go. */
 type Row = [Level, string, string, string, number, number];
 
-export function badges(log: LogEntry[], home?: Position | null): Badge[] {
+/** What is filled in; badges for it only count when this is given. */
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number };
+
+export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
+  const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
   // Nothing is counted per drink: a meeting counts once a day, whoever and however much.
   const day = (e: LogEntry) => new Date(e.at).toDateString();
   const atPlace = (e: LogEntry) => key(e.place ?? '');
@@ -92,7 +96,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
 
   // The longest stretch without an entry, including the one that is running now.
   const stamps = log.map((e) => e.at).sort((a, b) => a - b);
-  const pause = Math.floor(Math.max(0, ...stamps.slice(1).map((s, i) => s - stamps[i]), stamps.length ? Date.now() - stamps[stamps.length - 1] : 0) / 86_400_000);
+  const pause = Math.floor(Math.max(0, ...stamps.slice(1).map((s, i) => s - stamps[i]), stamps.length ? now - stamps[stamps.length - 1] : 0) / 86_400_000);
 
   const categories: Record<string, Row[]> = {
     'Erste Schritte': [
@@ -247,6 +251,14 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Mittel', '🎅', 'Nikolaus', 'Ein Treffen am 6. Dezember (Nikolaus)', date(12, 6), 1],
       ['Mittel', '🎁', 'Christkind', 'Ein Treffen am 24. Dezember (Heiligabend)', date(12, 24), 1],
       ['Mittel', '🐈‍⬛', 'Glückspilz', 'Ein Treffen an einem Freitag, dem 13.', on((d) => d.getDay() === 5 && d.getDate() === 13), 1],
+    ],
+    'Profil': [
+      ['Leicht', '🖼️', 'Gesichtszeiger', 'Ein eigenes Profilbild eingestellt', filled[0], 1],
+      ['Leicht', '📏', 'Maßnehmer', 'Deine Körperdaten ausgefüllt', filled[1], 1],
+      ['Leicht', '🏗️', 'Häuslebauer', 'Dein Zuhause festgelegt', filled[2], 1],
+      ['Leicht', '🚩', 'Ortsstifter', 'Einen eigenen Ort unter „Meine Orte“ angelegt', filled[3], 1],
+      ['Leicht', '🧷', 'Kontaktknüpfer', 'Den ersten Freund hinzugefügt', filled[4], 1],
+      ['Mittel', '🪪', 'Musterschüler', 'Alles ausgefüllt: Bild, Körperdaten, Zuhause, eigener Ort und ein Freund', filled.reduce((a, b) => a + b), 5],
     ],
     'Pausen': [
       ['Leicht', '🌬️', 'Durchatmer', 'Eine Pause von mindestens 3 Tagen ohne Eintrag', pause, 3],

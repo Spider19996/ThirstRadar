@@ -15,7 +15,7 @@ const local = (name: string): Store => ({
 });
 
 // Home, places, own drinks, glass sizes and body data, which your other devices should have too.
-const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body'];
+const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned'];
 const extras: Store = {
   get: async () => {
     const values = await Promise.all(SYNCED.map(async (name) => [name, await AsyncStorage.getItem(name)]));
