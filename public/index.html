@@ -22,6 +22,18 @@
       body {
         overflow: hidden;
       }
+      /* Like an app: holding a button must not select text or open the phone's copy menu. Text that
+         is meant to be copied says so itself. */
+      body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      input,
+      textarea {
+        -webkit-user-select: text;
+        user-select: text;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;
