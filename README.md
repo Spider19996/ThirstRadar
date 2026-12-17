@@ -1,55 +1,120 @@
-<img src="assets/images/logo.png" width="160" alt="Logo">
+<div align="center">
+
+<img src="assets/images/logo.png" width="140" alt="ThirstRadar logo">
 
 # ThirstRadar
 
-Tell your friends you are having a drink, so they can join you. A web app for a circle of friends, no
-account with anybody. In German it is called DurstRadar.
+**Having a drink? Tell your friends, so they can join you.**
 
-**Status:** early development. German and English. The encryption has not been reviewed by anyone yet.
+A free web app for your circle of friends. No sign-up, no ads, no tracking.
+In German it is called **DurstRadar**.
 
-## Features
-- Check-ins with drink, place and location, answered with "I'm in" or "Cheers"
-- Push notifications that say who, what, where and when, encrypted for the receiving browser
-- Your own places, which ask you to check in when you arrive (while the app is open)
-- Friends by QR code or invite link, local nicknames, profile pictures
-- Map inside the app (street, satellite, terrain) with one pin per friend, navigation to a friend
-- History you can add to and delete from, shared with friends unless you switch that off
-- Badges that reward company and variety, never the amount (plus streaks of days with alcohol); rankings by company, plus one of beers per month
-- Your own drinks, and a private, rough blood alcohol estimate
-- Several accounts on one device, and one account on several devices; sign a PC in by scanning its code
-- [Privacy policy](PRIVACY.md)
+[![Web app](https://github.com/Spider19996/ThirstRadar/actions/workflows/web.yml/badge.svg)](https://github.com/Spider19996/ThirstRadar/actions/workflows/web.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-## How it works
-- Your account is a key in your browser. Back it up, nobody can reset it.
-- Messages are end-to-end encrypted (NIP-44/NIP-59) and stored on public Nostr relays.
+### [🍻 Open the app](https://spider19996.github.io/ThirstRadar/)
+
+</div>
+
+> [!NOTE]
+> Early development. German and English. Nobody has reviewed the encryption yet.
+> For ages 16 and up (spirits are 18+ in Germany).
+
+## 📱 Install
+
+| Device | How |
+|---|---|
+| **Android** | Open the app in Chrome and choose "Install app", or take the APK from [Releases](https://github.com/Spider19996/ThirstRadar/releases) if there is one |
+| **iPhone** | Open it in Safari, then "Share" → "Add to Home Screen" (notifications need iOS 16.4 or later) |
+| **Desktop** | Just open it in your browser; sign in by scanning the code with your phone |
+
+## ✨ What it does
+
+### 🍺 Meet up
+- Check in with drink, place and location; friends answer "I'm in" or "Cheers"
+- Ask a friend to join theirs: "Do you always drink alone?"
+- Notifications that say who, what, where and when
+- Your own places ask you to check in when you arrive (while the app is open)
+
+### 👥 Friends
+- Add them by QR code or invite link; nicknames and profile pictures
+- Moods as an emoji next to your name
+- Tell off a friend who has not logged their drink
+- A swear word filter for names
+
+### 🗺️ Map and history
+- Street, satellite and terrain, one pin per friend, and navigation to them
+- A history you can add to and edit, shared with friends unless you switch that off
+- Your own drinks and glass sizes, and a private, rough blood alcohol estimate
+
+### 🏅 Badges and rankings
+- More than 500 badges, from first steps to odd occasions; wear one next to your name
+- Counted so that spamming does not pay: repeats count once a day
+- Rankings by company, and one of beers per month
+
+## 🔐 Privacy
+- **Your account is a key** in your browser. Back it up: nobody can reset it.
+- Messages are **end-to-end encrypted** (NIP-44/NIP-59) and stored on public [Nostr](https://nostr.com) relays.
+- There is no server of our own apart from a tiny forwarder for notifications, which cannot read them.
 - Relays see IP address, time and recipient, not the content.
 
-Roadmap and limits: [PLAN.md](PLAN.md). For ages 16 and up (spirits are 18+ in Germany).
+Details: [Privacy policy](PRIVACY.md) · Roadmap and limits: [PLAN.md](PLAN.md)
 
-## Development
-Node 24.
+## 🛠️ Development
 
-    npm install
-    npm run web
-    npm run typecheck && npm run lint && npm test
+You need Node 24.
+
+```bash
+npm install
+npm run web
+npm run typecheck && npm run lint && npm test
+```
 
 To try two accounts against a local relay:
 
-    npm run testrelay         # terminal 1
-    npm run testmode          # terminal 2, then open http://localhost:8081 twice (one private window)
+```bash
+npm run testrelay   # terminal 1
+npm run testmode    # terminal 2, then open http://localhost:8081 twice (one private window)
+```
 
-## Web app and push notifications
-The web app is the main version; iPhone users add it to the home screen (iOS 16.4 or later for push).
+<details>
+<summary><b>Host your own: web app and notifications</b></summary>
 
 1. `node tools/vapid.mjs` prints a key pair. Never commit the private one.
 2. In `worker/`: `npx wrangler deploy`, then `npx wrangler secret put VAPID_PRIVATE_JWK`,
    `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_SUBJECT`
-   (the URL of the web app). Free Cloudflare account.
+   (the URL of the web app). A free Cloudflare account is enough.
 3. In the GitHub repository set the variables `PUSH_URL` (the worker) and `VAPID_PUBLIC_KEY`, enable
    Pages with "GitHub Actions" as source, and push to `main`; the "Web app" workflow then publishes it.
 
-## License
-GPL-3.0-or-later ([LICENSE](LICENSE)) with a [store exception](STORE-EXCEPTION.md).
+</details>
 
-## Contributing
-Contributions are licensed under GPL-3.0-or-later with the additional permission in `STORE-EXCEPTION.md`; by opening a pull request you agree to both. Source files start with an SPDX header. Never commit keys or tokens. Everything in this repository is written in English.
+<details>
+<summary><b>Build the Android APK</b></summary>
+
+The APK is a shell around the published web app (a Trusted Web Activity), so it only has to be
+rebuilt when the shell changes: icon, name, address or permissions.
+
+1. Create a signing key once, and keep it outside the repository:
+   `keytool -genkeypair -keystore thirstradar.jks -alias thirstradar -keyalg RSA -keysize 4096 -validity 10000`
+2. Add the repository secrets `KEYSTORE_BASE64` (`base64 -w0 thirstradar.jks`), `KEYSTORE_PASSWORD`,
+   `KEY_ALIAS` and `KEY_PASSWORD`.
+3. Run **Actions → Android APK → Run workflow**. A signed build appears under Releases; without the
+   secrets you only get a test build.
+4. To hide the address bar, publish the `assetlinks.json` shown in the run's summary at
+   `https://<user>.github.io/.well-known/assetlinks.json`.
+
+A fork also needs its own package name and address in `twa/app/build.gradle`.
+
+</details>
+
+## 🤝 Contributing
+
+Contributions are licensed under GPL-3.0-or-later with the additional permission in
+[`STORE-EXCEPTION.md`](STORE-EXCEPTION.md); by opening a pull request you agree to both. Source files
+start with an SPDX header. Never commit keys or tokens. Everything in this repository is written in
+English.
+
+## 📄 License
+
+[GPL-3.0-or-later](LICENSE) with a [store exception](STORE-EXCEPTION.md).
