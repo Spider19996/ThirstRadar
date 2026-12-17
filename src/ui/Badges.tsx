@@ -11,31 +11,32 @@ import { useSession } from '@/lib/session';
 import { Shine } from './Shine';
 import { Button, Card, Chip, Info, Input, T, useColors } from '.';
 
+// The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
+  'Erste Schritte': '👣',
+  'Profil': '🪪',
+  'Freunde': '🧑‍🤝‍🧑',
+  'Gastgeber und Zuhause': '🏡',
+  'Orte und Unterwegs': '📍',
+  'Runden und Wiedersehen': '👋',
+  'Vielfalt': '🌈',
   'Bier': '🍺',
   'Wein und Sekt': '🍷',
   'Cocktails und Longdrinks': '🍹',
   'Schnaps und Likör': '🥃',
+  'Alkoholfrei und Kaffee': '☕',
   'Trinkanlässe': '🎊',
-  'Stundenplan': '🕰',
+  'Getränk und Ort': '📍',
   'Sortentreue': '🔂',
   'Wechselspiele': '🔀',
-  'Getränk und Ort': '📍',
-  'Runden und Wiedersehen': '👋',
-  'Sommer und Winter': '🌦',
-  'Kurioses': '🦄',
-  'Erste Schritte': '👣',
-  'Freunde': '🧑‍🤝‍🧑',
-  'Gastgeber und Zuhause': '🏡',
-  'Orte und Unterwegs': '📍',
-  'Vielfalt': '🌈',
-  'Alkoholfrei und Kaffee': '☕',
+  'Zeiten und Pausen': '🕒',
+  'Stundenplan': '🕰',
   'Kalender': '🗓️',
   'Monate': '📅',
+  'Sommer und Winter': '🌦',
   'Feiertage': '🎄',
-  'Profil': '🪪',
   'Besonderes': '⭐',
-  'Zeiten und Pausen': '🕒',
+  'Kurioses': '🦄',
 };
 
 const seriesOf = (b: { series: string }) => b.series;
@@ -70,6 +71,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const wearing = all.find((b) => b.icon === worn[0]);
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
+  const place = (category: string) => Object.keys(icons).indexOf(category);
   const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
   // `tier` is the whole series when it has several levels; the button shows them on their own.
   const card = (b: (typeof all)[number], tier?: typeof all) => {
@@ -175,7 +177,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {!needle && !open && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[...new Set(all.map((b) => b.category))].map((category) => {
+          {[...new Set(all.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {
             const list = all.filter((b) => b.category === category);
             return (
               <Pressable
