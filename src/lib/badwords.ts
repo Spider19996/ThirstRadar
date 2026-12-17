@@ -4,7 +4,7 @@
 /** Found anywhere inside a word: long or unmistakable enough not to hit real names. */
 const INSIDE = [
   'arschloch', 'arschgeige', 'arschgesicht', 'wichser', 'wixer', 'wixxer', 'hurensohn', 'hurenkind', 'fotze', 'schlampe',
-  'missgeburt', 'misgeburt', 'schwuchtel', 'fickfehler', 'ficken', 'fickdich', 'scheiss', 'drecksau', 'drecksack', 'dreckschwein',
+  'missgeburt', 'misgeburt', 'schwuchtel', 'stricher', 'fickfehler', 'ficken', 'fickdich', 'scheiss', 'drecksau', 'drecksack', 'dreckschwein',
   'kackbratze', 'vollidiot', 'vollpfosten', 'schwanzlutscher', 'pimmel', 'spasti', 'kinderficker', 'siegheil', 'heilhitler', 'hitler',
   'nigger', 'nigga', 'fuck', 'asshole', 'arsehole', 'bitch', 'faggot', 'dickhead', 'cocksucker', 'whore', 'wanker', 'retard',
 ];
