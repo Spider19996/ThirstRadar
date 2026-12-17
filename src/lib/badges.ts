@@ -3,6 +3,7 @@
 import { t } from './i18n.ts';
 import type { LogEntry, Position } from '../data/types';
 import { meters } from './geo.ts';
+import { familyOf } from './drinks.ts';
 
 export type Level = 'Leicht' | 'Mittel' | 'Schwer';
 export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string; rarity: number; color: string };
@@ -72,7 +73,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
   const regular = most(visits.map((e) => e.place));
   const kinds = distinct(log.map((e) => e.drink));
   const perDay = once(log, (e) => `${day(e)}|${atPlace(e)}|${e.drink}`);
-  const free = perDay.filter((e) => e.drink === 'Alkoholfrei').length;
+  const free = perDay.filter((e) => familyOf(e.drink) === 'Alkoholfrei' && e.drink !== 'Kaffee').length;
   const coffee = perDay.filter((e) => e.drink === 'Kaffee').length;
   const atHome = home ? log.filter((e) => e.position && meters(home, e.position) < 200) : [];
   const visitors = once(atHome.filter((e) => e.with.length), day);
@@ -83,7 +84,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
   const on = (test: (d: Date) => boolean) => dates.filter(test).length;
   const date = (month: number, day: number) => on((d) => d.getMonth() === month - 1 && d.getDate() === day);
   const years = distinct(dates.map((d) => d.getFullYear()));
-  const having = (drink: string) => met.filter((e) => e.drinks.includes(drink)).length;
+  const having = (drink: string) => met.filter((e) => e.drinks.some((d) => d === drink || (drink !== 'Radler' && d !== 'Kaffee' && familyOf(d) === drink))).length;
   const guests = distinct(atHome.flatMap((e) => e.with));
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.

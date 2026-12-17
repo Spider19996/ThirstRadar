@@ -15,7 +15,7 @@ async function nameFor(note) {
 
 function words(note, german) {
   const time = new Date(note.at).toLocaleTimeString(german ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
-  const drinks = { Bier: 'Beer', Radler: 'Shandy', Wein: 'Wine', Alkoholfrei: 'Alcohol-free', Kaffee: 'Coffee', Sekt: 'Sparkling wine', Longdrink: 'Long drink', Likör: 'Liqueur', Schnaps: 'Schnapps' };
+  const drinks = { 'Bier': 'Beer', 'Radler': 'Shandy', 'Wein': 'Wine', 'Alkoholfrei': 'Alcohol-free', 'Kaffee': 'Coffee', 'Sekt': 'Sparkling wine', 'Longdrink': 'Long drink', 'Likör': 'Liqueur', 'Schnaps': 'Schnapps', 'Pils': 'Pilsner', 'Helles': 'Lager', 'Weizen': 'Wheat beer', 'Kölsch / Alt': 'Kölsch / Alt', 'Weißwein': 'White wine', 'Rotwein': 'Red wine', 'Rosé': 'Rosé', 'Weinschorle': 'Wine spritzer', 'Glühwein': 'Mulled wine', 'Prosecco': 'Prosecco', 'Champagner': 'Champagne', 'Mojito': 'Mojito', 'Caipirinha': 'Caipirinha', 'Aperol Spritz': 'Aperol Spritz', 'Gin Tonic': 'Gin tonic', 'Wodka Energy': 'Vodka energy', 'Cola-Rum': 'Rum and coke', 'Kräuterlikör': 'Herbal liqueur', 'Wodka': 'Vodka', 'Korn': 'Korn', 'Tequila': 'Tequila', 'Obstler': 'Fruit schnapps', 'Wasser': 'Water', 'Limo / Cola': 'Soda / cola', 'Saft': 'Juice', 'Energy': 'Energy drink', 'Tee': 'Tea', 'Alkoholfreies Bier': 'Alcohol-free beer' };
   const drink = german ? note.drink : (drinks[note.drink] ?? note.drink);
   const name = note.name || (german ? 'Jemand' : 'Somebody');
   const place = note.place || (note.spot ? (german ? 'Standort auf der Karte' : 'location on the map') : '');
