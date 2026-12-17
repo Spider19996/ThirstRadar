@@ -99,7 +99,11 @@ export default function Home() {
       {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}
       {checkins.filter((c) => c.userId === me.id).flatMap((c) => c.responses.filter((r) => r.kind === 'ask').map((r) => (
         <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
-          <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🥲 {name} fragt: Trinkst du immer alleine?', { name: r.name })}</Text>
+          {/* Two texts side by side: the question moves to the next line as a whole, never word by word. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 4 }}>
+            <Text style={{ color: RED, fontSize: 16, fontWeight: '700' }}>{t('🥲 {name} fragt:', { name: r.name })}</Text>
+            <Text style={{ color: RED, fontSize: 16 }}>{t('Trinkst du immer alleine?')}</Text>
+          </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Chip wide label={t('🍺 Dein Bier wartet')} color="#15803d" onPress={() => act(api.decide(c.id, r.userId, true))} />
             <Chip wide label={t('🔒 Jap, Privatparty')} color="#dc2626" onPress={() => act(api.decide(c.id, r.userId, false))} />

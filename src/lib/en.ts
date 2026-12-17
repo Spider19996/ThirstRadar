@@ -628,7 +628,6 @@ export const en: Record<string, string> = {
   '🥲 Trinkst du immer alleine?': '🥲 Always drinking alone?',
   '✓ Du bist dabei': '✓ You are in',
   '⏳ Angefragt': '⏳ Asked',
-  '🥲 {name} fragt: Trinkst du immer alleine?': '🥲 {name} asks: Do you always drink alone?',
   '🍺 Dein Bier wartet': '🍺 Your beer is waiting',
   '🔒 Jap, Privatparty': '🔒 Yep, private party',
   'Entwickler': 'Developer',
@@ -970,4 +969,6 @@ export const en: Record<string, string> = {
   'Zeiten und Pausen': 'Times and breaks',
   'Effekte anzeigen': 'Show effects',
   '… und {n} weitere': '… and {n} more',
+  '🥲 {name} fragt:': '🥲 {name} asks:',
+  'Trinkst du immer alleine?': 'Do you always drink alone?',
 };
