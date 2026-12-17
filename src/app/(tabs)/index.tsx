@@ -100,6 +100,9 @@ export default function Home() {
                   {c.place ? `${c.place} · ` : ''}{t('seit {from} Uhr · bis {to}', { from: time(c.createdAt), to: time(c.expiresAt) })}
                 </Text>
               </View>
+            </View>
+            {/* Below the text: on phones the buttons would cover it. */}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
               {!mine && phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
               {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
               {mine ? (

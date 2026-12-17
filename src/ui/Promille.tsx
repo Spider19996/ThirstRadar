@@ -3,10 +3,11 @@
 import { locale, t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { clearSips, getBody, getSips, removeLastSip } from '@/lib/prefs';
 import { promille, soberAt, type Body, type Sip } from '@/lib/promille';
-import { Button, Card, confirm, Row, T } from '.';
+import { Button, Card, Chip, confirm, T } from '.';
 
 export function Promille({ changed }: { changed: number }) {
   const [state, setState] = useState<{ sips: Sip[]; body: Body | null; now: number }>({ sips: [], body: null, now: 0 });
@@ -21,6 +22,8 @@ export function Promille({ changed }: { changed: number }) {
   const { sips, body, now } = state;
   if (!sips.length) return null;
   const value = body ? promille(sips, body, now) : 0;
+  // Sober again: nothing left to say.
+  if (body && value < 0.05) return null;
   return (
     <Card>
       {body ? (
@@ -34,10 +37,10 @@ export function Promille({ changed }: { changed: number }) {
       <T dim>{t('{drinks} in 24 h. Grobe Schätzung, kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.', {
         drinks: sips.length === 1 ? t('1 alkoholisches Getränk') : t('{n} alkoholische Getränke', { n: sips.length }),
       })}</T>
-      <Row>
-        <Button title={t('Letztes entfernen')} secondary onPress={async () => { await removeLastSip(); await load(); }} />
-        <Button title={t('Alle entfernen')} secondary onPress={() => confirm(t('Alle entfernen?'), t('Die Zählung der letzten 24 Stunden beginnt von vorn.'), t('Entfernen'), async () => { await clearSips(); await load(); })} />
-      </Row>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Chip wide label={t('Letztes entfernen')} onPress={async () => { await removeLastSip(); await load(); }} />
+        <Chip wide label={t('Alle entfernen')} onPress={() => confirm(t('Alle entfernen?'), t('Die Zählung der letzten 24 Stunden beginnt von vorn.'), t('Entfernen'), async () => { await clearSips(); await load(); })} />
+      </View>
     </Card>
   );
 }

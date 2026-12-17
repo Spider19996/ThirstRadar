@@ -48,18 +48,34 @@ function isAscensionDay(d: Date) {
 type Row = [Level, string, string, string, number, number];
 
 export function badges(log: LogEntry[], home?: Position | null): Badge[] {
-  const met = log.filter((e) => e.with.length);
+  // Nothing is counted per drink: a meeting counts once a day, whoever and however much.
+  const day = (e: LogEntry) => new Date(e.at).toDateString();
+  const atPlace = (e: LogEntry) => key(e.place ?? '');
+  const once = (list: LogEntry[], by: (e: LogEntry) => string) => [...new Map(list.map((e) => [by(e), e])).values()];
+  const days = new Map<string, LogEntry & { drinks: string[] }>();
+  for (const e of [...log].sort((a, b) => a.at - b.at).filter((e) => e.with.length)) {
+    const d = days.get(day(e));
+    if (!d) days.set(day(e), { ...e, with: [...e.with], drinks: [e.drink] });
+    else {
+      d.with = [...new Set([...d.with, ...e.with])];
+      d.drinks.push(e.drink);
+    }
+  }
+  const met = [...days.values()];
   const friends = met.flatMap((e) => e.with);
   const people = distinct(friends);
-  const host = met.filter((e) => e.mine).length;
+  // Being the host means at your own home.
+  const host = home ? new Set(log.filter((e) => e.mine && e.with.length && e.position && meters(home, e.position) < 200).map(day)).size : 0;
   const guest = met.filter((e) => !e.mine).length;
   const places = distinct(log.map((e) => e.place));
-  const regular = most(log.map((e) => e.place));
+  const visits = once(log, (e) => `${day(e)}|${atPlace(e)}`);
+  const regular = most(visits.map((e) => e.place));
   const kinds = distinct(log.map((e) => e.drink));
-  const free = log.filter((e) => e.drink === 'Alkoholfrei').length;
-  const coffee = log.filter((e) => e.drink === 'Kaffee').length;
+  const perDay = once(log, (e) => `${day(e)}|${atPlace(e)}|${e.drink}`);
+  const free = perDay.filter((e) => e.drink === 'Alkoholfrei').length;
+  const coffee = perDay.filter((e) => e.drink === 'Kaffee').length;
   const atHome = home ? log.filter((e) => e.position && meters(home, e.position) < 200) : [];
-  const visitors = atHome.filter((e) => e.with.length);
+  const visitors = once(atHome.filter((e) => e.with.length), day);
   const biggest = Math.max(0, ...met.map((e) => e.with.length));
   const dates = met.map((e) => new Date(e.at));
   const weekdays = distinct(dates.map((d) => d.getDay()));
@@ -67,8 +83,8 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
   const on = (test: (d: Date) => boolean) => dates.filter(test).length;
   const date = (month: number, day: number) => on((d) => d.getMonth() === month - 1 && d.getDate() === day);
   const years = distinct(dates.map((d) => d.getFullYear()));
-  const having = (drink: string) => met.filter((e) => e.drink === drink).length;
-  const guests = distinct(visitors.flatMap((e) => e.with));
+  const having = (drink: string) => met.filter((e) => e.drinks.includes(drink)).length;
+  const guests = distinct(atHome.flatMap((e) => e.with));
   const farthest = home ? Math.floor(Math.max(0, ...log.map((e) => (e.position ? meters(home, e.position) : 0))) / 1000) : 0;
   // Cells of about ten kilometres.
   const areas = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 10)},${Math.round(e.position.lng * 10)}`));
@@ -82,7 +98,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Leicht', '👣', 'Anfänger', 'Dein erster Eintrag im Verlauf, auch allein', log.length, 1],
       ['Leicht', '🤝', 'Anstoßer', 'Ein Treffen mit mindestens einem Freund', met.length, 1],
       ['Leicht', '🚪', 'Gern gesehener Gast', 'Du bist einmal zum Check-in eines Freundes dazugekommen', guest, 1],
-      ['Leicht', '🛎️', 'Türöffner', 'Ein Freund ist einmal zu deinem Check-in dazugekommen', host, 1],
+      ['Leicht', '🛎️', 'Türöffner', 'Ein Freund ist einmal bei dir zu Hause dazugekommen', host, 1],
       ['Leicht', '📍', 'Ortsmelder', 'Ein Eintrag, bei dem ein Ortsname steht', places, 1],
     ],
     'Gemeinsam': [
@@ -114,12 +130,12 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Schwer', '🖖', 'Cliquenchef', 'Fünf Freunde, jeden davon mindestens zehnmal getroffen', atLeast(friends, 10), 5],
     ],
     'Gastgeber und Gast': [
-      ['Mittel', '📣', 'Gastgeber', '5-mal ist ein Freund zu deinem Check-in dazugekommen', host, 5],
-      ['Schwer', '👑', 'Lokalprominenz', '25-mal ist ein Freund zu deinem Check-in dazugekommen', host, 25],
+      ['Mittel', '📣', 'Gastgeber', '5-mal ist ein Freund bei dir zu Hause dazugekommen', host, 5],
+      ['Schwer', '👑', 'Lokalprominenz', '25-mal ist ein Freund bei dir zu Hause dazugekommen', host, 25],
       ['Mittel', '🏃', 'Mitkommer', '5-mal bist du zum Check-in eines Freundes dazugekommen', guest, 5],
       ['Schwer', '🚀', 'Dauergast', '25-mal bist du zum Check-in eines Freundes dazugekommen', guest, 25],
-      ['Mittel', '📯', 'Einlader', '10-mal ist ein Freund zu deinem Check-in dazugekommen', host, 10],
-      ['Schwer', '🏰', 'Herbergsvater der Stadt', '50-mal ist ein Freund zu deinem Check-in dazugekommen', host, 50],
+      ['Mittel', '📯', 'Einlader', '10-mal ist ein Freund bei dir zu Hause dazugekommen', host, 10],
+      ['Schwer', '🏰', 'Herbergsvater der Stadt', '50-mal ist ein Freund bei dir zu Hause dazugekommen', host, 50],
       ['Mittel', '👟', 'Spontaner', '10-mal bist du zum Check-in eines Freundes dazugekommen', guest, 10],
       ['Schwer', '🛸', 'Hansdampf', '50-mal bist du zum Check-in eines Freundes dazugekommen', guest, 50],
       ['Mittel', '⚖️', 'Ausgleicher', '5-mal selbst Besuch bekommen und 5-mal selbst dazugekommen', Math.min(host, guest), 5],
@@ -137,8 +153,8 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Schwer', '🛰️', 'Kartograf', 'Einträge an 100 Orten mit verschiedenen Namen', places, 100],
       ['Mittel', '🔑', 'Zweitschlüsselbesitzer', 'Insgesamt 10 Einträge am selben Ort, egal wann', regular, 10],
       ['Schwer', '🗝️', 'Stuhlbesitzer', 'Insgesamt 50 Einträge am selben Ort, egal wann', regular, 50],
-      ['Mittel', '💒', 'Ortsliebhaber', 'Drei Orte, an jedem davon mindestens drei Einträge', atLeast(log.map((e) => e.place), 3), 3],
-      ['Schwer', '🏘️', 'Ortskundiger', 'Zehn Orte, an jedem davon mindestens drei Einträge', atLeast(log.map((e) => e.place), 3), 10],
+      ['Mittel', '💒', 'Ortsliebhaber', 'Drei Orte, an jedem davon mindestens drei Einträge', atLeast(visits.map((e) => e.place), 3), 3],
+      ['Schwer', '🏘️', 'Ortskundiger', 'Zehn Orte, an jedem davon mindestens drei Einträge', atLeast(visits.map((e) => e.place), 3), 10],
     ],
     'Zuhause': [
       ['Leicht', '🏠', 'Heimspieler', 'Ein Eintrag mit Standort höchstens 200 m von deinem Zuhause', atHome.length, 1],
@@ -161,7 +177,7 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
       ['Leicht', '🍋', 'Radlerfahrer', 'Ein Treffen, bei dem du Radler eingetragen hast', having('Radler'), 1],
       ['Leicht', '🍷', 'Winzerfreund', 'Ein Treffen, bei dem du Wein eingetragen hast', having('Wein'), 1],
       ['Leicht', '🍒', 'Schirmchensammler', 'Ein Treffen, bei dem du Cocktail eingetragen hast', having('Cocktail'), 1],
-      ['Mittel', '🥂', 'Tafelmeister', 'Bei Treffen nach und nach fünf verschiedene Getränke gehabt', distinct(met.map((e) => e.drink)), 5],
+      ['Mittel', '🥂', 'Tafelmeister', 'Bei Treffen nach und nach fünf verschiedene Getränke gehabt', distinct(met.flatMap((e) => e.drinks)), 5],
     ],
     'Alkoholfrei und Kaffee': [
       ['Leicht', '💧', 'Klardenker', 'Insgesamt 1-mal „Alkoholfrei“ eingetragen', free, 1],
@@ -233,12 +249,12 @@ export function badges(log: LogEntry[], home?: Position | null): Badge[] {
     ],
     'Pausen': [
       ['Leicht', '🌬️', 'Durchatmer', 'Eine Pause von mindestens 3 Tagen ohne Eintrag', pause, 3],
-      ['Leicht', '🧘', 'Wochenpause', 'Eine Pause von mindestens 7 Tagen ohne Eintrag', pause, 7],
-      ['Mittel', '🫀', 'Leberfreund', 'Eine Pause von mindestens 14 Tagen ohne Eintrag', pause, 14],
-      ['Mittel', '🌵', 'Trockener Monat', 'Eine Pause von mindestens 30 Tagen ohne Eintrag', pause, 30],
-      ['Schwer', '🪷', 'Mönch', 'Eine Pause von mindestens 60 Tagen ohne Eintrag', pause, 60],
-      ['Schwer', '🏕️', 'Eremit', 'Eine Pause von mindestens 100 Tagen ohne Eintrag', pause, 100],
-      ['Schwer', '🪨', 'Felsenfest', 'Eine Pause von mindestens 180 Tagen ohne Eintrag', pause, 180],
+      ['Leicht', '🧘', 'Wochenpausierer', 'Eine Pause von mindestens 7 Tagen ohne Eintrag', pause, 7],
+      ['Mittel', '🫀', 'Leberschoner', 'Eine Pause von mindestens 14 Tagen ohne Eintrag', pause, 14],
+      ['Mittel', '🌵', 'Trockenleger', 'Eine Pause von mindestens 30 Tagen ohne Eintrag', pause, 30],
+      ['Schwer', '🪷', 'Klostergänger', 'Eine Pause von mindestens 60 Tagen ohne Eintrag', pause, 60],
+      ['Schwer', '🏕️', 'Aussteiger', 'Eine Pause von mindestens 100 Tagen ohne Eintrag', pause, 100],
+      ['Schwer', '🪨', 'Standhafter', 'Eine Pause von mindestens 180 Tagen ohne Eintrag', pause, 180],
     ],
     'Tageszeit': [
       ['Leicht', '🥪', 'Mittagspäusler', 'Ein Treffen zwischen 11 und 14 Uhr', on((d) => d.getHours() >= 11 && d.getHours() < 14), 1],

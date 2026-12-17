@@ -163,7 +163,7 @@ function history(home) {
       position: { lat: 50 + (i % 12), lng: 8 },
       with: i < 60 ? ['a', 'b', 'c', 'd', 'e', `f${i % 30}`, 'g', 'h', 'i', 'j'] : ['a'],
     });
-  for (let i = 0; i < 30; i++) add(new Date(2027, 6, 1 + i, 18), { place: `Place ${i % 12}`, position: home, with: [`f${i % 12}`, 'a'] });
+  for (let i = 0; i < 60; i++) add(new Date(2027, 6, 1 + i, 18), { mine: i < 55, place: `Place ${i % 12}`, position: home, with: [`f${i % 12}`, 'a'] });
   for (let i = 0; i < 60; i++) add(new Date(2027, 7, 1 + i, 18), { place: 'Place 0' });
   return log;
 }

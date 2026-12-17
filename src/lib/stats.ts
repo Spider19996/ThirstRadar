@@ -18,7 +18,7 @@ export function ranking(log: LogEntry[], friends: Friend[], sort: RankSort = 'Tr
     .map((f) => {
       const met = log.filter((e) => e.with.includes(f.id));
       const places = new Set(met.flatMap((e) => (e.place ? [e.place.trim().toLowerCase()] : [])));
-      return { id: f.id, name: f.name, together: met.length, places: places.size, last: Math.max(0, ...met.map((e) => e.at)) };
+      return { id: f.id, name: f.name, together: new Set(met.map((e) => new Date(e.at).toDateString())).size, places: places.size, last: Math.max(0, ...met.map((e) => e.at)) };
     })
     .sort((a, b) => by[sort](a, b) || a.name.localeCompare(b.name));
 }
