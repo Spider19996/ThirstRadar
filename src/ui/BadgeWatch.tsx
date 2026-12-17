@@ -49,7 +49,9 @@ export function BadgeWatch() {
           await setEarned(earned);
           api.syncSettings().catch(console.warn);
         }
-        const off = lost.some((b) => me.badges.includes(b.icon));
+        // What you wear has to hold now, whether or not this device saw you earn it. Not on the very
+        // first look, when a new device may not have everything yet.
+        const off = !!before && me.badges.some((icon) => !icons.includes(icon));
         if (off) await api.setBadges([]);
         await api.setUnlocked(icons);
         const lines = [

@@ -32,6 +32,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 };
 
 const seriesOf = (b: { series: string }) => b.series;
+const byDifficulty = (a: { rarity: number; need: number }, b: { rarity: number; need: number }) => a.rarity - b.rarity || a.need - b.need;
 
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
@@ -126,7 +127,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       </View>
       <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
-      {found.length > 0 && <View style={grid}>{found.map((b) => card(b))}</View>}
+      {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
       {!needle && !open && (
         <Card>
           <T>{t('📌 Angepinnt')}</T>
@@ -175,7 +176,10 @@ export function Badges({ log }: { log: LogEntry[] }) {
             // One entry for each series: the lowest tier not reached yet, or the top one when all are.
             return [...new Set(list.map(seriesOf))]
               .map((key) => list.filter((b) => seriesOf(b) === key).sort((a, b) => a.need - b.need))
-              .map((tier) => card(tier.find((b) => b.have < b.need) ?? tier[tier.length - 1], tier));
+              .map((tier) => ({ tier, shown: tier.find((b) => b.have < b.need) ?? tier[tier.length - 1] }))
+              // Easiest first, by the colour that is on screen.
+              .sort((a, b) => byDifficulty(a.shown, b.shown))
+              .map(({ tier, shown }) => card(shown, tier));
           })()}
           </View>
         </>

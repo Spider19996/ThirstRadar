@@ -927,7 +927,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         const note = { t: 'decision' as const, id: key.split(':')[1], user: userId, name: asked.name, ok };
         await send(sk, s, userId, note, MAX_HOURS * 3600);
         if (ok) {
-          const mark = `${key}|${userId}`;
+          // Once a day for each friend, so that announcing again and again earns nothing.
+          const mark = `${dayOf(Date.now())}|${userId}`;
           s.hosted = [...new Set([...(s.hosted ?? []), mark])].slice(-500);
           await toMyDevices(sk, s, { t: 'hosted', mark }, 30 * 24 * 3600).catch(() => {});
         }
