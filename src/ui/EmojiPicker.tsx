@@ -67,6 +67,7 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
         </View>
       )}
       {!!needle && emojis.length === 0 && <T dim>{t('Nichts gefunden.')}</T>}
+      {!needle && emojis.length === 0 && <T dim>{t('Noch keine Favoriten.')}</T>}
       {/* A tab of its own scroll position: every tab starts at the top. */}
       <ScrollView key={tab} nestedScrollEnabled style={{ height: 200 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {emojis.map((emoji) =>
@@ -126,8 +127,8 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
 }
 
 /** The picker with favourites of your own, kept under `store`: the same wherever emojis are chosen. */
-export function EmojiPicker({ store, defaults, selected, onPick }: { store: string; defaults: readonly string[]; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
-  const [favourites, setFavourites] = useState<readonly string[]>(defaults);
+export function EmojiPicker({ store, selected, onPick }: { store: string; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
+  const [favourites, setFavourites] = useState<readonly string[]>([]);
   const [editing, setEditing] = useState(false);
   const [hint, setHint] = useState(false);
   useEffect(() => {

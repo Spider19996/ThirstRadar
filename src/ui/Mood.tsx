@@ -11,7 +11,6 @@ import { useData } from '@/lib/useData';
 import { Card, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
 
-const MOODS = ['🤩', '😄', '😎', '🥳', '🙂', '😐', '😴', '🥱', '😩', '😢', '😡', '🤒', '🥵', '🤔', '🍻', '🏠'];
 const load = () => api.moods();
 
 const until = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
@@ -55,7 +54,7 @@ export function Mood({ title }: { title: string }) {
       {open && (
         <Card>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
-          <EmojiPicker store="moodFavorites" defaults={MOODS} selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
+          <EmojiPicker store="moodFavorites" selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
         </Card>
       )}
     </>

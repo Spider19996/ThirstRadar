@@ -966,4 +966,5 @@ export const en: Record<string, string> = {
   '🔍 Emoji suchen': '🔍 Search emoji',
   'Antippen wählt deine Favoriten aus. Gedrückt halten und ziehen sortiert sie.': 'Tap to choose your favourites. Hold and drag to sort them.',
   'Trägt am Namen': 'Wears by the name',
+  'Noch keine Favoriten.': 'No favourites yet.',
 };

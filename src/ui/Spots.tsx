@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api } from '@/data';
 import type { Position } from '@/data/types';
 import { currentPosition } from '@/lib/device';
-import { SPOT_ICONS, spotKey, type Spot } from '@/lib/geo';
+import { spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
 import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
@@ -109,7 +109,7 @@ function Icons({ value, onChange }: { value: string; onChange: (icon: string) =>
   return (
     <>
       <Button title={`${value} ${t('Emoji wählen')}`} secondary onPress={() => setOpen(!open)} />
-      {open && <EmojiPicker store="spotFavorites" defaults={SPOT_ICONS} selected={(i) => i === value} onPick={(i) => { onChange(i); setOpen(false); }} />}
+      {open && <EmojiPicker store="spotFavorites" selected={(i) => i === value} onPick={(i) => { onChange(i); setOpen(false); }} />}
     </>
   );
 }
