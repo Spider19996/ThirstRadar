@@ -29,7 +29,7 @@ import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
-import { setSubpage } from '@/lib/tour';
+import { onTourClose, setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
 
 const RED = '#ef4444';
@@ -74,6 +74,8 @@ export default function Home() {
     getSpots().then((spots) => setSaved(spots.map((s) => ({ name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng } }))));
     getHome().then(setHomePos);
   }, [more]);
+  // The tour opens this menu when it points at the arrow; its own buttons close it again.
+  useEffect(() => onTourClose(() => setMore(false)), []);
   const choose = (name: string, position: Position) => {
     setPlaceName(name);
     setPicked(position);

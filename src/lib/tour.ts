@@ -49,3 +49,11 @@ export const useTour = () => useSyncExternalStore(subscribe, () => (ready ? stat
 export const finishPage = (page: string) => (state.done.includes(page) ? undefined : set({ ...state, done: [...state.done, page] }));
 export const setTourOff = (off: boolean) => set({ ...state, off });
 export const resetTour = () => set({ done: [], off: false });
+
+// A control the tour made the user open (a menu) is closed again when the tour moves on by its own button.
+const closers = new Set<() => unknown>();
+export const onTourClose = (fn: () => unknown) => {
+  closers.add(fn);
+  return () => void closers.delete(fn);
+};
+export const closeTourMenus = () => closers.forEach((fn) => fn());

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Text, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@/lib/i18n';
-import { finishPage, setTourOff, useSubpage, useTour } from '@/lib/tour';
+import { closeTourMenus, finishPage, setTourOff, useSubpage, useTour } from '@/lib/tour';
 import { Button, useColors } from '.';
 import { useWide } from './layout';
 
@@ -157,11 +157,11 @@ export function Tour() {
         <Text style={{ color: colors.text, fontSize: 16 }}>{t(step.text)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Button small title={t('Tutorial beenden')} secondary onPress={() => setTourOff(true)} />
+            <Button small title={t('Tutorial beenden')} secondary onPress={() => (closeTourMenus(), setTourOff(true))} />
           </View>
           {/* Always there: if the control cannot be found, or somebody prefers to skip it, the tour goes on. */}
           <View style={{ flex: 1 }}>
-            <Button small title={last ? t('Fertig') : step.target ? t('Überspringen') : t('Weiter')} onPress={next} />
+            <Button small title={last ? t('Fertig') : step.target ? t('Überspringen') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
           </View>
         </View>
       </View>
