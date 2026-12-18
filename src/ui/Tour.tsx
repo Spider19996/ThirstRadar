@@ -75,6 +75,13 @@ const PAGES: Record<string, Step[]> = {
   ],
 };
 
+/** The control with this test ID that can be seen: pages left behind stay mounted, hidden, with the same IDs. */
+const visible = (id: string) =>
+  [...document.querySelectorAll(`[data-testid="${id}"]`)].find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }) ?? null;
+
 /** A red frame that slowly fades in and out. */
 function Blink({ rect }: { rect: DOMRect }) {
   const [fade] = useState(() => new Animated.Value(1));
@@ -153,7 +160,7 @@ export function Tour() {
     const guard = (e: Event) => {
       const el = e.target;
       if (!(el instanceof Element)) return;
-      const target = !step.look && step.target ? document.querySelector(`[data-testid="${step.target}"]`) : null;
+      const target = !step.look && step.target ? visible(step.target) : null;
       if (el.closest('[role="alert"], [role="dialog"], [aria-modal="true"]') || (target && target.contains(el))) return;
       e.stopPropagation();
       e.preventDefault();
@@ -166,7 +173,7 @@ export function Tour() {
   // Follows the control, which may appear late or move.
   useEffect(() => {
     if (!step?.target) return;
-    const find = () => document.querySelector(`[data-testid="${step.target}"]`)?.getBoundingClientRect() ?? null;
+    const find = () => visible(step.target ?? '')?.getBoundingClientRect() ?? null;
     const measure = () => setRect((old) => {
       const now = find();
       if (now && now.width === 0 && now.height === 0) return null;
@@ -174,7 +181,7 @@ export function Tour() {
     });
     // A control outside the screen is scrolled into view first.
     const first = setTimeout(() => {
-      const el = document.querySelector(`[data-testid="${step.target}"]`);
+      const el = visible(step.target ?? '');
       const r = el?.getBoundingClientRect();
       if (el && r && (r.top < 60 || r.bottom > window.innerHeight - 60)) el.scrollIntoView({ block: 'center' });
       measure();
@@ -182,7 +189,7 @@ export function Tour() {
     const timer = setInterval(measure, 250);
     // A tap on the control, which still does what it normally does, moves on.
     const tapped = (e: Event) => {
-      const el = document.querySelector(`[data-testid="${step.target}"]`);
+      const el = visible(step.target ?? '');
       if (!step.look && el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0);
     };
     document.addEventListener('click', tapped, true);
