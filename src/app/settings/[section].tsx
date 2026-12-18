@@ -442,12 +442,14 @@ function Developer() {
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
-        onPress={async () => {
-          // Nothing hidden may stay switched on.
-          await set(false);
-          await AsyncStorage.removeItem('devMode');
-          router.back();
-        }}
+        onPress={() =>
+          confirm(t('Entwickler-Menü deaktivieren?'), t('Der Testmodus wird dabei ausgeschaltet. Das Menü kommt wieder, wenn du sieben Mal auf den Text unten im Profil tippst.'), t('Deaktivieren'), async () => {
+            // Nothing hidden may stay switched on.
+            await set(false);
+            await AsyncStorage.removeItem('devMode');
+            router.back();
+          })
+        }
       />
     </>
   );

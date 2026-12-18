@@ -1,6 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  '{name} tadeln?': 'Scold {name}?',
+  '{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.': '{name} gets a message that you are waiting for a drink.',
+  'Mehr Getränke': 'More drinks',
+  'Entwickler-Menü deaktivieren?': 'Turn off developer menu?',
+  'Der Testmodus wird dabei ausgeschaltet. Das Menü kommt wieder, wenn du sieben Mal auf den Text unten im Profil tippst.': 'Test mode is switched off too. The menu comes back when you tap the text at the bottom of the profile seven times.',
+  'Deaktivieren': 'Turn off',
+  'Schwarzbier': 'Black lager',
+  'Bock': 'Bock',
+  'Nachtschwärmer im Glas': 'Night Owl in a Glass',
+  'Ein Treffen, bei dem du Dunkel eingetragen hast': 'One meetup where you logged dark beer',
+  'Dunkelkenner': 'Dark Beer Connoisseur',
+  'An 5 Tagen Dunkel bei einem Treffen eingetragen': 'Logged dark beer at a meetup on 5 days',
+  'Schwarzer Peter': 'Black Peter',
+  'Ein Treffen, bei dem du Schwarzbier eingetragen hast': 'One meetup where you logged black lager',
+  'Bockanstich': 'Bock Tapping',
+  'Ein Treffen, bei dem du Bock eingetragen hast': 'One meetup where you logged bock',
   'Bier': 'Beer',
   'Radler': 'Shandy',
   'Wein': 'Wine',

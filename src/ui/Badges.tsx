@@ -142,9 +142,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
         style={{ height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
-      <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
-      {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
-      {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!needle && !open && wearing && (
         <Card effect={wearing.rarity >= 1 ? { rarity: wearing.rarity, color: wearing.color } : undefined}>
@@ -175,6 +172,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
           ))}
         </Card>
       )}
+      <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+      {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
+      {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
       {!needle && !open && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[...new Set(all.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {

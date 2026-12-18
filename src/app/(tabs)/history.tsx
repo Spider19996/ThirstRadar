@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -24,6 +25,17 @@ const when = (at: number) =>
 export default function History() {
   const colors = useColors();
   const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
+  // The last page you opened here comes back at the next start.
+  useEffect(() => {
+    AsyncStorage.getItem('logView').then((v) => {
+      const saved = VIEWS.find((x) => x === v);
+      if (saved) setView(saved);
+    });
+  }, []);
+  const choose = (v: (typeof VIEWS)[number]) => {
+    setView(v);
+    AsyncStorage.setItem('logView', v).catch(console.warn);
+  };
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
   const names = (ids: string[]) => friends.filter((f) => ids.includes(f.id)).map((f) => f.name).join(', ');
@@ -31,7 +43,7 @@ export default function History() {
   const tabs = (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {VIEWS.map((v) => (
-        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => choose(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
           <Text style={{ fontSize: 20 }}>{VIEW_ICONS[v]}</Text>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(v)}</Text>
         </Pressable>

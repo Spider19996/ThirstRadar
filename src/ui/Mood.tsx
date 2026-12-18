@@ -40,7 +40,7 @@ export function Mood({ title }: { title: string }) {
 
   const others = moods.filter((m) => !m.mine);
   return (
-    <>
+    <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexShrink: 1 }}>
           <T big>{title}</T>
@@ -50,25 +50,25 @@ export function Mood({ title }: { title: string }) {
           accessibilityLabel={mine ? t('Deine Stimmung: {mood} bis {time} Uhr', { mood: mine.emoji, time: until(mine.until) }) : t('🙂 Stimmung zeigen')}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen(!open)}
-          style={{ borderRadius: 999, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 6 }}>
+          style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6 }}>
           <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${until(mine.until)}` : '🙂 ＋'}</Text>
         </Pressable>
       </View>
       {others.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {others.map((m) => (
-            <View key={m.userId} style={{ borderRadius: 999, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 4 }}>
+            <View key={m.userId} style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 4 }}>
               <Text style={{ color: colors.text, fontSize: 14 }}>{`${m.emoji} ${m.name}`}</Text>
             </View>
           ))}
         </View>
       )}
       {open && (
-        <Card>
+        <View style={{ gap: 8, borderRadius: 12, backgroundColor: colors.bg, padding: 10 }}>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
           <EmojiPicker store="moodFavorites" selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
-        </Card>
+        </View>
       )}
-    </>
+    </Card>
   );
 }

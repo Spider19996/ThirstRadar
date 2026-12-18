@@ -10,6 +10,8 @@ export const TEST_ID = 'test';
 
 export type TestFriend = {
   name: string;
+  /** What you call them; their own name stays beside it, as with a real friend. */
+  nickname?: string;
   /** Since when they are checked in; 0 if not. */
   since: number;
   drink: string;
@@ -42,12 +44,13 @@ const testing = async () => !!(await AsyncStorage.getItem('devQuiet'));
 const HOUR = 3_600_000;
 
 const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
-const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: f.name, badges: worn(f), unlocked: worn(f), state: 'friend' });
+const shown = (f: TestFriend) => f.nickname || f.name;
+const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
 
 const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
   id: TEST_ID,
   userId: TEST_ID,
-  userName: f.name,
+  userName: shown(f),
   badges: worn(f),
   drink: f.drink,
   place: f.place || undefined,
@@ -70,16 +73,16 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       const [list, f] = await Promise.all([real.activeCheckins(), on()]);
       if (!f) return list;
       const kind = f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts;
-      const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: f.name, kind }] } : c));
+      const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: shown(f), kind }] } : c));
       return f.since && Date.now() < f.since + 4 * HOUR ? [checkin(f, me()), ...mine] : mine;
     },
     moods: async () => {
       const [list, f] = await Promise.all([real.moods(), on()]);
-      return f?.mood ? [...list, { userId: TEST_ID, mine: false, name: f.name, emoji: f.mood, until: Date.now() + HOUR }] : list;
+      return f?.mood ? [...list, { userId: TEST_ID, mine: false, name: shown(f), emoji: f.mood, until: Date.now() + HOUR }] : list;
     },
     scolds: async () => {
       const [state, f] = await Promise.all([real.scolds(), on()]);
-      return f?.scolds ? { ...state, today: [...state.today, f.name] } : state;
+      return f?.scolds ? { ...state, today: [...state.today, shown(f)] } : state;
     },
     respond: async (id, kind) => {
       if (id !== TEST_ID) return real.respond(id, kind);
@@ -109,7 +112,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     },
     setNickname: async (id, nickname) => {
       if (id !== TEST_ID) return real.setNickname(id, nickname);
-      await setTestFriend({ name: nickname || EMPTY.name });
+      await setTestFriend({ nickname: nickname.trim().slice(0, 40) || undefined });
     },
     setPhone: async (id, phone) => {
       if (id !== TEST_ID) return real.setPhone(id, phone);

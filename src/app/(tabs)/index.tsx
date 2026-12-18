@@ -27,6 +27,7 @@ import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
+import { Chevron } from '@/ui/Chevron';
 
 const RED = '#ef4444';
 
@@ -249,7 +250,14 @@ export default function Home() {
               }}
             />
           </View>
-          <Button title={more ? '▾' : '▴'} secondary onPress={() => setMore(!more)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Mehr Getränke')}
+            accessibilityState={{ expanded: more }}
+            onPress={() => setMore(!more)}
+            style={({ pressed }) => ({ width: 48, alignSelf: 'stretch', borderRadius: 999, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Chevron dir={more ? 'down' : 'up'} color={colors.text} />
+          </Pressable>
         </View>
       </View>
     </View>

@@ -103,7 +103,7 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {f.state === 'friend' && f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
             {f.state === 'friend' && (
-              <Chip wide label={`👆 ${t('Tadeln')}`} onPress={async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); }} />
+              <Chip wide label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
             )}
             <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
