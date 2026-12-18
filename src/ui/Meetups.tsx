@@ -12,7 +12,7 @@ import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, T, useColors } from '.';
 
 const load = () => api.meetups();
-const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Ich komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
+const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
 const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '✕' };
 const when = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
