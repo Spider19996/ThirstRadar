@@ -145,6 +145,23 @@ export function Tour() {
     return () => timers.forEach(clearTimeout);
   }, [step, page, boxH, found]);
 
+  // While the tour talks, only the note and the marked control react: nobody gets lost in another tab.
+  // A step that only points at something (`look`) has nothing to tap but the note.
+  useEffect(() => {
+    if (!step) return;
+    const guard = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof Element)) return;
+      const target = !step.look && step.target ? document.querySelector(`[data-testid="${step.target}"]`) : null;
+      if (el.closest('[role="alert"], [role="dialog"], [aria-modal="true"]') || (target && target.contains(el))) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    const kinds = ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'];
+    kinds.forEach((k) => document.addEventListener(k, guard, true));
+    return () => kinds.forEach((k) => document.removeEventListener(k, guard, true));
+  }, [step]);
+
   // Follows the control, which may appear late or move.
   useEffect(() => {
     if (!step?.target) return;
