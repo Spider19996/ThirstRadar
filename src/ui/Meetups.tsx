@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Plans with a time, as a card on the first page: who invites, when, where, and who says yes.
+import { router, type Href } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { api } from '@/data';
+import type { Meetup, RsvpKind } from '@/data/types';
+import { locale, t } from '@/lib/i18n';
+import { useData } from '@/lib/useData';
+import { Card, Chip, confirm, T, useColors } from '.';
+
+const load = () => api.meetups();
+const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Ich komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
+const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '✕' };
+const when = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+export function Meetups() {
+  const [list, reload] = useData<Meetup[]>(load, []);
+  const colors = useColors();
+  const act = async (p: Promise<void>) => {
+    await p;
+    await reload();
+  };
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <T big>{t('📅 Verabredungen')}</T>
+        </View>
+        <Chip label={t('➕ Verabreden')} onPress={() => router.push('/meetup' as Href)} />
+      </View>
+      {list.length === 0 && <T dim>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</T>}
+      {list.map((m) => {
+        const mine = m.rsvps.find((r) => r.mine)?.kind;
+        const going = m.rsvps.filter((r) => r.kind === 'yes');
+        return (
+          <View key={m.key} style={{ gap: 6, borderRadius: 12, backgroundColor: colors.bg, padding: 10 }}>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{m.title}</Text>
+            <Text style={{ color: colors.dim, fontSize: 13 }}>{[when(m.startsAt), m.place && `📍 ${m.place}`, m.mine ? t('von dir') : t('von {name}', { name: m.hostName })].filter(Boolean).join(' · ')}</Text>
+            {m.rsvps.length > 0 && (
+              <Text style={{ color: colors.text, fontSize: 14 }}>{m.rsvps.map((r) => `${ICON[r.kind]} ${r.mine ? t('Du') : r.name}`).join('  ')}</Text>
+            )}
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {ANSWERS.map(([kind, label]) => (
+                <Chip key={kind} wide label={t(label)} selected={mine === kind} onPress={() => act(api.rsvp(m.key, mine === kind ? null : kind))} />
+              ))}
+            </View>
+            {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
+            {m.mine && (
+              <Chip
+                label={t('Absagen')}
+                onPress={() => confirm(t('Verabredung absagen?'), t('Sie verschwindet bei allen Freunden.'), t('Absagen'), () => act(api.cancelMeetup(m.key)))}
+              />
+            )}
+          </View>
+        );
+      })}
+    </Card>
+  );
+}

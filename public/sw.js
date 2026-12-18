@@ -49,6 +49,14 @@ function words(note, german) {
     };
   if (note.kind === 'retract')
     return { title: german ? `↩ ${name} hat es zurückgenommen` : `↩ ${name} took it back`, body: drink };
+  if (note.kind === 'meetup') {
+    const when = new Date(note.at).toLocaleString(german ? 'de-DE' : 'en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return { title: german ? `📅 ${name} lädt ein: ${note.drink}` : `📅 ${name} invites you: ${note.drink}`, body: [when, place].filter(Boolean).join(' · ') };
+  }
+  if (note.kind === 'rsvp') {
+    const says = { yes: german ? 'kommt' : 'is coming', maybe: german ? 'kommt vielleicht' : 'might come', no: german ? 'kommt nicht' : 'is not coming' }[note.drink] ?? '';
+    return { title: `📅 ${name} ${says}`, body: note.place || '' };
+  }
   if (note.kind === 'mood')
     return { title: `${note.drink} ${name}`, body: german ? 'zeigt eine neue Stimmung.' : 'shows a new mood.' };
   if (note.kind === 'scold')

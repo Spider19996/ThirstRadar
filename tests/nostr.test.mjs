@@ -588,3 +588,26 @@ test('a new name reaches friends', async () => {
   await a.saveProfile('Ada Lovelace');
   assert.equal((await b.api.friends())[0].name, 'Ada Lovelace');
 });
+
+test('a plan with a time reaches friends, answers come back, the host can call it off', async () => {
+  const [a, b] = [await account('Alma'), await account('Bert')];
+  await a.api.requestFriend(b.code());
+  await b.api.acceptFriend((await b.api.friends())[0].id);
+  await a.api.friends();
+  const startsAt = Date.now() + 3 * 3_600_000;
+  await assert.rejects(a.api.createMeetup({ title: '  ', startsAt }));
+  await a.api.createMeetup({ title: 'Grillen', place: 'Park', startsAt });
+  const [mine] = await a.api.meetups();
+  assert.deepEqual([mine.title, mine.mine, mine.hostName], ['Grillen', true, 'Alma']);
+  const [seen] = await b.api.meetups();
+  assert.deepEqual([seen.title, seen.place, seen.mine, seen.hostName], ['Grillen', 'Park', false, 'Alma']);
+
+  await b.api.rsvp(seen.key, 'yes');
+  assert.deepEqual((await a.api.meetups())[0].rsvps.map((r) => [r.name, r.kind]), [['Bert', 'yes']]);
+  await b.api.rsvp(seen.key, null);
+  assert.deepEqual((await a.api.meetups())[0].rsvps, []);
+
+  await assert.rejects(b.api.cancelMeetup(seen.key));
+  await a.api.cancelMeetup(mine.key);
+  assert.deepEqual(await b.api.meetups(), []);
+});

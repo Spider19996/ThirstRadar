@@ -14,7 +14,7 @@ import { beersThisMonth, monthOf } from '../lib/stats.ts';
 import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
-import { groupOf, NOTIFY_GROUPS, type Api, type Checkin, type Friend, type LogEntry, type Position, type Profile, type ResponseKind, type NotifyWishes } from './types.ts';
+import { groupOf, NOTIFY_GROUPS, type Meetup, type RsvpKind, type Api, type Checkin, type Friend, type LogEntry, type Position, type Profile, type ResponseKind, type NotifyWishes } from './types.ts';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
 
@@ -31,6 +31,10 @@ type Body =
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
   | { t: 'scoldsSeen' }
+  /** A plan; `end` takes it back. Answers go to the host and your own devices. */
+  | { t: 'meetup'; id: string; title: string; place?: string; position?: Position; startsAt: number }
+  | { t: 'meetupEnd'; id: string }
+  | { t: 'rsvp'; id: string; host: string; kind: RsvpKind | 'none'; name: string }
   /** Only between your own devices: every device that signed in before this moment signs out. */
   | { t: 'signout' }
   | { t: 'hosted'; mark: string }
@@ -73,6 +77,8 @@ type State = Backup & {
   mutes?: Record<string, string[]>;
   /** When this device first started; devices from before a `signout` obey it. Missing on devices older than the feature. */
   since?: number; signedOut?: boolean;
+  /** Plans by `host:id`, with the answers known. */
+  meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean }>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
@@ -137,6 +143,25 @@ const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
   noMood: !!v.noMood,
   off: Array.isArray(v.off) ? [...new Set(v.off.filter((g): g is string => NOTIFY_GROUPS.some((n) => n[0] === g)))] : [],
 });
+const MAX_MEETUPS = 40;
+const KINDS = ['yes', 'maybe', 'no'];
+/** Takes a plan from a message, or nothing if it makes no sense. */
+function takeMeetup(s: State, host: string, hostName: string, m: { id: string; title: string; place?: string; position?: Position; startsAt: number }, mine = false) {
+  const startsAt = Number(m.startsAt);
+  const title = clean(text(m.title, 60)).trim();
+  if (!title || !(startsAt > Date.now() - 6 * HOUR) || startsAt > Date.now() + 366 * 24 * HOUR) return;
+  const key = `${host}:${text(m.id, 40)}`;
+  const known = s.meetups?.[key];
+  (s.meetups ??= {})[key] = { id: text(m.id, 40), host, hostName, title, place: m.place ? clean(text(m.place, 60)) : undefined, position: place(m.position), startsAt, rsvps: known?.rsvps ?? {}, ...(mine && { mine }) };
+  const keys = Object.keys(s.meetups).sort((a, b) => s.meetups![a].startsAt - s.meetups![b].startsAt);
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_MEETUPS))) delete s.meetups[old];
+}
+function takeRsvp(s: State, from: string, m: { id: string; host: string; kind: RsvpKind | 'none'; name: string }, mine = false) {
+  const meetup = s.meetups?.[`${m.host}:${m.id}`];
+  if (!meetup) return;
+  if (m.kind === 'none') delete meetup.rsvps[from];
+  else if (KINDS.includes(m.kind)) meetup.rsvps[from] = { name: clean(text(m.name, 40)) || t('Neuer Kontakt'), kind: m.kind, ...(mine && { mine }) };
+}
 const feeling = (m: { emoji: unknown; until: unknown }) =>
   ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
 
@@ -473,6 +498,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
     if (m.t === 'mood') s.mood = feeling(m);
+    if (m.t === 'meetup') takeMeetup(s, me, s.name, m, true);
+    if (m.t === 'meetupEnd') delete s.meetups?.[`${me}:${m.id}`];
+    if (m.t === 'rsvp') takeRsvp(s, me, { ...m, name: s.name }, true);
     if (m.t === 'hosted') s.hosted = [...new Set([...(s.hosted ?? []), text(m.mark, 120)])].slice(-500);
     if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
     if (m.t === 'notify') {
@@ -541,6 +569,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
+    if (m.t === 'meetup') takeMeetup(s, from, contact?.nickname || contact?.name || '', m);
+    if (m.t === 'meetupEnd') delete s.meetups?.[`${from}:${m.id}`];
+    if (m.t === 'rsvp') takeRsvp(s, from, m);
     if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
@@ -687,6 +718,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       s.seen.push(id);
     }
     s.seen = s.seen.slice(-2000);
+    for (const [key, m] of Object.entries(s.meetups ?? {})) if (m.startsAt < Date.now() - 6 * HOUR) delete s.meetups![key];
     for (const [key, c] of Object.entries(s.checkins)) if (Date.parse(c.expiresAt) <= Date.now()) delete s.checkins[key];
     if (contactsChanged) await backUp(sk, s);
     // A missed refresh is made up for next time.
@@ -1099,6 +1131,50 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
           return day === dayOf(Date.now()) && s.friends[id] && (s.scoldedAt?.[id] ?? 1) > (s.scoldsSeen ?? 0) ? [s.friends[id].nickname || s.friends[id].name] : [];
         }),
       })),
+    meetups: () =>
+      read((s): Meetup[] =>
+        Object.entries(s.meetups ?? {})
+          .filter(([, m]) => m.startsAt > Date.now() - 6 * HOUR && (m.mine || s.friends[m.host]))
+          .map(([key, m]) => ({
+            key, id: m.id, host: m.host, hostName: m.mine ? s.name : s.friends[m.host]?.nickname || s.friends[m.host]?.name || m.hostName, mine: !!m.mine, title: m.title, place: m.place, position: m.position, startsAt: m.startsAt,
+            rsvps: Object.entries(m.rsvps).map(([userId, r]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || r.name, kind: r.kind, mine: !!r.mine })),
+          }))
+          .sort((a, b) => a.startsAt - b.startsAt)),
+    createMeetup: (m) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const id = random(12);
+        const body = { t: 'meetup' as const, id, title: clean(text(m.title, 60)).trim(), place: m.place ? text(m.place, 60) : undefined, position: place(m.position), startsAt: Number(m.startsAt) };
+        if (!body.title || !(body.startsAt > Date.now() - HOUR)) throw new Error(t('Bitte einen Titel und eine Zeit in der Zukunft angeben.'));
+        const testing = !!(await quiet?.());
+        const audience = testing ? [] : friendPubkeys(s);
+        const ttl = Math.max(3600, (body.startsAt + 6 * HOUR - Date.now()) / 1000);
+        await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, ttl)));
+        await toMyDevices(sk, s, body, ttl).catch(() => {});
+        takeMeetup(s, me, s.name, body, true);
+        await wake(s, audience, { kind: 'meetup', from: me, name: s.name, drink: body.title, place: body.place, at: body.startsAt });
+      }),
+    cancelMeetup: (key) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const id = key.split(':')[1];
+        if (!key.startsWith(`${me}:`)) throw new Error(t('Nur wer eingeladen hat, kann absagen.'));
+        await tell(sk, s, { t: 'meetupEnd', id }, [...friendPubkeys(s), me]);
+        delete s.meetups?.[key];
+      }),
+    rsvp: (key, kind) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const meetup = s.meetups?.[key];
+        if (!meetup) return;
+        const body = { t: 'rsvp' as const, id: meetup.id, host: meetup.host, kind: kind ?? ('none' as const), name: s.name };
+        const testing = !!(await quiet?.());
+        // Everybody who may know the plan hears of the answer; the host gets a notification.
+        if (!testing) await tell(sk, s, body, friendPubkeys(s));
+        await toMyDevices(sk, s, body).catch(() => {});
+        takeRsvp(s, me, body, true);
+        if (!testing && kind && meetup.host !== me) await wake(s, [meetup.host].filter((pk) => s.friends[pk]), { kind: 'rsvp', from: me, name: s.name, drink: kind, place: meetup.title, at: Date.now() });
+      }),
     moods: () =>
       read((s) => {
         const now = Date.now();

@@ -26,7 +26,8 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Push in the web app through a small forwarder (Cloudflare Worker), Android and iPhone | 2 | 🟡 |
 | Mute, quiet hours | 2 | ⬜ |
 | Groups, check-in to groups only | 3 | ⬜ |
-| Meetups with time, RSVP, reminder | 4 | ⬜ |
+| Plans with a time and yes/maybe/no answers | 4 | 🟡 |
+| Reminder before a plan starts | 4 | ⬜ |
 | "Friend nearby" (opt-in) | 4 | ⬜ |
 | Profile picture (own choice, otherwise default), can be hidden | 5 | 🟡 |
 | Drink ratings and photos | 5 | ⬜ |

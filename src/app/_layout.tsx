@@ -63,6 +63,7 @@ function Screens() {
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="invite" options={{ title: t('Freund hinzufügen'), headerLeft: () => <Back parent="/friends" /> }} />
+          <Stack.Screen name="meetup" options={{ title: t('Neue Verabredung'), headerLeft: () => <Back parent="/" /> }} />
           <Stack.Screen name="entry" options={{ title: t('Nachtragen'), headerLeft: () => <Back parent="/history" /> }} />
           <Stack.Screen name="friend/[id]" options={{ title: t('Verlauf'), headerLeft: () => <Back parent="/friends" /> }} />
           <Stack.Screen name="settings/[section]" options={{ title: t('Einstellungen'), headerLeft: () => <Back parent="/profile" /> }} />

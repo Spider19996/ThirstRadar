@@ -20,8 +20,16 @@ export const NOTIFY_GROUPS = [
   ['scold', '👆', 'Tadel', ['scold']],
   ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
   ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
+  ['meetup', '📅', 'Verabredungen', ['meetup', 'rsvp']],
 ] as const;
 export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
+export type RsvpKind = 'yes' | 'maybe' | 'no';
+/** A plan with a time. `rsvps` holds the answers you know of: your own and those of your friends. */
+export type Meetup = {
+  key: string; id: string; host: string; hostName: string; mine: boolean; title: string; place?: string; position?: Position; startsAt: number;
+  rsvps: { userId: string; name: string; kind: RsvpKind; mine: boolean }[];
+};
+export type NewMeetup = { title: string; place?: string; position?: Position; startsAt: number };
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {
@@ -49,6 +57,12 @@ export interface Api {
   setKeepCode(keep: boolean): Promise<void>;
   /** Secret that brings the account back after a reinstall. */
   backupKey(): Promise<string | null>;
+  /** Upcoming plans: yours and your friends'. */
+  meetups(): Promise<Meetup[]>;
+  createMeetup(m: NewMeetup): Promise<void>;
+  cancelMeetup(key: string): Promise<void>;
+  /** Your answer to a plan; `null` takes it back. */
+  rsvp(key: string, kind: RsvpKind | null): Promise<void>;
   signOut(): Promise<void>;
   /** Signs out every other device that has this account, as soon as it next looks. */
   signOutOthers(): Promise<void>;

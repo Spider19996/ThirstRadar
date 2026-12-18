@@ -28,6 +28,7 @@ import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
+import { Meetups } from '@/ui/Meetups';
 
 const RED = '#ef4444';
 
@@ -115,6 +116,7 @@ export default function Home() {
           </View>
         </View>
       )))}
+      <Meetups />
       <Mood title={t('Gerade unterwegs')} />
       {loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
       {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
