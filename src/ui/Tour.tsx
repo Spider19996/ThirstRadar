@@ -228,10 +228,12 @@ export function Tour() {
           <View style={{ flex: 1 }}>
             <Button small title={t('Tutorial beenden')} secondary onPress={() => (closeTourMenus(), setTourOff(true))} />
           </View>
-          {/* Always there: if the control cannot be found, or somebody prefers to skip it, the tour goes on. */}
-          <View style={{ flex: 1 }}>
-            <Button small title={last ? t('Fertig') : step.target && !step.look ? t('Überspringen') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
-          </View>
+          {/* A step that asks for a tap cannot be skipped: the control has to be tapped, or the tour ended. */}
+          {(!step.target || step.look) && (
+            <View style={{ flex: 1 }}>
+              <Button small title={last ? t('Fertig') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
+            </View>
+          )}
         </View>
       </View>
     </View>
