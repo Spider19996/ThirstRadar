@@ -58,3 +58,11 @@ the push forwarder, badges and the estimate.
 - The encryption is unreviewed and has no forward secrecy (a stolen key can read stored old messages).
 - The key lives in the browser's storage: clearing site data deletes it.
 - Map tiles come from OpenStreetMap, OpenTopoMap and Esri; their usage policies apply.
+
+## 6. Planned
+- **Pictures through Blossom.** Pictures are shrunk (feed about 1600 px, profile about 512 px), encrypted with AES-GCM and uploaded to two or three public Blossom servers; only the address and the key travel in the encrypted Nostr message. Each device keeps every picture it has received, so a server that deletes it later does not matter; if it is gone before anyone got it, it is gone.
+- **Feed** as a third view of Übersicht: friends post a picture with a caption. Posts stay as long as they exist on the device.
+- **Sharper profile pictures** once they travel as a Blossom address instead of base64 in the message; old pictures keep working.
+- **First:** show what a picture looks like at the reduced resolution, then decide whether it is worth it.
+- **Remove "own relay"** completely if it is still in the code.
+- **Active users in the last 30 days**, all users, not only friends, as one number at the bottom of the profile menu under the GPL notice. Counted by the push forwarder as anonymous hashes that expire after 30 days; needs a forwarder deploy (wrangler).
