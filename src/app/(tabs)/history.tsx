@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -11,6 +11,7 @@ import { navigateTo } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
 import { lasted } from '@/lib/stats';
+import { setSubpage } from '@/lib/tour';
 import { useData } from '@/lib/useData';
 import { Button, Card, Chip, confirm, Info, Screen, T, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
@@ -32,6 +33,12 @@ export default function History() {
       if (saved) setView(saved);
     });
   }, []);
+  useFocusEffect(
+    useCallback(() => {
+      setSubpage(view === 'Verlauf' ? '' : view);
+      return () => setSubpage('');
+    }, [view]),
+  );
   const choose = (v: (typeof VIEWS)[number]) => {
     setView(v);
     AsyncStorage.setItem('logView', v).catch(console.warn);

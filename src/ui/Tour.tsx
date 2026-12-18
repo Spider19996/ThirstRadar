@@ -6,19 +6,26 @@ import { useEffect, useState } from 'react';
 import { Animated, Text, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@/lib/i18n';
-import { finishPage, setTourOff, useTour } from '@/lib/tour';
+import { finishPage, setTourOff, useSubpage, useTour } from '@/lib/tour';
 import { Button, useColors } from '.';
 import { useWide } from './layout';
 
 /** `target` is the testID of what to tap; without one the step is just read and confirmed. */
 type Step = { text: string; target?: string };
 
+// Keep this in step with the app: every new page or feature needs its steps here (and in lib/en.ts),
+// and a changed control needs its step reworded. A key is the page, plus `#view` for a view of its own.
 const PAGES: Record<string, Step[]> = {
   '/': [
     { text: 'Willkommen! Hier siehst du, wer gerade etwas trinkt. Ganz unten sagst du selbst Bescheid, wenn du anstößt.' },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk und den Ort.', target: 'tour-more' },
     { text: 'Tippe auf dein Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
-    { text: 'Fertig. Wenn du „Bescheid sagen“ tippst, sehen deine Freunde dein Getränk und deinen Ort für ein paar Stunden.' },
+    { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-plans-tab' },
+  ],
+  '/#plans': [
+    { text: 'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.' },
+    { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.' },
+    { text: 'Tippe auf „Verabreden“, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
   ],
   '/map': [{ text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
   '/friends': [
@@ -29,7 +36,19 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Das Logbuch merkt sich, mit wem und wo du getrunken hast. Nur du siehst es, außer du erlaubst es.' },
     { text: 'Tippe unten auf 🏆: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
   ],
-  '/profile': [{ text: 'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.' }],
+  '/history#Karte': [{ text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
+  '/history#Rangliste': [
+    { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.' },
+    { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter' },
+  ],
+  '/history#Abzeichen': [
+    { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.' },
+    { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.', target: 'tour-badge-search' },
+  ],
+  '/profile': [
+    { text: 'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.' },
+    { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.' },
+  ],
 };
 
 /** A red frame that slowly fades in and out. */
@@ -49,7 +68,9 @@ function Blink({ rect }: { rect: DOMRect }) {
 }
 
 export function Tour() {
-  const page = usePathname();
+  const path = usePathname();
+  const sub = useSubpage();
+  const page = sub ? `${path}#${sub}` : path;
   const tour = useTour();
   const colors = useColors();
   const { height } = useWindowDimensions();

@@ -167,14 +167,15 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
 }
 
 /** Small action inside a card. With only an icon, `label` is what screen readers say. */
-export function Chip({ icon, label, onPress, selected, wide, color }: {
-  icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
+export function Chip({ icon, label, onPress, selected, wide, color, testID }: {
+  testID?: string; icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
   /** A filled button in this colour. */
   color?: string;
 }) {
   const c = useColors();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}

@@ -4,22 +4,41 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 type State = { done: string[]; off: boolean };
+
+/** A page can have views of its own (the log's ranking, the plans); each has its own short tour. */
+let subpage = '';
+const subs = new Set<() => void>();
+export const setSubpage = (name: string) => {
+  subpage = name;
+  subs.forEach((l) => l());
+};
+export const useSubpage = () =>
+  useSyncExternalStore((l) => (subs.add(l), () => void subs.delete(l)), () => subpage, () => subpage);
+
+/** Told whenever the progress changes, so that it can reach the other devices of the account. */
+let syncer: () => unknown = () => {};
+export const onTourChange = (fn: () => unknown) => {
+  syncer = fn;
+};
 let state: State = { done: [], off: false };
 let ready = false;
 const listeners = new Set<() => void>();
 const set = (next: State) => {
   state = next;
   listeners.forEach((l) => l());
-  return AsyncStorage.setItem('tour', JSON.stringify(next));
+  return AsyncStorage.setItem('tour', JSON.stringify(next)).then(() => syncer());
 };
-AsyncStorage.getItem('tour').then((v) => {
-  try {
-    const saved = JSON.parse(v ?? 'null');
-    if (saved && Array.isArray(saved.done)) state = { done: saved.done.filter((d: unknown) => typeof d === 'string'), off: !!saved.off };
-  } catch {}
-  ready = true;
-  listeners.forEach((l) => l());
-});
+/** Reads what is stored; also after another device of the account sent its progress. */
+export const loadTour = () =>
+  AsyncStorage.getItem('tour').then((v) => {
+    try {
+      const saved = JSON.parse(v ?? 'null');
+      if (saved && Array.isArray(saved.done)) state = { done: saved.done.filter((d: unknown) => typeof d === 'string'), off: !!saved.off };
+    } catch {}
+    ready = true;
+    listeners.forEach((l) => l());
+  });
+loadTour();
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

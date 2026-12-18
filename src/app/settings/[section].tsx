@@ -653,7 +653,7 @@ function Wishes() {
         options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '✕' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
         onChange={(id) => change({ off: wishes.off?.includes(id) ? wishes.off.filter((o) => o !== id) : [...(wishes.off ?? []), id] })}
       />
-      <T dim>{t('Höchstens ein Check-in pro Freund alle …')}</T>
+      <T dim>{t('Pro Freund und Art höchstens eine Benachrichtigung alle …')}</T>
       <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
     </Group>
   );

@@ -172,7 +172,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           ))}
         </Card>
       )}
-      <Input placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+      <Input testID="tour-badge-search" placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
       {!needle && !open && (

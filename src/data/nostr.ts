@@ -80,7 +80,7 @@ type State = Backup & {
   /** Plans by `host:id`, with the answers known. */
   meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean }>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
-  rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
+  rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
   synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
 };
@@ -428,12 +428,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       if (want?.off?.includes(groupOf(note.kind) ?? '')) return false;
       // Taking back only makes sense for somebody who heard of it.
       if (note.kind === 'retract') return !want || (last?.drink === note.drink && note.at - last.at < MAX_HOURS * HOUR);
-      if (note.kind === 'mood') return !want?.noMood;
-      if (note.kind !== 'checkin') return true;
-      if (want?.noFree && familyOf(note.drink) === 'Alkoholfrei') return false;
-      if (want?.everyMinutes && last && note.at - last.at < want.everyMinutes * 60_000) return false;
-      if (want?.oncePerPlace && spot && last?.place === spot && note.at - last.at < 12 * HOUR) return false;
-      (s.rung ??= {})[pk] = { at: note.at, place: spot, drink: note.drink };
+      if (note.kind === 'mood' && want?.noMood) return false;
+      if (note.kind === 'checkin') {
+        if (want?.noFree && familyOf(note.drink) === 'Alkoholfrei') return false;
+        if (want?.oncePerPlace && spot && last?.place === spot && note.at - last.at < 12 * HOUR) return false;
+      }
+      // The limit counts each kind of notification on its own: a check-in does not hold back a scolding.
+      const group = `${pk}|${groupOf(note.kind) ?? note.kind}`;
+      const before = s.rungAt?.[group];
+      if (want?.everyMinutes && before && note.at - before < want.everyMinutes * 60_000) return false;
+      (s.rungAt ??= {})[group] = note.at;
+      if (note.kind === 'checkin') (s.rung ??= {})[pk] = { at: note.at, place: spot, drink: note.drink };
       return true;
     });
     const tokens = ring.flatMap((pk) => s.tokens?.[pk] ?? []).flat();

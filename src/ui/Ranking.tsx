@@ -75,6 +75,7 @@ export function Ranking({ log, friends }: { log: LogEntry[]; friends: Friend[] }
           {!beer && sort !== MOST_BADGES && <T dim>{t(period)}</T>}
         </View>
         <Pressable
+          testID="tour-filter"
           accessibilityRole="button"
           accessibilityLabel={t('Filter')}
           accessibilityState={{ expanded: filter }}

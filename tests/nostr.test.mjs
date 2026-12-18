@@ -611,3 +611,32 @@ test('a plan with a time reaches friends, answers come back, the host can call i
   await a.api.cancelMeetup(mine.key);
   assert.deepEqual(await b.api.meetups(), []);
 });
+
+test('the limit of one notification per interval counts every kind on its own', async () => {
+  const rings = [];
+  const withPush = () => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], push: async (tokens, note) => void (tokens.length && rings.push(note)) });
+  const join = async (api, name) => {
+    await api.createAccount();
+    await api.saveProfile(name);
+    let profile;
+    api.watchSession((p) => (profile = p));
+    await new Promise((r) => setTimeout(r, 50));
+    return () => profile.friendCode;
+  };
+  const [a, b] = [withPush(), withPush()];
+  await join(a, 'Ada');
+  const code = await join(b, 'Bo');
+  await a.requestFriend(code());
+  await b.acceptFriend((await b.friends())[0].id);
+  await a.friends();
+  await b.registerPushToken('https://fcm.googleapis.com/fcm/send/bo');
+  await b.setNotifyWishes({ noFree: false, everyMinutes: 15, oncePerPlace: false });
+  await a.friends();
+  rings.length = 0;
+  const bo = (await a.friends())[0].id;
+  await a.checkIn({ drink: 'Bier' });
+  await a.checkIn({ drink: 'Wein' });
+  await a.scold(bo);
+  await a.scold(bo);
+  assert.deepEqual(rings.map((n) => n.kind), ['checkin', 'scold']);
+});

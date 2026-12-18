@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createLink, createNostrApi, type Store } from './nostr';
+import { loadTour, onTourChange } from '@/lib/tour';
 import { sendPush } from './push';
 import { withTestFriend } from './testFriend';
 import type { Api } from './types';
@@ -16,7 +17,7 @@ const local = (name: string): Store => ({
 });
 
 // Home, places, own drinks, glass sizes and body data, which your other devices should have too.
-const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned', 'pinnedBadges'];
+const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned', 'pinnedBadges', 'tour'];
 const extras: Store = {
   get: async () => {
     const values = await Promise.all(SYNCED.map(async (name) => [name, await AsyncStorage.getItem(name)]));
@@ -26,6 +27,8 @@ const extras: Store = {
   set: async (v) => {
     const values = JSON.parse(v);
     for (const name of SYNCED) if (values[name]) await AsyncStorage.setItem(name, values[name]);
+    // The tutorial is shown once per account, so its progress comes along.
+    if (values.tour) await loadTour();
   },
 };
 
@@ -44,6 +47,8 @@ const account = (id: string) => {
 };
 
 let activeId = '';
+// Tutorial progress is part of the account's settings that its devices share.
+onTourChange(() => active.syncSettings().catch(console.warn));
 let active: Api = account('');
 const switched = new Set<() => void>();
 

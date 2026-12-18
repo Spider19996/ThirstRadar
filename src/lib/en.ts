@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.': 'Tap “Plans”: there you plan something with a time.',
+  'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.': 'Here you plan something with a time, such as a barbecue. Your friends get a notification.',
+  'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.': 'For every plan you answer “I\'m coming”, “Maybe” or “No”. If you said yes, you get a reminder an hour before.',
+  'Tippe auf „Verabreden“, um die erste Verabredung anzulegen.': 'Tap “Make a plan” to create the first one.',
+  'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.': 'Here you see all entries with a place on the map. Tap a pin to get directions.',
+  'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.': 'The ranking shows how often you went out with whom. Time together counts, not the amount.',
+  'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.': 'Tap the funnel: there you switch the ranking and the period.',
+  'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.': 'Badges are for time together and variety, not for the amount. You can wear one next to your name.',
+  'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Tap the search: you find every badge by name or goal. With 📌 you pin one you want to reach.',
+  'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'You can switch the tutorial off or restart it under “Appearance”. It appears once per account, on all your devices.',
   'Neue Verabredung': 'New plan',
   'Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.': 'All your friends get a notification and can reply. You see who is coming.',
   'Was? z. B. Grillen': 'What? e.g. Barbecue',
@@ -795,7 +805,7 @@ export const en: Record<string, string> = {
   'Auch bei Alkoholfreiem': 'Also for alcohol-free drinks',
   '✓ Nur einmal pro Ort': '✓ Only once per place',
   'Bei jedem Getränk am selben Ort': 'For every drink at the same place',
-  'Höchstens ein Check-in pro Freund alle …': 'At most one check-in notification per friend every …',
+  'Pro Freund und Art höchstens eine Benachrichtigung alle …': 'Per friend and kind, at most one notification every …',
   'immer': 'always',
   'Gesamt': 'All time',
   'Dieses Jahr': 'This year',

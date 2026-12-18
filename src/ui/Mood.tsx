@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How you feel, apart from any drink. It goes away by itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -16,7 +16,7 @@ const load = () => api.moods();
 const until = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** The heading of the list below, with your mood as a small button beside it. */
-export function Mood({ title }: { title: string }) {
+export function Mood({ title, children }: { title: string; children?: ReactNode }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -70,6 +70,7 @@ export function Mood({ title }: { title: string }) {
           <EmojiPicker store="moodFavorites" selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
         </View>
       )}
+      {children}
     </Card>
   );
 }

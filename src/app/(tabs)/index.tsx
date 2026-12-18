@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
@@ -29,6 +29,7 @@ import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
+import { setSubpage } from '@/lib/tour';
 
 const RED = '#ef4444';
 
@@ -49,6 +50,14 @@ export default function Home() {
   const maxWidth = useContentWidth();
   const wide = useWide();
   const [counted, setCounted] = useState(0);
+  // Who is out, and the plans: two views of their own, as in the log, so that a phone screen is not crowded.
+  const [view, setView] = useState<'now' | 'plans'>('now');
+  useFocusEffect(
+    useCallback(() => {
+      setSubpage(view === 'plans' ? 'plans' : '');
+      return () => setSubpage('');
+    }, [view]),
+  );
   const [scolded, setScolded] = useState<string[]>([]);
   useEffect(() => {
     api.scolds().then((s) => setScolded(s.today)).catch(console.warn);
@@ -116,10 +125,9 @@ export default function Home() {
           </View>
         </View>
       )))}
-      <Meetups />
-      <Mood title={t('Gerade unterwegs')} />
-      {loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}
-      {atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
+      {view === 'plans' && <Meetups />}
+      {view === 'now' && <Mood title={t('Gerade unterwegs')}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>}
+      {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
         const answer = c.responses.find((r) => r.userId === me.id)?.kind;
@@ -195,6 +203,17 @@ export default function Home() {
         </Screen>
       </View>
 
+      {/* At the bottom, where a thumb reaches, and drawn like the bar of the log. */}
+      <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
+        {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
+          <Pressable key={v} testID={v === 'plans' ? 'tour-plans-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+            <Text style={{ fontSize: 20 }}>{icon}</Text>
+            <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {view === 'now' && (
       <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
         {/* As tall as its content; it only scrolls when even the whole screen is too small. */}
         {more && (
@@ -263,6 +282,7 @@ export default function Home() {
           </Pressable>
         </View>
       </View>
+      )}
     </View>
   );
 }
