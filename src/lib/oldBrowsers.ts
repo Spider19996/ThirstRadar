@@ -36,8 +36,12 @@ if (/[?&]debug\b/.test(location.search)) {
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
   if (document.body) document.body.appendChild(box);
   setInterval(() => (box.textContent = `♥ ${++beats}`), 1000);
-  document.addEventListener('pointerdown', (e) => show(`tap ${Math.round(e.clientX)},${Math.round(e.clientY)} → ${(e.target as Element)?.tagName}`), true);
-  document.addEventListener('touchstart', () => show('touchstart'), true);
-  document.addEventListener('click', () => show('click'), true);
+  const what = (el: EventTarget | null) =>
+    el instanceof Element ? `${el.tagName}${el.getAttribute('role') ? `[${el.getAttribute('role')}]` : ''} "${(el.textContent ?? '').trim().slice(0, 18)}"` : String(el);
+  document.addEventListener('pointerdown', (e) => show(`tap ${Math.round(e.clientX)},${Math.round(e.clientY)} → ${what(e.target)}`), true);
+  // After everything else ran: was the event held back, and by whom it was seen last.
+  for (const kind of ['touchend', 'mousedown', 'click'])
+    window.addEventListener(kind, (e) => show(`${kind}${e.defaultPrevented ? ' (blocked)' : ''}`), false);
+  document.addEventListener('click', (e) => show(`click → ${what(e.target)}`), true);
   show(navigator.userAgent);
 }

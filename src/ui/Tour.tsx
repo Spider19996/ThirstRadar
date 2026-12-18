@@ -165,7 +165,9 @@ export function Tour() {
       e.stopPropagation();
       e.preventDefault();
     };
-    const kinds = ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'];
+    // Only the click: every button acts on it. Holding back touches too kept iPhones from making a click
+    // out of a tap at all, even on the note's own buttons, and the tour could not be left.
+    const kinds = ['click'];
     kinds.forEach((k) => document.addEventListener(k, guard, true));
     return () => kinds.forEach((k) => document.removeEventListener(k, guard, true));
   }, [step]);
