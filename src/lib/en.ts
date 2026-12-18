@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Ton beim Bescheid sagen': 'Sound when you tell them',
+  'Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.': 'An audio file from this device, up to 1 MB. It stays on this device and is not sent to friends.',
+  'Anderen Ton wählen': 'Choose another sound',
+  'Ton wählen': 'Choose a sound',
+  '▶ Anhören': '▶ Play',
+  'Ton entfernen': 'Remove sound',
+  'Die Datei ist zu groß. Nimm eine bis 1 MB.': 'The file is too big. Take one up to 1 MB.',
+  'Das ist keine Audiodatei.': 'That is not an audio file.',
   '🗺️ Route': '🗺️ Directions',
   '📅 Kalender': '📅 Calendar',
   '🗑️ Absagen': '🗑️ Cancel',

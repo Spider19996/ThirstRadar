@@ -8,6 +8,7 @@ import { api } from '@/data';
 import { enterSpots, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { addSip, getInside, getSpots, setInside } from '@/lib/prefs';
+import { playSound } from '@/lib/sounds';
 import { confirm } from '.';
 
 async function announce(spot: Spot) {
@@ -20,6 +21,7 @@ async function announce(spot: Spot) {
     t('Möchtest du deinen Freunden Bescheid sagen?'),
     `🍻 ${t(drink)} · ${t('Bescheid sagen')}`,
     async () => {
+      playSound();
       await api.checkIn({ drink, place: spot.name, position: { lat: spot.lat, lng: spot.lng }, hours });
       await addSip(drink);
     },

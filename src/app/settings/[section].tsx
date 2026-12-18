@@ -20,6 +20,7 @@ import { setTestMode, useTestMode } from '@/lib/devMode';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { setEffectsOff, useEffectsOff } from '@/lib/effects';
+import { chooseSound, hasSound, playSound, removeSound } from '@/lib/sounds';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
@@ -188,10 +189,26 @@ function Look() {
         <Toggle label={t('Tutorial anzeigen')} on={!tour?.off} onPress={() => setTourOff(!tour?.off)} />
         <Button title={t('Tutorial zurücksetzen')} secondary onPress={async () => { await resetTour(); setView('now', 'now'); router.navigate('/'); }} />
       </Group>
+      <OwnSound />
       <Group title={t('Profilbilder')}>
         <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
       </Group>
     </>
+  );
+}
+
+/** A sound from this device for "Bescheid sagen". */
+function OwnSound() {
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    hasSound().then(setHas);
+  }, []);
+  return (
+    <Group title={t('Ton beim Bescheid sagen')} info={<T dim>{t('Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.')}</T>}>
+      <Button title={has ? t('Anderen Ton wählen') : t('Ton wählen')} secondary onPress={async () => setHas((await chooseSound(t('Die Datei ist zu groß. Nimm eine bis 1 MB.'), t('Das ist keine Audiodatei.'))) || has)} />
+      {has && <Button title={t('▶ Anhören')} secondary onPress={() => playSound()} />}
+      {has && <Button title={t('Ton entfernen')} secondary onPress={async () => (await removeSound(), setHas(false))} />}
+    </Group>
   );
 }
 

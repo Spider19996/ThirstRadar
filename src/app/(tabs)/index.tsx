@@ -13,6 +13,7 @@ import { drinkIcon } from '@/lib/drinks';
 import { useEffectsOff } from '@/lib/effects';
 import { atOneSpot } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
+import { playSound } from '@/lib/sounds';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
 import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
@@ -244,6 +245,7 @@ export default function Home() {
             <Button
               title={`🍻 ${t(drink)} · ${t('Bescheid sagen')}`}
               onPress={async () => {
+                playSound();
                 // Always with the spot, or friends could not find you; without one nothing is sent.
                 let position = picked;
                 if (!position) {
