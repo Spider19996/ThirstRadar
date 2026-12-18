@@ -30,6 +30,7 @@ import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors }
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { setSubpage } from '@/lib/tour';
+import { useView } from '@/lib/views';
 
 const RED = '#ef4444';
 
@@ -51,7 +52,7 @@ export default function Home() {
   const wide = useWide();
   const [counted, setCounted] = useState(0);
   // Who is out, and the plans: two views of their own, as in the log, so that a phone screen is not crowded.
-  const [view, setView] = useState<'now' | 'plans'>('now');
+  const [view, setView] = useView<'now' | 'plans'>('now', 'now');
   useFocusEffect(
     useCallback(() => {
       setSubpage(view === 'plans' ? 'plans' : '');
@@ -275,6 +276,7 @@ export default function Home() {
       )}
 
       {/* At the bottom, where a thumb reaches, and drawn like the bar of the log. */}
+      {!wide && (
       <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
         {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
           <Pressable key={v} testID={v === 'plans' ? 'tour-plans-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
@@ -283,6 +285,7 @@ export default function Home() {
           </Pressable>
         ))}
       </View>
+      )}
     </View>
   );
 }

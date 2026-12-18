@@ -6,6 +6,7 @@ import { Image, Text, View } from 'react-native';
 import { useColors } from '@/ui';
 import { useTestMode } from '@/lib/devMode';
 import { useWide } from '@/ui/layout';
+import { Sidebar } from '@/ui/Sidebar';
 import { Tour } from '@/ui/Tour';
 
 const icon = (emoji: string) =>
@@ -18,19 +19,13 @@ export default function TabsLayout() {
   const wide = useWide();
   const testing = useTestMode();
   // Wide screens get a sidebar; it says where you are, so the header can go.
-  const side = wide
-    ? ({
-        tabBarPosition: 'left', tabBarVariant: 'material', tabBarLabelPosition: 'beside-icon', headerShown: false,
-        tabBarActiveBackgroundColor: c.card, tabBarStyle: { width: 220, paddingTop: 16 },
-        tabBarItemStyle: { borderRadius: 12, marginBottom: 4 }, tabBarLabelStyle: { fontSize: 16 },
-      } as const)
-    : {};
+  const side = wide ? ({ tabBarPosition: 'left', headerShown: false } as const) : {};
   return (
     <View style={{ flex: 1 }}>
       {testing && (
         <Text style={{ backgroundColor: '#ef4444', color: '#fff', textAlign: 'center', fontWeight: '700', padding: 4 }}>{t('🛠️ Testmodus aktiv: Freunde sehen nichts')}</Text>
       )}
-    <Tabs screenOptions={{
+    <Tabs tabBar={wide ? (props) => <Sidebar {...props} /> : undefined} screenOptions={{
       tabBarActiveTintColor: c.text,
       headerTitleAlign: 'center',
       // App icon and name, with the page behind it.

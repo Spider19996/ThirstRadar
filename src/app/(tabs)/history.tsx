@@ -2,7 +2,7 @@
 import { locale, t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -12,6 +12,8 @@ import { drinkIcon } from '@/lib/drinks';
 import { mapHtml } from '@/lib/mapHtml';
 import { lasted } from '@/lib/stats';
 import { setSubpage } from '@/lib/tour';
+import { useView } from '@/lib/views';
+import { useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Button, Card, Chip, confirm, Info, Screen, T, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
@@ -25,29 +27,33 @@ const when = (at: number) =>
 
 export default function History() {
   const colors = useColors();
-  const [view, setView] = useState<(typeof VIEWS)[number]>('Verlauf');
+  const [view, setView] = useView<(typeof VIEWS)[number]>('history', 'Verlauf');
+  const wide = useWide();
+  const loaded = useRef(false);
   // The last page you opened here comes back at the next start.
   useEffect(() => {
     AsyncStorage.getItem('logView').then((v) => {
       const saved = VIEWS.find((x) => x === v);
       if (saved) setView(saved);
+      loaded.current = true;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (loaded.current) AsyncStorage.setItem('logView', view).catch(console.warn);
+  }, [view]);
   useFocusEffect(
     useCallback(() => {
       setSubpage(view === 'Verlauf' ? '' : view);
       return () => setSubpage('');
     }, [view]),
   );
-  const choose = (v: (typeof VIEWS)[number]) => {
-    setView(v);
-    AsyncStorage.setItem('logView', v).catch(console.warn);
-  };
+  const choose = setView;
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
   const names = (ids: string[]) => friends.filter((f) => ids.includes(f.id)).map((f) => f.name).join(', ');
   // At the bottom, where a thumb reaches, and drawn like the bar below it.
-  const tabs = (
+  const tabs = wide ? null : (
     <View testID="tour-views" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {VIEWS.map((v) => (
         <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => choose(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>

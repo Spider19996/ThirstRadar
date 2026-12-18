@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.': 'Tap “Add friend” to invite someone.',
+  'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.': 'Tap 🏆 Ranking: you will find rankings and badges there.',
   'Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.': 'Nobody here yet. Scan a code under “Add friend” or share yours.',
   'Tippe unten auf „Freund hinzufügen“, um jemanden einzuladen.': 'Tap “Add friend” at the bottom to invite someone.',
   'Zeig deinen QR-Code oder schick den Link. Oder scanne den Code deines Freundes. Er muss die Anfrage dann noch annehmen.': 'Show your QR code or send the link, or scan your friend\'s code. They then have to accept the request.',

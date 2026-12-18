@@ -31,12 +31,12 @@ const PAGES: Record<string, Step[]> = {
   '/friends': [
     { text: 'Hier sind deine Freunde. Einen neuen Freund fügst du mit einem Link oder QR-Code hinzu, ohne Telefonnummer.' },
     { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat, oder ihm einen Spitznamen geben (unter ⋯).' },
-    { text: 'Tippe unten auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-add-tab' },
+    { text: 'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-add-tab' },
   ],
   '/friends#add': [{ text: 'Zeig deinen QR-Code oder schick den Link. Oder scanne den Code deines Freundes. Er muss die Anfrage dann noch annehmen.' }],
   '/history': [
     { text: 'Das Logbuch merkt sich, mit wem und wo du getrunken hast. Nur du siehst es, außer du erlaubst es.' },
-    { text: 'Tippe unten auf 🏆: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
+    { text: 'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
   ],
   '/history#Karte': [{ text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
   '/history#Rangliste': [

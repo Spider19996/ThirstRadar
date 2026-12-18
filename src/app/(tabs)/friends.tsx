@@ -12,6 +12,8 @@ import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { setSubpage } from '@/lib/tour';
+import { useView } from '@/lib/views';
+import { useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
@@ -27,7 +29,8 @@ export default function Friends() {
   const colors = useColors();
   const noEffects = useEffectsOff();
   // Friends, and adding one: two views of their own, as in the log.
-  const [view, setView] = useState<'list' | 'add'>('list');
+  const [view, setView] = useView<'list' | 'add'>('friends', 'list');
+  const wide = useWide();
   useFocusEffect(
     useCallback(() => {
       setSubpage(view === 'add' ? 'add' : '');
@@ -43,7 +46,7 @@ export default function Friends() {
   if (!loaded) return <Screen><T dim>{t('Lädt …')}</T></Screen>;
 
   // At the bottom, where a thumb reaches, and drawn like the bar of the log.
-  const tabs = (
+  const tabs = wide ? null : (
     <View testID="tour-friend-tabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {([['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
         <Pressable key={v} testID={v === 'add' ? 'tour-add-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
