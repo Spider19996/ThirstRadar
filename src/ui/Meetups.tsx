@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Meetup, RsvpKind } from '@/data/types';
 import { addToCalendar } from '@/lib/calendar';
+import { navigateTo } from '@/lib/device';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, T, useColors } from '.';
@@ -47,6 +48,9 @@ export function Meetups() {
               ))}
             </View>
             {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
+            {!!m.place && (
+              <Chip label={`🗺️ ${t('Route zu {place}', { place: m.place })}`} onPress={() => (m.position ? navigateTo(m.position) : window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.place ?? '')}`, '_blank', 'noopener'))} />
+            )}
             <Chip testID="tour-cal" label={t('📅 In Kalender eintragen')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
             {m.mine && (
               <Chip

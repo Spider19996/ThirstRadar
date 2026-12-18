@@ -5,8 +5,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { api } from '@/data';
+import type { Position } from '@/data/types';
 import { t } from '@/lib/i18n';
+import { currentPosition, lastPosition } from '@/lib/device';
+import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots } from '@/lib/prefs';
+import { useSession } from '@/lib/session';
+import { Map } from '@/ui/Map';
 import { Button, Chip, Group, Input, Screen, T, useColors } from '@/ui';
 
 /** The next full hour two hours from now, as `datetime-local` wants it. */
@@ -23,25 +28,45 @@ export default function NewMeetup() {
   const [place, setPlace] = useState('');
   const [time, setTime] = useState(suggestion);
   // My places, to pick from: home and the saved ones.
-  const [mine, setMine] = useState<{ icon: string; name: string }[]>([]);
+  // Friends see what is typed, so home goes out as "Bei <name>", not as "Zuhause".
+  const me = useSession();
+  const [mine, setMine] = useState<{ icon: string; name: string; label?: string; position: Position }[]>([]);
+  // Set when one of my places is picked, so that friends can open it in their maps app.
+  const [position, setPosition] = useState<Position>();
+  // The map to put a pin on, for a place that is not saved.
+  const [page, setPage] = useState<string>();
+  const openMap = async () => {
+    const start = await currentPosition().catch(() => lastPosition().then((p) => p ?? getHome()));
+    setPage(mapHtml([], start ? { ...start, label: '' } : undefined, { pick: true, pin: !!start }));
+  };
   useEffect(() => {
     Promise.all([getHome(), getSpots()]).then(([home, spots]) =>
-      setMine([...(home ? [{ icon: '🏠', name: t('Zuhause') }] : []), ...spots.map((s) => ({ icon: s.icon ?? '📍', name: s.name }))]),
+      setMine([...(home ? [{ icon: '🏠', name: t('Bei {name}', { name: me?.name ?? '' }), label: t('Zuhause'), position: home }] : []), ...spots.map((s) => ({ icon: s.icon ?? '📍', name: s.name, position: { lat: s.lat, lng: s.lng } }))]),
     );
-  }, []);
+  }, [me?.name]);
   return (
     <Screen>
       <Group title={t('Neue Verabredung')} info={<T dim>{t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}</T>}>
         <Input placeholder={t('Was? z. B. Grillen')} value={title} onChangeText={setTitle} maxLength={60} />
-        <Input placeholder={t('Wo? (freiwillig)')} value={place} onChangeText={setPlace} maxLength={60} />
-        {mine.length > 0 && (
+        <Input placeholder={t('Wo? (freiwillig)')} value={place} onChangeText={(text) => (setPlace(text), setPosition(undefined))} maxLength={60} />
+        {(
           <View style={{ gap: 6 }}>
             <T dim>{t('Meine Orte')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {mine.map((m) => (
-                <Chip key={m.name} label={`${m.icon} ${m.name}`} selected={place === m.name} onPress={() => setPlace(place === m.name ? '' : m.name)} />
+                <Chip key={m.name} label={`${m.icon} ${m.label ?? m.name}`} selected={place === m.name} onPress={() => (setPage(undefined), setPlace(place === m.name ? '' : m.name), setPosition(place === m.name ? undefined : m.position))} />
               ))}
+              <Chip label={`🗺️ ${t('Karte')}`} selected={!!page} onPress={() => (page ? setPage(undefined) : openMap())} />
             </View>
+            {!!page && (
+              <>
+                <View style={{ height: 260, borderRadius: 16, overflow: 'hidden' }}>
+                  <Map html={page} onPick={(p) => (setPosition(p), setPlace((old) => old || t('Ort auf der Karte')))} />
+                </View>
+                <T dim>{position ? t('Zieh den Pin an die richtige Stelle oder suche einen Ort.') : t('Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.')}</T>
+              </>
+            )}
+            {!!position && <T dim>{t('Deine Freunde sehen den Ort und können ihn in ihrer Karten-App öffnen.')}</T>}
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -59,7 +84,7 @@ export default function NewMeetup() {
         <Button
           title={t('Verabreden')}
           onPress={async () => {
-            await api.createMeetup({ title, place: place.trim() || undefined, startsAt: new Date(time).getTime() });
+            await api.createMeetup({ title, place: place.trim() || undefined, position, startsAt: new Date(time).getTime() });
             if (router.canGoBack()) router.back();
             else router.replace('/');
           }}
