@@ -20,7 +20,7 @@ export const NOTIFY_GROUPS = [
   ['scold', '👆', 'Tadel', ['scold']],
   ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
   ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
-  ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEnd', 'rsvp']],
+  ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEdit', 'meetupEnd', 'rsvp']],
 ] as const;
 export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
 export type RsvpKind = 'yes' | 'maybe' | 'no';
@@ -60,6 +60,8 @@ export interface Api {
   /** Upcoming plans: yours and your friends'. */
   meetups(): Promise<Meetup[]>;
   createMeetup(m: NewMeetup): Promise<void>;
+  /** Changes a plan of yours: friends see the new version and are told. */
+  editMeetup(key: string, m: NewMeetup): Promise<void>;
   cancelMeetup(key: string): Promise<void>;
   /** Your answer to a plan; `null` takes it back. */
   rsvp(key: string, kind: RsvpKind | null): Promise<void>;

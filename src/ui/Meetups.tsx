@@ -52,6 +52,7 @@ export function Meetups() {
                 <Chip wide label={t('🗺️ Route')} onPress={() => (m.position ? navigateTo(m.position) : window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.place ?? '')}`, '_blank', 'noopener'))} />
               )}
               <Chip wide testID="tour-cal" label={t('📅 Kalender')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
+              {m.mine && <Chip wide label={t('✏️ Ändern')} onPress={() => router.push({ pathname: '/meetup', params: { key: m.key } } as Href)} />}
               {m.mine && (
                 <Chip
                   wide

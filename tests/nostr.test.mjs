@@ -608,6 +608,15 @@ test('a plan with a time reaches friends, answers come back, the host can call i
   await b.api.rsvp(seen.key, null);
   assert.deepEqual((await a.api.meetups())[0].rsvps, []);
 
+  // The host can change it; the answers stay.
+  await b.api.rsvp(seen.key, 'yes');
+  await assert.rejects(b.api.editMeetup(seen.key, { title: 'Hack', startsAt: startsAt + 1000 }));
+  await a.api.editMeetup(mine.key, { title: 'Grillen am See', place: 'See', startsAt: startsAt + 3_600_000 });
+  const [changed] = await b.api.meetups();
+  assert.deepEqual([changed.title, changed.place, changed.startsAt, changed.rsvps.map((r) => r.kind)], ['Grillen am See', 'See', startsAt + 3_600_000, ['yes']]);
+  assert.equal((await a.api.meetups()).length, 1);
+  await b.api.rsvp(seen.key, null);
+
   await assert.rejects(b.api.cancelMeetup(seen.key));
   await a.api.cancelMeetup(mine.key);
   assert.deepEqual(await b.api.meetups(), []);

@@ -588,9 +588,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
     if (m.t === 'meetup') {
       const fresh = !s.meetups?.[`${from}:${text(m.id, 40)}`];
+      const before = s.meetups?.[`${from}:${text(m.id, 40)}`];
+      // A new time makes the old reminder wrong.
+      if (before && before.startsAt !== Number(m.startsAt)) remind(s, `${from}:${text(m.id, 40)}`, false);
       takeMeetup(s, from, contact?.nickname || contact?.name || '', m);
       // Also an invitation not yet answered is worth a reminder; a "no" withdraws it.
-      if (fresh && s.meetups?.[`${from}:${text(m.id, 40)}`]) remind(s, `${from}:${text(m.id, 40)}`, true);
+      const now_ = s.meetups?.[`${from}:${text(m.id, 40)}`];
+      if (now_ && (fresh || before?.startsAt !== now_.startsAt)) remind(s, `${from}:${text(m.id, 40)}`, true);
     }
     if (m.t === 'meetupEnd') {
       remind(s, `${from}:${m.id}`, false);
@@ -1180,6 +1184,23 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         takeMeetup(s, me, s.name, body, true);
         remind(s, `${me}:${id}`, true);
         await wake(s, audience, { kind: 'meetup', from: me, name: s.name, drink: body.title, place: body.place, at: body.startsAt });
+      }),
+    editMeetup: (key, m) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const old = s.meetups?.[key];
+        if (!old || !key.startsWith(`${me}:`)) throw new Error(t('Nur wer eingeladen hat, kann ändern.'));
+        const body = { t: 'meetup' as const, id: old.id, title: clean(text(m.title, 60)).trim(), place: m.place ? text(m.place, 60) : undefined, position: place(m.position), startsAt: Number(m.startsAt) };
+        if (!body.title || !(body.startsAt > Date.now() - HOUR)) throw new Error(t('Bitte einen Titel und eine Zeit in der Zukunft angeben.'));
+        const testing = !!(await quiet?.());
+        const audience = testing ? [] : friendPubkeys(s);
+        const ttl = Math.max(3600, Math.ceil((body.startsAt + 6 * HOUR - Date.now()) / 1000));
+        await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, ttl)));
+        await toMyDevices(sk, s, body, ttl).catch(() => {});
+        remind(s, key, false);
+        takeMeetup(s, me, s.name, body, true);
+        remind(s, key, true);
+        await wake(s, audience, { kind: 'meetupEdit', from: me, name: s.name, drink: body.title, place: body.place, at: body.startsAt });
       }),
     cancelMeetup: (key) =>
       act(async (sk, s) => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A new plan: what, when and where. Friends get a notification, and answer yes, maybe or no.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -22,8 +22,12 @@ const suggestion = () => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
+const local = (at: number) => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
 export default function NewMeetup() {
   const colors = useColors();
+  // With a key, a plan of yours is changed instead of a new one made.
+  const { key } = useLocalSearchParams<{ key?: string }>();
   const [title, setTitle] = useState('');
   const [place, setPlace] = useState('');
   const [time, setTime] = useState(suggestion);
@@ -40,13 +44,24 @@ export default function NewMeetup() {
     setPage(mapHtml([], start ? { ...start, label: '' } : undefined, { pick: true, pin: !!start }));
   };
   useEffect(() => {
+    if (!key) return;
+    api.meetups().then((list) => {
+      const m = list.find((o) => o.key === key);
+      if (!m) return;
+      setTitle(m.title);
+      setPlace(m.place ?? '');
+      setPosition(m.position);
+      setTime(local(m.startsAt));
+    });
+  }, [key]);
+  useEffect(() => {
     Promise.all([getHome(), getSpots()]).then(([home, spots]) =>
       setMine([...(home ? [{ icon: '🏠', name: t('Bei {name}', { name: me?.name ?? '' }), label: t('Zuhause'), position: home }] : []), ...spots.map((s) => ({ icon: s.icon ?? '📍', name: s.name, position: { lat: s.lat, lng: s.lng } }))]),
     );
   }, [me?.name]);
   return (
     <Screen>
-      <Group title={t('Neue Verabredung')} info={<T dim>{t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}</T>}>
+      <Group title={key ? t('Verabredung ändern') : t('Neue Verabredung')} info={<T dim>{t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}</T>}>
         <Input placeholder={t('Was? z. B. Grillen')} value={title} onChangeText={setTitle} maxLength={60} />
         {(
           <View style={{ gap: 6 }}>
@@ -81,9 +96,10 @@ export default function NewMeetup() {
           />
         </View>
         <Button
-          title={t('Verabreden')}
+          title={key ? t('Speichern') : t('Verabreden')}
           onPress={async () => {
-            await api.createMeetup({ title, place: place.trim() || undefined, position, startsAt: new Date(time).getTime() });
+            const plan = { title, place: place.trim() || undefined, position, startsAt: new Date(time).getTime() };
+            await (key ? api.editMeetup(key, plan) : api.createMeetup(plan));
             if (router.canGoBack()) router.back();
             else router.replace('/');
           }}
