@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { api } from '@/data';
 import type { Position } from '@/data/types';
+import { useAddress } from '@/lib/address';
 import { currentPosition } from '@/lib/device';
 import { spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
@@ -52,6 +53,7 @@ export function Spots() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <T>{`${s.icon ?? '📍'} ${s.name}`}</T>
+              <Address at={s} />
             </View>
             <Chip icon="✏️" label={t('Bearbeiten')} onPress={() => setEdit({ spot: s, name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng }, map: false })} />
             <Chip icon="✕" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
@@ -101,6 +103,12 @@ export function Spots() {
       </Group>
     </>
   );
+}
+
+/** The address under a pin; nothing while it is not known. */
+export function Address({ at }: { at: Position }) {
+  const text = useAddress(at);
+  return text ? <T dim>{text}</T> : null;
 }
 
 /** The chosen emoji; a tap shows all of them. */

@@ -32,7 +32,7 @@ import { resetTour, setTourOff, useTour } from '@/lib/tour';
 import { downloadBackup, pickBackup, restoreBackup } from '@/lib/backup';
 import { MenuGroup } from '@/ui/Menu';
 import { LinkDevice } from '@/ui/Devices';
-import { Spots } from '@/ui/Spots';
+import { Address, Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
@@ -108,6 +108,7 @@ function Home() {
   }, []);
   return (
     <Group title={t('Zuhause')} info={<T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>}>
+      {home && <Address at={home} />}
       <Button title={t('🏠 Hier ist mein Zuhause')} secondary onPress={async () => save(await currentPosition())} />
       <Button
         title={page ? t('Karte schließen') : t('Auf der Karte wählen')}
