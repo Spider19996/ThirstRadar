@@ -1164,8 +1164,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
             key, id: m.id, host: m.host, hostName: m.mine ? s.name : s.friends[m.host]?.nickname || s.friends[m.host]?.name || m.hostName, mine: !!m.mine, title: m.title, place: m.place, position: m.position, startsAt: m.startsAt,
             rsvps: Object.entries(m.rsvps).map(([userId, r]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || r.name, kind: r.kind, mine: !!r.mine })),
           }))
-          // What is still ahead first, the soonest on top; what has begun after that.
-          .sort((a, b) => Number(a.startsAt < Date.now()) - Number(b.startsAt < Date.now()) || a.startsAt - b.startsAt)),
+          .sort((a, b) => a.startsAt - b.startsAt)),
     createMeetup: (m) =>
       act(async (sk, s) => {
         const me = getPublicKey(sk);

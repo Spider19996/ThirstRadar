@@ -48,10 +48,9 @@ export default function NewMeetup() {
     <Screen>
       <Group title={t('Neue Verabredung')} info={<T dim>{t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}</T>}>
         <Input placeholder={t('Was? z. B. Grillen')} value={title} onChangeText={setTitle} maxLength={60} />
-        <Input placeholder={t('Wo? (freiwillig)')} value={place} onChangeText={(text) => (setPlace(text), setPosition(undefined))} maxLength={60} />
         {(
           <View style={{ gap: 6 }}>
-            <T dim>{t('Meine Orte')}</T>
+            <T dim>{t('Wo? (freiwillig)')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {mine.map((m) => (
                 <Chip key={m.name} label={`${m.icon} ${m.label ?? m.name}`} selected={place === m.name} onPress={() => (setPage(undefined), setPlace(place === m.name ? '' : m.name), setPosition(place === m.name ? undefined : m.position))} />
@@ -61,7 +60,7 @@ export default function NewMeetup() {
             {!!page && (
               <>
                 <View style={{ height: 260, borderRadius: 16, overflow: 'hidden' }}>
-                  <Map html={page} onPick={(p) => (setPosition(p), setPlace((old) => old || t('Ort auf der Karte')))} />
+                  <Map html={page} onPick={(p) => (setPosition(p), setPlace(t('Ort auf der Karte')))} />
                 </View>
                 <T dim>{position ? t('Zieh den Pin an die richtige Stelle oder suche einen Ort.') : t('Tippe auf die Karte oder suche einen Ort, um den Pin zu setzen.')}</T>
               </>
