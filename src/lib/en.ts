@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Tippe auf „Karte“: Dort siehst du, wo deine Freunde gerade sind.': 'Tap “Map”: there you see where your friends are right now.',
+  'Tippe auf „Freunde“: Dort verwaltest du deine Freunde.': 'Tap “Friends”: there you manage your friends.',
+  'Tippe auf „Logbuch“: Dort steht, was du erlebt hast.': 'Tap “Log”: it lists what you went through.',
+  'Tippe auf 🏆 Rangliste: Dort siehst du, mit wem du wie oft unterwegs warst.': 'Tap 🏆 Ranking: there you see how often you went out with whom.',
+  'Tippe auf 🏅 Abzeichen: Dort sammelst du Abzeichen.': 'Tap 🏅 Badges: there you collect badges.',
+  'Tippe auf „Profil“: Dort stellst du alles ein.': 'Tap “Profile”: there you set everything.',
   'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.': 'Welcome to DurstRadar! Here you see which friends are drinking right now and where. When you drink something yourself, you let them know at the bottom.',
   'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.': 'The wide button at the bottom lets your friends know. For a few hours they then see your drink and your place.',
   'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.': 'Tap the arrow: there you choose another drink, the size and the place.',

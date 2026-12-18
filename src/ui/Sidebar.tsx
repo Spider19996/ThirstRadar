@@ -39,6 +39,7 @@ export function Sidebar({ state, descriptors, navigateToTab }: BottomTabBarProps
         return (
           <View key={route.key}>
             <Pressable
+              testID={`tour-page-${route.name}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               onPress={() => navigateToTab(route.key)}

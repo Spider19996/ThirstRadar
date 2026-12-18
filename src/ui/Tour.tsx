@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A guided tour through the whole app, page by page; each page's part starts the first time it is open. It points at a control and waits
 // until the user taps it, so people learn by doing. Progress stays on this device (see lib/tour.ts).
-import { router, usePathname, type Href } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Text, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@/lib/i18n';
 import { closeTourMenus, finishPage, setTourOff, useSubpage, useTour } from '@/lib/tour';
-import { setView } from '@/lib/views';
 import { Button, useColors } from '.';
 import { useWide } from './layout';
 
@@ -16,16 +15,6 @@ type Step = { text: string; target?: string; look?: boolean };
 
 // Keep this in step with the app: every new page or feature needs its steps here (and in lib/en.ts),
 // and a changed control needs its step reworded. A key is the page, plus `#view` for a view of its own.
-/** The tour runs through the app in this order; when a page is done it opens the next one that is not. */
-const ORDER = ['/', '/#plans', '/map', '/friends', '/friends#add', '/history', '/history#Karte', '/history#Rangliste', '/history#Abzeichen', '/profile'];
-const VIEW_PAGE: Record<string, [page: string, first: string]> = { '/': ['now', 'now'], '/friends': ['friends', 'list'], '/history': ['history', 'Verlauf'] };
-const open = (key: string) => {
-  const [path, sub] = key.split('#');
-  router.navigate(path as Href);
-  const view = VIEW_PAGE[path];
-  if (view) setView(view[0], sub ?? view[1]);
-};
-
 const PAGES: Record<string, Step[]> = {
   '/': [
     { text: 'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.' },
@@ -40,10 +29,12 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.', target: 'tour-rsvp', look: true },
     { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender.', target: 'tour-cal', look: true },
     { text: 'Tippe auf das ➕, um die erste Verabredung anzulegen.', target: 'tour-plan-add', look: true },
+    { text: 'Tippe auf „Karte“: Dort siehst du, wo deine Freunde gerade sind.', target: 'tour-page-map' },
   ],
   '/map': [
     { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' },
     { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.' },
+    { text: 'Tippe auf „Freunde“: Dort verwaltest du deine Freunde.', target: 'tour-page-friends' },
   ],
   '/friends': [
     { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.', target: 'tour-tab-friends-list', look: true },
@@ -53,6 +44,7 @@ const PAGES: Record<string, Step[]> = {
   '/friends#add': [
     { text: 'So werdet ihr Freunde: Du zeigst deinen QR-Code oder schickst den Link, oder du scannst den Code deines Freundes. Er muss die Anfrage dann noch annehmen.', target: 'tour-qr', look: true },
     { text: 'Du brauchst dafür keine Telefonnummer und kein Konto bei uns. Wenn der Code nicht mehr gelten soll, erzeugst du mit „Neuer Code“ einen neuen.', target: 'tour-newcode', look: true },
+    { text: 'Tippe auf „Logbuch“: Dort steht, was du erlebt hast.', target: 'tour-page-history' },
   ],
   '/history': [
     { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit „Nachtragen“ nach.', target: 'tour-entry', look: true },
@@ -61,15 +53,18 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/history#Karte': [
     { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+    { text: 'Tippe auf 🏆 Rangliste: Dort siehst du, mit wem du wie oft unterwegs warst.', target: 'tour-tab-history-Rangliste' },
   ],
   '/history#Rangliste': [
     { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.', target: 'tour-tab-history-Rangliste', look: true },
-    { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter' },
+    { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter', look: true },
+    { text: 'Tippe auf 🏅 Abzeichen: Dort sammelst du Abzeichen.', target: 'tour-tab-history-Abzeichen' },
   ],
   '/history#Abzeichen': [
     { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.', target: 'tour-tab-history-Abzeichen', look: true },
     { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search', look: true },
+    { text: 'Tippe auf „Profil“: Dort stellst du alles ein.', target: 'tour-page-profile' },
   ],
   '/profile': [
     { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.', target: 'tour-profile-card', look: true },
@@ -117,10 +112,8 @@ export function Tour() {
 
   const next = () => {
     if (!steps) return;
-    if (index + 1 < steps.length) return setIndex(index + 1);
-    finishPage(page);
-    const to = ORDER.slice(ORDER.indexOf(page) + 1).find((k) => !tour?.done.includes(k));
-    if (to) open(to);
+    if (index + 1 >= steps.length) finishPage(page);
+    else setIndex(index + 1);
   };
 
   // Follows the control, which may appear late or move.
