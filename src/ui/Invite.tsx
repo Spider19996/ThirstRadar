@@ -3,12 +3,13 @@ import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Share, Text, View } from 'react-native';
+import { Share, Text, View, useWindowDimensions } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { api } from '@/data';
 import { useSession } from '@/lib/session';
 import { Button, Card, Chip, confirm, Input, showError, T, useColors } from '.';
+import { useWide } from './layout';
 import { Scanner } from './Scanner';
 
 /** Everything for connecting with somebody: scan or type their code, or show your own. */
@@ -19,6 +20,11 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   const [scanning, setScanning] = useState(false);
   const [short, setShort] = useState('');
   const [info, setInfo] = useState(false);
+  // As large as the screen allows without scrolling: what is around the code takes about 350 px, and on a phone
+  // the header and the page bar another 160.
+  const { width, height } = useWindowDimensions();
+  const wide = useWide();
+  const qr = Math.round(Math.max(96, Math.min(240, height - (wide ? 350 : 510), width - 120)));
   // A new code after each request, or a new one asked for, has to be published again.
   useEffect(() => {
     api.shareCode().then(setShort).catch(showError);
@@ -40,7 +46,14 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
 
   return (
     <>
-      <Button title={scanning ? t('Abbrechen') : t('📷 Code scannen')} onPress={() => setScanning(!scanning)} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Button small title={scanning ? t('Abbrechen') : t('📷 Code scannen')} onPress={() => setScanning(!scanning)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button small title={t('Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
+        </View>
+      </View>
       {scanning && (
         <Scanner
           onCode={(value) => {
@@ -49,14 +62,11 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
           }}
         />
       )}
-      <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <Button small title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+          <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
         </View>
-        <View style={{ flex: 1 }}>
-          <Button small title={t('Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
-        </View>
+        <Button small title={t('Anfrage senden')} secondary onPress={() => send(code)} />
       </View>
 
       <Card>
@@ -72,12 +82,16 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
             {` ${me.keepCode ? t('Dein Code bleibt gültig, bis du einen neuen erzeugst.') : t('Er gilt für eine Anfrage, danach entsteht ein neuer.')}`}
           </T>
         )}
-        <Text selectable style={{ color: colors.text, fontSize: 34, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
-        <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 12 }}>
-          <QRCode value={link} size={160} />
+        <Text selectable style={{ color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
+        <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 10 }}>
+          <QRCode value={link} size={qr} />
         </View>
-        {!!short && <Button title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />}
         <View style={{ flexDirection: 'row', gap: 8 }}>
+          {!!short && (
+            <View style={{ flex: 1 }}>
+              <Button small title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />
+            </View>
+          )}
           {!!short && (
             <View style={{ flex: 1 }}>
               <Button small title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />
