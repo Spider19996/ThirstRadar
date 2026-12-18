@@ -99,10 +99,10 @@ export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; 
   return <Text style={[{ color: dim ? c.dim : c.text, fontSize: 16 }, big && styles.big]}>{children}</Text>;
 }
 
-export function Card({ children, effect }: { children: ReactNode; effect?: { rarity: number; color: string } }) {
+export function Card({ children, effect, fill }: { children: ReactNode; effect?: { rarity: number; color: string }; /** Takes the room that is left in a column. */ fill?: boolean }) {
   const card = useColors().card;
   const off = useEffectsOff();
-  if (!effect || off) return <View style={[styles.card, { backgroundColor: card }]}>{children}</View>;
+  if (!effect || off) return <View style={[styles.card, { backgroundColor: card }, fill && { flex: 1 }]}>{children}</View>;
   return (
     <Shine rarity={effect.rarity} color={effect.color}>
       {/* The colour as a thin wash over the card, so that text stays readable in every theme. */}
@@ -128,7 +128,9 @@ export function Strip({ children }: { children: ReactNode }) {
 }
 
 /** Disables itself while the action runs and reports its errors. */
-export function Button({ title, onPress, onLongPress, secondary, selected, small, danger }: {
+export function Button({ title, onPress, onLongPress, secondary, selected, small, danger, grow }: {
+  /** Takes the height of its row, so that buttons side by side are equally tall. */
+  grow?: boolean;
   /** Red, for what cannot be undone. */
   danger?: boolean;
   title: string; onPress: () => unknown; onLongPress?: () => unknown; secondary?: boolean; selected?: boolean;
@@ -159,6 +161,7 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
       style={({ pressed }) => [
         styles.button,
         small && { paddingHorizontal: 6 },
+        grow && { flexGrow: 1, justifyContent: 'center' },
         { borderColor: danger ? '#dc2626' : c.accent, backgroundColor: danger ? '#dc2626' : filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
       ]}>
       <Text selectable={!onLongPress} style={{ color: danger ? '#fff' : filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>

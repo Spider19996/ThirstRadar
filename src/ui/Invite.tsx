@@ -13,7 +13,8 @@ import { useWide } from './layout';
 import { Scanner } from './Scanner';
 
 /** Everything for connecting with somebody: scan or type their code, or show your own. */
-export function Invite({ onSent }: { onSent: () => unknown }) {
+/** With `fill` the page does not scroll: everything else keeps its size and the code takes what is left. */
+export function Invite({ onSent, fill }: { onSent: () => unknown; fill?: boolean }) {
   const me = useSession()!;
   const colors = useColors();
   const [code, setCode] = useState('');
@@ -24,7 +25,8 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
   // the header and the page bar another 160.
   const { width, height } = useWindowDimensions();
   const wide = useWide();
-  const qr = Math.round(Math.max(96, Math.min(240, height - (wide ? 350 : 510), width - 120)));
+  const [slot, setSlot] = useState<{ w: number; h: number }>();
+  const qr = fill && slot ? Math.round(Math.max(96, Math.min(300, slot.w - 20, slot.h - 20))) : Math.round(Math.max(96, Math.min(240, height - (wide ? 350 : 510), width - 120)));
   // A new code after each request, or a new one asked for, has to be published again.
   useEffect(() => {
     api.shareCode().then(setShort).catch(showError);
@@ -48,10 +50,10 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
     <>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button small title={scanning ? t('Abbrechen') : t('📷 Code scannen')} onPress={() => setScanning(!scanning)} />
+          <Button small grow title={scanning ? t('Abbrechen') : t('📷 Code scannen')} onPress={() => setScanning(!scanning)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button small title={t('Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
+          <Button small grow title={t('Einfügen und senden')} secondary onPress={async () => send(await Clipboard.getStringAsync())} />
         </View>
       </View>
       {scanning && (
@@ -66,10 +68,10 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
         <View style={{ flex: 1 }}>
           <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
         </View>
-        <Button small title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+        <Button small grow title={t('Anfrage senden')} secondary onPress={() => send(code)} />
       </View>
 
-      <Card>
+      <Card fill={fill}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexShrink: 1 }}>
             <T big>{t('Dein Einladungscode')}</T>
@@ -83,23 +85,31 @@ export function Invite({ onSent }: { onSent: () => unknown }) {
           </T>
         )}
         <Text selectable style={{ color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
-        <View style={{ alignSelf: 'center', backgroundColor: '#fff', padding: 10 }}>
-          <QRCode value={link} size={qr} />
+        <View
+          style={fill ? { flex: 1, minHeight: 116 } : undefined}
+          onLayout={fill ? (e) => setSlot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}>
+          {/* Placed on top of the slot, so that the code's own size does not decide how big the slot is. */}
+          <View style={fill ? { position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' } : { alignSelf: 'center' }}>
+            <View style={{ backgroundColor: '#fff', padding: 10 }}>
+              <QRCode value={link} size={qr} />
+            </View>
+          </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {!!short && (
             <View style={{ flex: 1 }}>
-              <Button small title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />
+              <Button small grow title={t('Einladung teilen')} onPress={() => ('share' in navigator ? Share.share({ message: message() }) : Clipboard.setStringAsync(message()))} />
             </View>
           )}
           {!!short && (
             <View style={{ flex: 1 }}>
-              <Button small title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />
+              <Button small grow title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />
             </View>
           )}
           <View style={{ flex: 1 }}>
             <Button
               small
+              grow
               title={t('Neuer Code')}
               secondary
               onPress={() => confirm(t('Neuer Code?'), t('Der alte Einladungscode gilt dann nicht mehr.'), t('Neuen Code erzeugen'), () => api.renewCode())}

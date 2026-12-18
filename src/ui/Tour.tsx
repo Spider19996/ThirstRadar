@@ -17,38 +17,54 @@ type Step = { text: string; target?: string };
 // and a changed control needs its step reworded. A key is the page, plus `#view` for a view of its own.
 const PAGES: Record<string, Step[]> = {
   '/': [
-    { text: 'Willkommen! Hier siehst du, wer gerade etwas trinkt. Ganz unten sagst du selbst Bescheid, wenn du anstößt.' },
-    { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk und den Ort.', target: 'tour-more' },
-    { text: 'Tippe auf dein Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
+    { text: 'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.' },
+    { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.' },
+    { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
+    { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
+    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen oder fragen, ob du mitkommen darfst.' },
     { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-plans-tab' },
   ],
   '/#plans': [
     { text: 'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.' },
     { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.' },
+    { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender.' },
     { text: 'Tippe auf „Verabreden“, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
   ],
-  '/map': [{ text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
+  '/map': [
+    { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+    { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.' },
+  ],
   '/friends': [
-    { text: 'Hier sind deine Freunde. Einen neuen Freund fügst du mit einem Link oder QR-Code hinzu, ohne Telefonnummer.' },
-    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat, oder ihm einen Spitznamen geben (unter ⋯).' },
+    { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.' },
+    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn.' },
     { text: 'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-add-tab' },
   ],
-  '/friends#add': [{ text: 'Zeig deinen QR-Code oder schick den Link. Oder scanne den Code deines Freundes. Er muss die Anfrage dann noch annehmen.' }],
+  '/friends#add': [
+    { text: 'So werdet ihr Freunde: Du zeigst deinen QR-Code oder schickst den Link, oder du scannst den Code deines Freundes. Er muss die Anfrage dann noch annehmen.' },
+    { text: 'Du brauchst dafür keine Telefonnummer und kein Konto bei uns. Wenn der Code nicht mehr gelten soll, erzeugst du mit „Neuer Code“ einen neuen.' },
+  ],
   '/history': [
-    { text: 'Das Logbuch merkt sich, mit wem und wo du getrunken hast. Nur du siehst es, außer du erlaubst es.' },
+    { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit „Nachtragen“ nach.' },
+    { text: 'Dein Verlauf wird verschlüsselt gesichert. Deine Freunde sehen ihn nur, wenn du es unter Profil → Privatsphäre erlaubst.' },
     { text: 'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
   ],
-  '/history#Karte': [{ text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
+  '/history#Karte': [
+    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+  ],
   '/history#Rangliste': [
     { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.' },
     { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter' },
   ],
   '/history#Abzeichen': [
     { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.' },
-    { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.', target: 'tour-badge-search' },
+    { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
+    { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search' },
   ],
   '/profile': [
-    { text: 'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.' },
+    { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.' },
+    { text: 'Sichere unter „Konto und Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.' },
+    { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.' },
+    { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob.' },
     { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.' },
   ],
 };

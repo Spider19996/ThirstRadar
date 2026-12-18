@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
@@ -13,7 +13,7 @@ import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
-import { useWide } from '@/ui/layout';
+import { useContentWidth, useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
@@ -31,6 +31,7 @@ export default function Friends() {
   // Friends, and adding one: two views of their own, as in the log.
   const [view, setView] = useView<'list' | 'add'>('friends', 'list');
   const wide = useWide();
+  const contentWidth = useContentWidth();
   useFocusEffect(
     useCallback(() => {
       setSubpage(view === 'add' ? 'add' : '');
@@ -61,9 +62,9 @@ export default function Friends() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={{ flex: 1 }}>
-          <Screen>
-            <Invite onSent={() => { reload(); setView('list'); }} />
-          </Screen>
+          <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 12, width: '100%', maxWidth: contentWidth, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+            <Invite fill onSent={() => { reload(); setView('list'); }} />
+          </ScrollView>
         </View>
         {tabs}
       </View>
