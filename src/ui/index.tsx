@@ -195,7 +195,7 @@ export function Input(props: TextInputProps) {
       placeholderTextColor={c.dim}
       accessibilityLabel={props.placeholder}
       {...props}
-      style={[styles.input, { color: c.text, backgroundColor: c.card }]}
+      style={[styles.input, { color: c.text, backgroundColor: c.card, borderWidth: 1, borderColor: `${c.dim}55` }]}
     />
   );
 }
