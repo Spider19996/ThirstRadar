@@ -68,8 +68,8 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
       )}
       {!!needle && emojis.length === 0 && <T dim>{t('Nichts gefunden.')}</T>}
       {!needle && emojis.length === 0 && <T dim>{t('Noch keine Favoriten.')}</T>}
-      {/* A tab of its own scroll position: every tab starts at the top. */}
-      <ScrollView key={tab} nestedScrollEnabled style={{ height: 200 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      {/* As tall as the emojis are, up to six rows: only a long tab scrolls. Every tab starts at the top. */}
+      <ScrollView key={tab} nestedScrollEnabled style={{ flexGrow: 0, maxHeight: 240 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {emojis.map((emoji) =>
           sortable ? (
             // Plain elements: dragging needs the pointer itself, and the page must not scroll meanwhile.
