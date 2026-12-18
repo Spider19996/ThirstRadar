@@ -528,14 +528,14 @@ function TestFriendSettings() {
   const ring = (kind: PushNote['kind']) => testRing(kind, friend);
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
-    <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Jetzt“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
+    <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
       <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
       {toggle(!!friend.since, t('Ist gerade eingecheckt'), async () => { await change({ since: flip(friend.since), answer: undefined }); if (!friend.since) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
       <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
       <T dim>{t('Weitere Test-Freunde, die mit ihm anstoßen')}</T>
       <Choices value={friend.mates ?? 0} options={[[0, t('Keine')], [1, t('1 weiterer')], [2, t('2 weitere')]]} onChange={(mates) => change({ mates })} />
-      {!!friend.mates && <T dim>{t('Sie stehen dort, wo dein eigener Check-in ist, und erscheinen unter „Jetzt“ als eine Gruppe. Checke dich also selbst auch ein.')}</T>}
+      {!!friend.mates && <T dim>{t('Sie stehen dort, wo dein eigener Check-in ist, und erscheinen unter „Übersicht“ als eine Gruppe. Checke dich also selbst auch ein.')}</T>}
       {!!friend.since && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
       <T dim>{t('Auf deinen Check-in')}</T>
       <Choices

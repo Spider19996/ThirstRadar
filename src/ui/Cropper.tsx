@@ -8,7 +8,7 @@ import { Button, T, useColors } from '.';
 
 const VIEW = 280;
 const OUTPUT = 400;
-/** Longer pictures are refused by friends' apps. */
+/** Longer pictures are refused by friends' apps and by the relays (some take only about 60 KB per message). */
 const MAX_LENGTH = 28_000;
 const MAX_ZOOM = 6;
 
@@ -83,13 +83,17 @@ function Crop({ uri, finish }: { uri: string; finish: Job['done'] }) {
 
   const save = () => {
     const output = document.createElement('canvas');
-    output.width = output.height = OUTPUT;
-    draw(output);
+    // Friends' relays refuse long messages, so the picture must fit: first less quality, then fewer pixels.
     // Re-encoding also drops the metadata of the original.
-    let quality = 0.85;
-    let data = output.toDataURL('image/jpeg', quality).split(',')[1];
-    while (data.length > MAX_LENGTH && quality > 0.2) data = output.toDataURL('image/jpeg', (quality -= 0.1)).split(',')[1];
-    finish(data);
+    for (const side of [OUTPUT, 320, 256, 192, 128]) {
+      output.width = output.height = side;
+      draw(output);
+      for (let quality = 0.9; quality >= 0.3; quality -= 0.1) {
+        const data = output.toDataURL('image/jpeg', quality).split(',')[1];
+        if (data.length <= MAX_LENGTH) return finish(data);
+      }
+    }
+    finish(null);
   };
 
   return (

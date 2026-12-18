@@ -38,7 +38,7 @@ export default function TabsLayout() {
       ),
       ...side,
     }}>
-      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tour-page-index', title: t('Jetzt'), tabBarIcon: icon('🍺') }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tour-page-index', title: t('Übersicht'), tabBarIcon: icon('🍺') }} />
       <Tabs.Screen name="map" options={{ tabBarButtonTestID: 'tour-page-map', title: t('Karte'), tabBarIcon: icon('🗺️') }} />
       <Tabs.Screen name="friends" options={{ tabBarButtonTestID: 'tour-page-friends', title: t('Freunde'), tabBarIcon: icon('👥') }} />
       <Tabs.Screen name="history" options={{ tabBarButtonTestID: 'tour-page-history', title: t('Logbuch'), tabBarIcon: icon('📖') }} />
