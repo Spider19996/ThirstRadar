@@ -129,7 +129,7 @@ export default function Home() {
         </View>
       )))}
       {view === 'plans' && <Meetups />}
-      {view === 'now' && <Mood title={t('Gerade unterwegs')}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>}
+      {view === 'now' && <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;

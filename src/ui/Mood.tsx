@@ -16,7 +16,7 @@ const load = () => api.moods();
 const until = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** The heading of the list below, with your mood as a small button beside it. */
-export function Mood({ title, children }: { title: string; children?: ReactNode }) {
+export function Mood({ title, children, onOpen }: { title: string; children?: ReactNode; /** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -50,7 +50,10 @@ export function Mood({ title, children }: { title: string; children?: ReactNode 
           accessibilityRole="button"
           accessibilityLabel={mine ? t('Deine Stimmung: {mood} bis {time} Uhr', { mood: mine.emoji, time: until(mine.until) }) : t('🙂 Stimmung zeigen')}
           accessibilityState={{ expanded: open }}
-          onPress={() => setOpen(!open)}
+          onPress={() => {
+            if (!open) onOpen?.();
+            setOpen(!open);
+          }}
           style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6 }}>
           <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${until(mine.until)}` : '🙂 ＋'}</Text>
         </Pressable>
