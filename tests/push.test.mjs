@@ -57,3 +57,47 @@ test('the text of a push can only be read with the keys of the receiving browser
   assert.equal(plain.at(-1), 2);
   assert.equal(plain.subarray(0, -1).toString(), 'Robin, Zum Anker');
 });
+
+test('a reminder is held until it is due, can be withdrawn, and does nothing without a store', async () => {
+  const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const memory = new Map();
+  const store = {
+    put: async (k, v) => void memory.set(k, v),
+    get: async (k) => memory.get(k) ?? null,
+    delete: async (k) => void memory.delete(k),
+    list: async ({ prefix }) => ({ keys: [...memory.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+  };
+  const env = { VAPID_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', privateKey)), VAPID_PUBLIC_KEY: 'p', VAPID_SUBJECT: 'https://example.org', REMINDERS: store };
+  const calls = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => void calls.push(url);
+  const post = (data, e = env) => worker.fetch(new Request('https://w.example', { method: 'POST', body: JSON.stringify(data) }), e);
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/me';
+  const text = Buffer.from('sealed').toString('base64');
+  try {
+    const soon = Math.floor(Date.now() / 1000) + 3600;
+    await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['plan|me'] });
+    assert.deepEqual(calls, [], 'nothing is sent yet');
+    assert.equal(memory.size, 1);
+    await worker.scheduled({}, env);
+    assert.deepEqual(calls, [], 'not due');
+
+    // Due: held ones go out once.
+    memory.set('i:plan|me', JSON.stringify({ endpoint, text, at: Math.floor(Date.now() / 1000) - 1 }));
+    await worker.scheduled({}, env);
+    assert.deepEqual(calls, [endpoint]);
+    assert.equal(memory.size, 0);
+
+    // Withdrawn.
+    await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['plan|me'] });
+    await post({ cancel: ['plan|me'] });
+    assert.equal(memory.size, 0);
+
+    // Without a store nothing breaks, and an address that is no push service is not kept.
+    assert.equal((await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['x'] }, { ...env, REMINDERS: undefined })).status, 204);
+    await post({ endpoints: ['https://evil.example/x'], bodies: [text], at: soon, ids: ['evil'] });
+    assert.equal(memory.size, 0);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

@@ -84,6 +84,9 @@ npm run testmode    # terminal 2, then open http://localhost:8081 twice (one pri
 2. In `worker/`: `npx wrangler deploy`, then `npx wrangler secret put VAPID_PRIVATE_JWK`,
    `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_SUBJECT`
    (the URL of the web app). A free Cloudflare account is enough.
+   For the reminder an hour before a plan, also create a store with `npx wrangler kv namespace create REMINDERS`,
+   put its id into the commented `kv_namespaces` block of `worker/wrangler.toml` and deploy again. Without it,
+   everything else works and reminders are simply not sent.
 3. In the GitHub repository set the variables `PUSH_URL` (the worker) and `VAPID_PUBLIC_KEY`, enable
    Pages with "GitHub Actions" as source, and push to `main`; the "Web app" workflow then publishes it.
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { isRude } from '../src/lib/badwords.ts';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
+import { icsFor } from '../src/lib/calendar.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
@@ -639,4 +640,40 @@ test('the limit of one notification per interval counts every kind on its own', 
   await a.scold(bo);
   await a.scold(bo);
   assert.deepEqual(rings.map((n) => n.kind), ['checkin', 'scold']);
+});
+
+test('answering yes to a plan asks for a reminder an hour before, no withdraws it', async () => {
+  const notes = [];
+  const [a, b] = [await account('Alma'), await account('Bert')];
+  const me = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], push: async (tokens, note) => void notes.push([tokens.length, note]) });
+  await me.createAccount();
+  await me.saveProfile('Cleo');
+  let profile;
+  me.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  await a.api.requestFriend(profile.friendCode);
+  await me.acceptFriend((await me.friends())[0].id);
+  await me.registerPushToken('https://fcm.googleapis.com/fcm/send/cleo');
+  await a.api.friends();
+  await a.api.createMeetup({ title: 'Grillen', startsAt: Date.now() + 5 * 3_600_000 });
+  const [plan] = await me.meetups();
+  notes.length = 0;
+  await me.rsvp(plan.key, 'yes');
+  const reminder = notes.find(([, n]) => n.kind === 'reminder')[1];
+  assert.equal(reminder.deliverAt, plan.startsAt - 3_600_000);
+  assert.equal(reminder.key, plan.key);
+  notes.length = 0;
+  await me.rsvp(plan.key, 'no');
+  assert.equal(notes.find(([, n]) => n.kind === 'reminder')[1].cancel, true);
+  void b;
+});
+
+test('a plan becomes a calendar file with its time, place and an alarm an hour before', () => {
+  const ics = icsFor({ key: 'ab:cd', title: 'Grillen, mit; Salat', place: 'Park', startsAt: Date.UTC(2027, 5, 1, 17, 30), hostName: 'Alma' }, 'bald', Date.UTC(2027, 4, 1));
+  assert.match(ics, /DTSTART:20270601T173000Z\r\n/);
+  assert.match(ics, /DTEND:20270601T193000Z\r\n/);
+  assert.match(ics, /SUMMARY:Grillen\\, mit\\; Salat\r\n/);
+  assert.match(ics, /LOCATION:Park/);
+  assert.match(ics, /TRIGGER:-PT1H/);
+  assert.ok(ics.startsWith('BEGIN:VCALENDAR') && ics.trimEnd().endsWith('END:VCALENDAR'));
 });

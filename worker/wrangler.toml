@@ -8,3 +8,12 @@ enabled = true
 
 [observability.logs]
 enabled = true
+
+# Reminders before a plan starts are held here until they are due. Without this they are simply not sent.
+# Create the store with `npx wrangler kv namespace create REMINDERS`, then remove the # below and put in its id.
+# [[kv_namespaces]]
+# binding = "REMINDERS"
+# id = "<id from the command above>"
+
+[triggers]
+crons = ["*/5 * * * *"]

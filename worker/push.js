@@ -38,19 +38,58 @@ const allowed = (endpoint) => {
   }
 };
 
+/** One push, to a real push service only. */
+async function deliver(endpoint, data, env) {
+  const headers = { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) };
+  return fetch(endpoint, data ? { method: 'POST', headers: { ...headers, 'Content-Encoding': 'aes128gcm' }, body: data } : { method: 'POST', headers });
+}
+
+const DAY = 86_400;
+const idOf = (id) => (typeof id === 'string' && id.length <= 200 ? `i:${id}` : null);
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (request.method !== 'POST') return new Response('POST only', { status: 405, headers: CORS });
     const body = await request.json().catch(() => null);
+    const done = () => new Response(null, { status: 204, headers: CORS });
+    const ids = Array.isArray(body?.ids) ? body.ids.slice(0, 40).map(idOf) : [];
+
+    // A reminder that is not needed any more.
+    if (Array.isArray(body?.cancel)) {
+      if (env.REMINDERS) await Promise.allSettled(body.cancel.slice(0, 40).map(idOf).filter(Boolean).map((key) => env.REMINDERS.delete(key)));
+      return done();
+    }
+
     const endpoints = Array.isArray(body?.endpoints) ? body.endpoints : [];
-    const pushes = endpoints.map((endpoint, i) => [endpoint, payload(body.bodies?.[i])]).filter(([endpoint]) => allowed(endpoint)).slice(0, 40);
-    await Promise.allSettled(
-      pushes.map(async ([endpoint, data]) => {
-        const headers = { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) };
-        return fetch(endpoint, data ? { method: 'POST', headers: { ...headers, 'Content-Encoding': 'aes128gcm' }, body: data } : { method: 'POST', headers });
-      }),
-    );
-    return new Response(null, { status: 204, headers: CORS });
+    const pushes = endpoints.map((endpoint, i) => [endpoint, payload(body.bodies?.[i]), body.bodies?.[i], ids[i]]).filter(([endpoint]) => allowed(endpoint)).slice(0, 40);
+
+    // Held until `at` (seconds). The text is encrypted for the receiving browser, so what is kept here reads as noise.
+    const at = Number(body?.at);
+    if (at) {
+      const now = Date.now() / 1000;
+      if (env.REMINDERS && at > now && at < now + 400 * DAY)
+        await Promise.allSettled(pushes.filter(([, data, , key]) => data && key).map(([endpoint, , text, key]) => env.REMINDERS.put(key, JSON.stringify({ endpoint, text, at }), { expiration: Math.ceil(at) + 7 * DAY })));
+      return done();
+    }
+
+    await Promise.allSettled(pushes.map(([endpoint, data]) => deliver(endpoint, data, env)));
+    return done();
+  },
+
+  /** Every few minutes: sends what has come due. */
+  async scheduled(_event, env) {
+    if (!env.REMINDERS) return;
+    let cursor;
+    do {
+      const page = await env.REMINDERS.list({ prefix: 'i:', cursor });
+      for (const { name } of page.keys) {
+        const held = JSON.parse((await env.REMINDERS.get(name)) ?? 'null');
+        if (!held || held.at > Date.now() / 1000) continue;
+        await env.REMINDERS.delete(name);
+        if (allowed(held.endpoint)) await deliver(held.endpoint, payload(held.text), env).catch(() => {});
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
   },
 };

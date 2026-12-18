@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Meetup, RsvpKind } from '@/data/types';
+import { addToCalendar } from '@/lib/calendar';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, T, useColors } from '.';
@@ -46,6 +47,7 @@ export function Meetups() {
               ))}
             </View>
             {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
+            <Chip label={t('📅 In Kalender eintragen')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
             {m.mine && (
               <Chip
                 label={t('Absagen')}

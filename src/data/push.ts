@@ -4,7 +4,7 @@
 
 /** What a notification says. The receiving service worker turns it into words (public/sw.js). */
 export type PushNote = {
-  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'rsvp';
+  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'rsvp' | 'reminder';
   /** Public key of the sender, so that one friend's news does not replace another's. */
   from: string;
   name: string;
@@ -14,6 +14,8 @@ export type PushNote = {
   /** Whether a spot on the map came with it. */
   spot?: boolean;
   at: number;
+  /** For a reminder: which plan it belongs to, and when the forwarder should deliver it (milliseconds). `cancel` withdraws it instead. */
+  key?: string; deliverAt?: number; cancel?: boolean;
   /** Seconds the service worker waits before showing it; only for tests. */
   delay?: number;
 };
@@ -64,5 +66,9 @@ export async function sendPush(tokens: string[], note: PushNote) {
     // Without usable keys the friend still gets the general notification.
     bodies.push(p256dh && auth ? await encryptPush(JSON.stringify(note), p256dh, auth).then(toBase64).catch(() => null) : null);
   }
-  await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoints, bodies }) });
+  // A reminder is held by the forwarder under a name that is unique to the plan and the device.
+  const ids = note.key ? endpoints.map((endpoint) => `${note.key}|${endpoint.slice(-24)}`) : undefined;
+  const post = (data: object) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (note.cancel) await post({ cancel: ids });
+  else await post({ endpoints, bodies, ...(note.deliverAt && { at: Math.floor(note.deliverAt / 1000), ids }) });
 }

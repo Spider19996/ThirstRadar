@@ -27,7 +27,7 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Mute, quiet hours | 2 | ⬜ |
 | Groups, check-in to groups only | 3 | ⬜ |
 | Plans with a time and yes/maybe/no answers | 4 | 🟡 |
-| Reminder before a plan starts | 4 | ⬜ |
+| Reminder an hour before a plan (needs the forwarder's KV store), add a plan to the calendar (.ics) | 4 | 🟡 |
 | "Friend nearby" (opt-in) | 4 | ⬜ |
 | Profile picture (own choice, otherwise default), can be hidden | 5 | 🟡 |
 | Drink ratings and photos | 5 | ⬜ |

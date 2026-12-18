@@ -447,6 +447,17 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     rings.push(call);
   };
 
+  /** A reminder an hour before a plan, to your own devices; held by the forwarder until it is due. Best effort. */
+  const remind = (s: State, key: string, on: boolean) => {
+    const m = s.meetups?.[key];
+    const tokens = s.myTokens ?? [];
+    if (!m || !tokens.length) return;
+    const deliverAt = m.startsAt - HOUR;
+    if (on && deliverAt < Date.now() + 60_000) return;
+    const note = { kind: 'reminder' as const, from: m.host, name: m.mine ? s.name : m.hostName, drink: m.title, place: m.place, at: m.startsAt, key, deliverAt, ...(!on && { cancel: true }) };
+    push?.(tokens, note)?.catch?.(() => {});
+  };
+
   /** What this friend is told: your wishes for everybody plus what you switched off for them alone. */
   const wishesFor = (s: State, pk: string) => ({ t: 'notify' as const, ...(s.notify ?? wishes({})), off: [...new Set([...(s.notify?.off ?? []), ...(s.mutes?.[pk] ?? [])])] });
   const tellWishes = (sk: Uint8Array, s: State, targets = friendPubkeys(s)) => Promise.allSettled(targets.map((pk) => tell(sk, s, wishesFor(s, pk), [pk])));
@@ -575,7 +586,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
     if (m.t === 'meetup') takeMeetup(s, from, contact?.nickname || contact?.name || '', m);
-    if (m.t === 'meetupEnd') delete s.meetups?.[`${from}:${m.id}`];
+    if (m.t === 'meetupEnd') {
+      remind(s, `${from}:${m.id}`, false);
+      delete s.meetups?.[`${from}:${m.id}`];
+    }
     if (m.t === 'rsvp') takeRsvp(s, from, m);
     if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
@@ -1157,6 +1171,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, ttl)));
         await toMyDevices(sk, s, body, ttl).catch(() => {});
         takeMeetup(s, me, s.name, body, true);
+        remind(s, `${me}:${id}`, true);
         await wake(s, audience, { kind: 'meetup', from: me, name: s.name, drink: body.title, place: body.place, at: body.startsAt });
       }),
     cancelMeetup: (key) =>
@@ -1165,6 +1180,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         const id = key.split(':')[1];
         if (!key.startsWith(`${me}:`)) throw new Error(t('Nur wer eingeladen hat, kann absagen.'));
         await tell(sk, s, { t: 'meetupEnd', id }, [...friendPubkeys(s), me]);
+        remind(s, key, false);
         delete s.meetups?.[key];
       }),
     rsvp: (key, kind) =>
@@ -1178,6 +1194,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         if (!testing) await tell(sk, s, body, friendPubkeys(s));
         await toMyDevices(sk, s, body).catch(() => {});
         takeRsvp(s, me, body, true);
+        remind(s, key, kind === 'yes' || kind === 'maybe');
         if (!testing && kind && meetup.host !== me) await wake(s, [meetup.host].filter((pk) => s.friends[pk]), { kind: 'rsvp', from: me, name: s.name, drink: kind, place: meetup.title, at: Date.now() });
       }),
     moods: () =>

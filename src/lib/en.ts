@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  '📅 In Kalender eintragen': '📅 Add to calendar',
+  '{title} beginnt in einer Stunde': '{title} starts in an hour',
   'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.': 'Tap “Plans”: there you plan something with a time.',
   'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.': 'Here you plan something with a time, such as a barbecue. Your friends get a notification.',
   'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.': 'For every plan you answer “I\'m coming”, “Maybe” or “No”. If you said yes, you get a reminder an hour before.',
