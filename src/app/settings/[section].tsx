@@ -133,7 +133,9 @@ function Home() {
 }
 
 function Notifications() {
-  return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')}><T dim>{t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T></Group>;
+  return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
+    ? t('Auf dem iPhone gibt es Benachrichtigungen nur in der App auf dem Home-Bildschirm (ab iOS 16.4): in Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen und DurstRadar von dort öffnen. Dort meldest du dich mit deinem Schlüssel neu an.')
+    : t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T></Group>;
 }
 
 function Notify() {

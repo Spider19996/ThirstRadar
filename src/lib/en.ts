@@ -1781,4 +1781,5 @@ export const en: Record<string, string> = {
   'Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.': 'You have no badges yet. They come with your first check-in.',
   'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast.': 'Tap the funnel: there you hide every badge you do not have yet.',
   '👥 {n} aktive Nutzer in den letzten 30 Tagen': '👥 {n} active users in the last 30 days',
+  'Auf dem iPhone gibt es Benachrichtigungen nur in der App auf dem Home-Bildschirm (ab iOS 16.4): in Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen und DurstRadar von dort öffnen. Dort meldest du dich mit deinem Schlüssel neu an.': 'On iPhone, notifications only work in the app on the home screen (iOS 16.4 and later): in Safari tap “Share” → “Add to Home Screen” and open ThirstRadar from there. Sign in there again with your key.',
 };
