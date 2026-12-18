@@ -106,6 +106,8 @@ export function Tour() {
   const setIndex = (i: number) => setAt({ page, index: i });
   const [found, setRect] = useState<DOMRect | null>(null);
   const [boxH, setBoxH] = useState(180);
+  // The note goes where nothing is: the middle of a gap between the texts and buttons, if one is big enough.
+  const [gap, setGap] = useState<number | null>(null);
   const steps = PAGES[page];
   const active = !!tour && !tour.off && !!steps && !tour.done.includes(page);
   const step = active ? steps[Math.min(index, steps.length - 1)] : undefined;
@@ -115,6 +117,33 @@ export function Tour() {
     if (index + 1 >= steps.length) finishPage(page);
     else setIndex(index + 1);
   };
+
+  useEffect(() => {
+    if (!step) return;
+    const find = () => {
+      const spans: [number, number][] = [];
+      document.querySelectorAll('div, span, svg, img, input, textarea').forEach((el) => {
+        if (el.closest('[role="alert"]')) return;
+        const leaf = !el.firstElementChild && (el.textContent ?? '').trim() !== '';
+        if (!leaf && !['svg', 'img', 'input', 'textarea'].includes(el.tagName.toLowerCase())) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) spans.push([Math.max(0, r.top), Math.min(window.innerHeight, r.bottom)]);
+      });
+      spans.sort((a, b) => a[0] - b[0]);
+      const gaps: { top: number; size: number }[] = [];
+      let edge = 56;
+      for (const [top, bottom] of [...spans, [window.innerHeight - 56, window.innerHeight] as [number, number]]) {
+        if (top - edge >= boxH + 24) gaps.push({ top: edge, size: top - edge });
+        edge = Math.max(edge, bottom);
+      }
+      // Without a control the widest gap; with one, the gap closest to it.
+      const aim = step.target && found ? found.y + found.height / 2 : null;
+      const best = gaps.sort((x, y) => (aim === null ? y.size - x.size : Math.abs(x.top + x.size / 2 - aim) - Math.abs(y.top + y.size / 2 - aim)))[0];
+      setGap(best ? best.top + (best.size - boxH) / 2 : null);
+    };
+    const timers = [setTimeout(find, 300), setTimeout(find, 1200)];
+    return () => timers.forEach(clearTimeout);
+  }, [step, page, boxH, found]);
 
   // Follows the control, which may appear late or move.
   useEffect(() => {
@@ -152,7 +181,9 @@ export function Tour() {
   const roomBelow = rect ? height - (rect.y + rect.height) : 0;
   const roomAbove = rect ? rect.y : 0;
   const below = rect ? roomBelow >= roomAbove : false;
-  const place = !rect
+  const place = gap !== null
+    ? { top: gap }
+    : !rect
     ? { top: 70 }
     : below
       ? { top: Math.min(rect.y + rect.height + 18, Math.max(0, height - boxH - 8)) }
