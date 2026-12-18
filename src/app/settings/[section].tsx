@@ -17,6 +17,7 @@ import { validBody, type Body } from '@/lib/promille';
 import type { PushNote } from '@/data/push';
 import { getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
+import { DEBUG_KEY } from '@/lib/oldBrowsers';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { setEffectsOff, useEffectsOff } from '@/lib/effects';
@@ -591,12 +592,20 @@ function TestFriendSettings() {
 function Developer() {
   const quiet = useTestMode();
   const set = setTestMode;
+  const debugView = !!localStorage.getItem(DEBUG_KEY);
   return (
     <>
       <Group title={t('Testmodus')} info={<T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>}>
         <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
       </Group>
       {quiet && <TestFriendSettings />}
+      <Group title={t('Fehleranzeige')} info={<T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>}>
+        <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
+          if (debugView) localStorage.removeItem(DEBUG_KEY);
+          else localStorage.setItem(DEBUG_KEY, '1');
+          location.reload();
+        }} />
+      </Group>
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
@@ -605,6 +614,10 @@ function Developer() {
             // Nothing hidden may stay switched on.
             await set(false);
             await AsyncStorage.removeItem('devMode');
+            if (debugView) {
+              localStorage.removeItem(DEBUG_KEY);
+              location.reload();
+            }
             router.back();
           })
         }

@@ -805,6 +805,8 @@ export const en: Record<string, string> = {
   '✓ Testmodus ist an': '✓ Test mode is on',
   'Testmodus ist aus': 'Test mode is off',
   'Entwickler-Menü deaktivieren': 'Disable developer menu',
+  'Fehleranzeige': 'Debug view',
+  'Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.': 'Shows errors and every tap at the bottom of the screen, for a screenshot. The page reloads.',
   'Pils': 'Pilsner',
   'Helles': 'Lager',
   'Weizen': 'Wheat beer',
