@@ -34,7 +34,6 @@ export function Meetups() {
       {list.length === 0 && <T dim>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</T>}
       {list.map((m) => {
         const mine = m.rsvps.find((r) => r.mine)?.kind;
-        const going = m.rsvps.filter((r) => r.kind === 'yes');
         return (
           <Card key={m.key}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{m.title}</Text>
@@ -47,7 +46,6 @@ export function Meetups() {
                 <Chip key={kind} wide label={t(label)} selected={mine === kind} onPress={() => act(api.rsvp(m.key, mine === kind ? null : kind))} />
               ))}
             </View>
-            {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
             {/* Short, side by side, and the same height. */}
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {!!m.place && (
