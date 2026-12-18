@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import type { NotifyWishes, Position } from '@/data/types';
@@ -23,7 +23,7 @@ import { setEffectsOff, useEffectsOff } from '@/lib/effects';
 import { pickAvatar } from '@/lib/pickAvatar';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
-import { chooseTheme, useThemeChoice } from '@/lib/theme';
+import { chooseColors, chooseTheme, DEFAULT_CUSTOM, derive, getCustom, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Button, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
@@ -34,8 +34,8 @@ import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen' };
+const SECTIONS = { about: About, account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -170,8 +170,9 @@ function Look() {
   return (
     <>
       <Group title={t('Modus')}>
-        <Choices value={theme} options={[['', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')], ['oled', t('OLED')]]} onChange={chooseTheme} />
+        <Choices value={theme} options={[['', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')], ['oled', t('OLED')], ['custom', t('🎨 Eigene Farben')]]} onChange={(v) => (v === 'custom' ? chooseColors(getCustom()) : chooseTheme(v))} />
       </Group>
+      {theme === 'custom' && <OwnColors />}
       <Group title={t('Sprache')}>
         <Choices value={lang} options={[['', t('Automatisch')], ['de', 'Deutsch'], ['en', 'English']]} onChange={chooseLang} />
       </Group>
@@ -182,6 +183,43 @@ function Look() {
         <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
       </Group>
     </>
+  );
+}
+
+const SWATCHES: [string, string][] = [['#14110b', '#f2a900'], ['#0b1220', '#38bdf8'], ['#0f1a12', '#4ade80'], ['#1a0f14', '#f472b6'], ['#fffaf0', '#d97706'], ['#f4f7fb', '#2563eb'], ['#000000', '#a78bfa']];
+
+/** Two colours only; cards, text and the like are worked out from them. */
+function OwnColors() {
+  const colors = useColors();
+  const [picked, setPicked] = useState(getCustom());
+  const change = (part: Partial<typeof picked>) => {
+    const next = { ...picked, ...part };
+    setPicked(next);
+    chooseColors(next);
+  };
+  const field = (key: 'bg' | 'accent', label: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <T>{label}</T>
+      </View>
+      <input type="color" aria-label={label} value={picked[key]} onChange={(e) => change({ [key]: e.target.value })} style={{ width: 64, height: 40, border: 0, borderRadius: 10, padding: 0, background: 'transparent' }} />
+    </View>
+  );
+  return (
+    <Group title={t('Deine Farben')} info={<T dim>{t('Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.')}</T>}>
+      {field('bg', t('Hintergrund'))}
+      {field('accent', t('Hervorhebung'))}
+      <T dim>{t('Vorschläge')}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {SWATCHES.map(([bg, accent]) => (
+          <Pressable key={bg + accent} accessibilityRole="button" accessibilityLabel={`${bg} ${accent}`} onPress={() => change({ bg, accent })} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: picked.bg === bg && picked.accent === accent ? colors.text : 'transparent' }}>
+            <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).bg }} />
+            <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).accent }} />
+          </Pressable>
+        ))}
+      </View>
+      <Button title={t('Zurücksetzen')} secondary onPress={() => change(DEFAULT_CUSTOM)} />
+    </Group>
   );
 }
 
@@ -215,6 +253,35 @@ function Privacy() {
       <Group title={t('📖 Dürfen Freunde deinen Verlauf sehen?')}>
         <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
         <Toggle label={t('Freunde sehen meinen Verlauf')} on={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
+      </Group>
+    </>
+  );
+}
+
+/** Notes and thanks. */
+function About() {
+  const credits: [string, string][] = [
+    ['Expo und React Native', 'MIT'], ['nostr-tools', 'Unlicense'], ['Leaflet', 'BSD-2-Clause'], ['jsQR', 'Apache-2.0'], ['react-native-svg und react-native-qrcode-svg', 'MIT'],
+  ];
+  return (
+    <>
+      <Group title={t('Danke')}>
+        <T>{t('Der Name „DurstRadar“ stammt von Alexander L. Danke dafür!')}</T>
+        <T dim>{t('Und danke an alle Freunde, die die App ausprobiert und ehrlich gesagt haben, was nervt.')}</T>
+      </Group>
+      <Group title={t('Hinweise')}>
+        <T dim>{t('Die Promille-Schätzung ist grob und kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.')}</T>
+        <T dim>{t('Kartenkacheln kommen von OpenStreetMap, OpenTopoMap und Esri. Es gelten deren Nutzungsbedingungen.')}</T>
+        <T dim>{t('Nachrichten sind Ende-zu-Ende verschlüsselt und liegen auf öffentlichen Nostr-Relays. Die Relays garantieren nichts.')}</T>
+      </Group>
+      <Group title={t('Freie Software')}>
+        <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
+        <Button title={t('Quellcode ansehen')} secondary onPress={() => Linking.openURL('https://github.com/Spider19996/ThirstRadar')} />
+      </Group>
+      <Group title={t('Verwendete Bausteine')}>
+        {credits.map(([name, licence]) => (
+          <T key={name} dim>{`${name} · ${licence}`}</T>
+        ))}
       </Group>
     </>
   );
@@ -436,6 +503,9 @@ function TestFriendSettings() {
       {toggle(!!friend.since, t('Ist gerade eingecheckt'), async () => { await change({ since: flip(friend.since), answer: undefined }); if (!friend.since) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
       <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
+      <T dim>{t('Weitere Test-Freunde, die mit ihm anstoßen')}</T>
+      <Choices value={friend.mates ?? 0} options={[[0, t('Keine')], [1, t('1 weiterer')], [2, t('2 weitere')]]} onChange={(mates) => change({ mates })} />
+      {!!friend.mates && <T dim>{t('Sie stehen dort, wo dein eigener Check-in ist, und erscheinen unter „Jetzt“ als eine Gruppe. Checke dich also selbst auch ein.')}</T>}
       {!!friend.since && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
       <T dim>{t('Auf deinen Check-in')}</T>
       <Choices

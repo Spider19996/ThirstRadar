@@ -29,7 +29,11 @@ export type TestFriend = {
   /** Your answer to their check-in, and theirs to yours once you decided. */
   answer?: ResponseKind;
   decided?: boolean;
+  /** How many more test people are checked in with them, at the same spot as your own check-in (0 to 2). */
+  mates?: number;
 };
+
+export const MATES = ['Lena Test', 'Tim Test'];
 
 const EMPTY: TestFriend = { name: 'Max Muster', since: 0, drink: 'Bier', place: 'Stammkneipe', mood: '', asks: false, scolds: false, says: 'open' };
 
@@ -47,10 +51,10 @@ const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
 const shown = (f: TestFriend) => f.nickname || f.name;
 const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
 
-const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
-  id: TEST_ID,
-  userId: TEST_ID,
-  userName: shown(f),
+const checkin = (f: TestFriend, me: { id: string; name: string }, who = { id: TEST_ID, name: shown(f) }): Checkin => ({
+  id: who.id,
+  userId: who.id,
+  userName: who.name,
   badges: worn(f),
   drink: f.drink,
   place: f.place || undefined,
@@ -74,7 +78,11 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       if (!f) return list;
       const kind = f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts;
       const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: shown(f), kind }] } : c));
-      return f.since && Date.now() < f.since + 4 * HOUR ? [checkin(f, me()), ...mine] : mine;
+      if (!(f.since && Date.now() < f.since + 4 * HOUR)) return mine;
+      // Together with you: everybody stands where your own check-in is, so that they show up as one group.
+      const spot = f.mates ? (list.find((c) => c.userId === me().id)?.position ?? { lat: 50.1109, lng: 8.6821 }) : undefined;
+      const people = [checkin(f, me()), ...MATES.slice(0, f.mates ?? 0).map((name, i) => checkin(f, me(), { id: `${TEST_ID}${i + 2}`, name }))];
+      return [...people.map((c) => (spot ? { ...c, position: spot } : c)), ...mine];
     },
     moods: async () => {
       const [list, f] = await Promise.all([real.moods(), on()]);
@@ -96,7 +104,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       await setTestFriend({ decided: ok });
     },
     report: async (id) => {
-      if (id !== TEST_ID) return real.report(id);
+      if (!id.startsWith(TEST_ID)) return real.report(id);
       await setTestFriend({ since: 0 });
     },
     dismissScolds: async () => {

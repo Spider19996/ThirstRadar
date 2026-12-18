@@ -36,7 +36,7 @@ export default function ProfileScreen() {
         <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
       </Pressable>
       {group('Trinken', [['drinks', '🍺', 'Getränke und Umdrehungen'], ['body', '⚖️', 'Körperdaten'], ['spots', '📍', 'Meine Orte']])}
-      {group('App', [['notify', '🔔', 'Benachrichtigungen'], ['look', '🎨', 'Darstellung'], ['privacy', '🔒', 'Privatsphäre']])}
+      {group('App', [['notify', '🔔', 'Benachrichtigungen'], ['look', '🎨', 'Darstellung'], ['privacy', '🔒', 'Privatsphäre'], ['about', 'ℹ️', 'Über DurstRadar']])}
       {group('Konto', [['account', '🔑', 'Konto und Sicherung'], ...(dev ? ([['dev', '🛠️', 'Entwickler']] as MenuEntry[]) : [])])}
       {/* As on Android: seven taps on this text open the developer menu. */}
       <Pressable
