@@ -229,11 +229,10 @@ export function Tour() {
             <Button small title={t('Tutorial beenden')} secondary onPress={() => (closeTourMenus(), setTourOff(true))} />
           </View>
           {/* A step that asks for a tap cannot be skipped: the control has to be tapped, or the tour ended. */}
-          {(!step.target || step.look) && (
-            <View style={{ flex: 1 }}>
-              <Button small title={last ? t('Fertig') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
-            </View>
-          )}
+          {/* The other half stays empty then, so that "end" is always the same size. */}
+          <View style={{ flex: 1 }}>
+            {(!step.target || step.look) && <Button small title={last ? t('Fertig') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />}
+          </View>
         </View>
       </View>
     </View>
