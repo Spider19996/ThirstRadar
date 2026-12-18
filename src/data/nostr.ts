@@ -14,7 +14,7 @@ import { beersThisMonth, monthOf } from '../lib/stats.ts';
 import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
-import type { Api, Checkin, Friend, LogEntry, Position, Profile, ResponseKind, NotifyWishes } from './types';
+import { groupOf, NOTIFY_GROUPS, type Api, type Checkin, type Friend, type LogEntry, type Position, type Profile, type ResponseKind, type NotifyWishes } from './types.ts';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
 
@@ -32,7 +32,7 @@ type Body =
   | { t: 'scold'; to?: string }
   | { t: 'scoldsSeen' }
   | { t: 'hosted'; mark: string }
-  | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean }
+  | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean; off?: string[]; /** Only between your own devices. */ mutes?: Record<string, string[]> }
   /** The drinker's answer to somebody who asked to join. */
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
@@ -67,6 +67,8 @@ type State = Backup & {
   /** `checkin|friend` for everybody you said "come over" to. */
   hosted?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
+  /** Per friend: kinds of notification you do not want from them. */
+  mutes?: Record<string, string[]>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
@@ -129,6 +131,7 @@ const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
   noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
   noMood: !!v.noMood,
+  off: Array.isArray(v.off) ? [...new Set(v.off.filter((g): g is string => NOTIFY_GROUPS.some((n) => n[0] === g)))] : [],
 });
 const feeling = (m: { emoji: unknown; until: unknown }) =>
   ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
@@ -391,6 +394,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     const ring = targets.filter((pk) => {
       const want = s.notifyOf?.[pk];
       const last = s.rung?.[pk];
+      if (want?.off?.includes(groupOf(note.kind) ?? '')) return false;
       // Taking back only makes sense for somebody who heard of it.
       if (note.kind === 'retract') return !want || (last?.drink === note.drink && note.at - last.at < MAX_HOURS * HOUR);
       if (note.kind === 'mood') return !want?.noMood;
@@ -407,6 +411,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     rings.push(call);
   };
 
+  /** What this friend is told: your wishes for everybody plus what you switched off for them alone. */
+  const wishesFor = (s: State, pk: string) => ({ t: 'notify' as const, ...(s.notify ?? wishes({})), off: [...new Set([...(s.notify?.off ?? []), ...(s.mutes?.[pk] ?? [])])] });
+  const tellWishes = (sk: Uint8Array, s: State, targets = friendPubkeys(s)) => Promise.allSettled(targets.map((pk) => tell(sk, s, wishesFor(s, pk), [pk])));
+
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
@@ -414,7 +422,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (s.unlocked?.length) await tell(sk, s, { t: 'unlocked', icons: s.unlocked }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
     if (s.mood && s.mood.until > Date.now()) await tell(sk, s, { t: 'mood', ...s.mood }, [to]);
-    if (s.notify) await tell(sk, s, { t: 'notify', ...s.notify }, [to]);
+    if (s.notify || s.mutes?.[to]) await tellWishes(sk, s, [to]);
     for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
   }
 
@@ -457,7 +465,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'mood') s.mood = feeling(m);
     if (m.t === 'hosted') s.hosted = [...new Set([...(s.hosted ?? []), text(m.mark, 120)])].slice(-500);
     if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
-    if (m.t === 'notify') s.notify = wishes(m);
+    if (m.t === 'notify') {
+      s.notify = wishes(m);
+      if (m.mutes && typeof m.mutes === 'object') s.mutes = Object.fromEntries(Object.entries(m.mutes).map(([id, off]) => [id, wishes({ off }).off ?? []]).filter(([, off]) => off.length));
+    }
     if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
@@ -1082,9 +1093,18 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     setNotifyWishes: (next) =>
       act(async (sk, s) => {
         s.notify = wishes(next);
-        const note = { t: 'notify' as const, ...s.notify };
-        await tell(sk, s, note);
-        await toMyDevices(sk, s, note, 365 * 24 * 3600).catch(() => {});
+        await tellWishes(sk, s);
+        await toMyDevices(sk, s, { t: 'notify' as const, ...s.notify, mutes: s.mutes ?? {} }, 365 * 24 * 3600).catch(() => {});
+      }),
+    friendOff: () => read((s) => s.mutes ?? {}),
+    setFriendOff: (id, off) =>
+      act(async (sk, s) => {
+        if (!s.friends[id]) return;
+        const clean = wishes({ off }).off ?? [];
+        if (clean.length) (s.mutes ??= {})[id] = clean;
+        else delete s.mutes?.[id];
+        await tellWishes(sk, s, [id]);
+        await toMyDevices(sk, s, { t: 'notify' as const, ...(s.notify ?? wishes({})), mutes: s.mutes ?? {} }, 365 * 24 * 3600).catch(() => {});
       }),
     // Nobody moderates relays, so reporting can only mean: hide it here.
     report: (key) => act((_, s) => void delete s.checkins[key]),

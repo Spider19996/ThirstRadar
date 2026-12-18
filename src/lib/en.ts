@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Pro Freund': 'Per friend',
+  'Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.': 'Switch off kinds of notifications for single friends here. This applies on top of the settings above.',
+  'Welche Arten klingeln?': 'Which kinds should ring?',
+  'Check-ins': 'Check-ins',
+  'Anfragen mitzutrinken': 'Requests to join a drink',
+  'Antworten und Prost': 'Answers and cheers',
   '🎨 Eigene Farben': '🎨 Own colours',
   'Deine Farben': 'Your colours',
   'Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.': 'Pick a background and a highlight. The app works out cards, text and similar shades itself so that everything stays readable.',

@@ -11,7 +11,17 @@ export type Friend = { id: string; name: string; ownName?: string; phone?: strin
 export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Mood = { userId: string; mine: boolean; name: string; emoji: string; until: number };
 /** Which of your check-ins' notifications somebody wants; told to friends, whose app then holds back. */
-export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean; noMood: boolean };
+export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean; noMood: boolean; /** Kinds of notification (see `NOTIFY_GROUPS`) that should not ring. */ off?: string[] };
+
+/** The kinds of notification somebody can switch off, with the push kinds that belong to each. */
+export const NOTIFY_GROUPS = [
+  ['checkin', '🍻', 'Check-ins', ['checkin', 'retract']],
+  ['mood', '🙂', 'Stimmung', ['mood']],
+  ['scold', '👆', 'Tadel', ['scold']],
+  ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
+  ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
+] as const;
+export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
 export type Position = { lat: number; lng: number };
 export type NewCheckin = { drink: string; place?: string; position?: Position; hours?: number };
 export type Checkin = {
@@ -92,6 +102,9 @@ export interface Api {
   setMood(emoji: string | null, hours: number): Promise<void>;
   notifyWishes(): Promise<NotifyWishes>;
   setNotifyWishes(wishes: NotifyWishes): Promise<void>;
+  /** Per friend: the kinds of notification that should not ring from them. */
+  friendOff(): Promise<Record<string, string[]>>;
+  setFriendOff(id: string, off: string[]): Promise<void>;
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;
   /** Signs in the device that shows this code with your account. */

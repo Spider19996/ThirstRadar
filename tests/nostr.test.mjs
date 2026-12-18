@@ -465,6 +465,17 @@ test('two friends: badges, drinking together and held-back notifications', async
   await a.setMood(null, 4);
   await a.scold((await a.friends())[0].id);
   assert.deepEqual(rings.map((n) => n.kind), ['scold']);
+
+  // Bo switches off scolding and mood from Ada alone.
+  await b.setFriendOff((await b.friends())[0].id, ['scold', 'mood', 'nonsense']);
+  assert.deepEqual(Object.values(await b.friendOff()), [['scold', 'mood']]);
+  await a.friends();
+  rings.length = 0;
+  await a.setMood('🥳', 4);
+  await a.scold((await a.friends())[0].id);
+  assert.deepEqual(rings, []);
+  await a.checkIn({ drink: 'Bier', position });
+  assert.equal(rings.filter((n) => n.kind === 'checkin').length, 1);
 });
 
 test('scolding counts once a day however often it is done, and test mode keeps friends out', async () => {

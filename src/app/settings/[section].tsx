@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
-import type { NotifyWishes, Position } from '@/data/types';
+import { NOTIFY_GROUPS, type Friend, type NotifyWishes, type Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { colorSamples } from '@/lib/badges';
@@ -158,6 +158,7 @@ function Notify() {
         />
       </Group>
       <Wishes />
+      <FriendWishes />
     </>
   );
 }
@@ -566,6 +567,43 @@ function Developer() {
   );
 }
 
+/** The same choices for one friend alone: what rings from them. */
+function FriendWishes() {
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [off, setOff] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    api.friends().then((all) => setFriends(all.filter((f) => f.state === 'friend' && f.id !== 'test')));
+    api.friendOff().then(setOff);
+  }, []);
+  if (friends.length === 0) return null;
+  return (
+    <Group title={t('Pro Freund')} info={<T dim>{t('Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.')}</T>}>
+      {friends.map((f) => (
+        <View key={f.id} style={{ gap: 6 }}>
+          <T>{f.name}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {NOTIFY_GROUPS.map((g) => {
+              const muted = off[f.id]?.includes(g[0]);
+              return (
+                <Chip
+                  key={g[0]}
+                  label={`${muted ? '✕' : '✓'} ${g[1]} ${t(g[2])}`}
+                  selected={!muted}
+                  onPress={async () => {
+                    const next = muted ? off[f.id].filter((o) => o !== g[0]) : [...(off[f.id] ?? []), g[0]];
+                    setOff({ ...off, [f.id]: next });
+                    await api.setFriendOff(f.id, next);
+                  }}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </Group>
+  );
+}
+
 /** Which of your friends' check-ins should ring. Their apps hold back accordingly. */
 function Wishes() {
   const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false, noMood: false });
@@ -582,6 +620,12 @@ function Wishes() {
       <Toggle label={t('Bei Alkoholfreiem')} on={!wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
       <Toggle label={t('Bei jedem Getränk am selben Ort')} on={!wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
       <Toggle label={t('Bei neuer Stimmung')} on={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />
+      <T dim>{t('Welche Arten klingeln?')}</T>
+      <Choices
+        value=""
+        options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '✕' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
+        onChange={(id) => change({ off: wishes.off?.includes(id) ? wishes.off.filter((o) => o !== id) : [...(wishes.off ?? []), id] })}
+      />
       <T dim>{t('Höchstens eine Benachrichtigung pro Freund alle …')}</T>
       <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
     </Group>
