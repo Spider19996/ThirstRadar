@@ -4,7 +4,7 @@
 
 /** What a notification says. The receiving service worker turns it into words (public/sw.js). */
 export type PushNote = {
-  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'rsvp' | 'reminder';
+  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'meetupEnd' | 'rsvp' | 'reminder';
   /** Public key of the sender, so that one friend's news does not replace another's. */
   from: string;
   name: string;

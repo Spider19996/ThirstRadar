@@ -42,7 +42,7 @@ export const en: Record<string, string> = {
   '{title} beginnt in einer Stunde': '{title} starts in an hour',
   'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.': 'Tap “Plans”: there you plan something with a time.',
   'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.': 'Here you plan something with a time, such as a barbecue. Your friends get a notification.',
-  'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.': 'For every plan you answer “I\'m coming”, “Maybe” or “No”. If you said yes, you get a reminder an hour before.',
+  'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast, und eine Nachricht, falls abgesagt wird.': 'For every plan you answer “I\'m coming”, “Maybe” or “No”. If you said yes, you get a reminder an hour before, and a message if it is called off.',
   'Tippe auf das ➕, um die erste Verabredung anzulegen.': 'Tap the ➕ to create the first plan.',
   'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.': 'Here you see all entries with a place on the map. Tap a pin to get directions.',
   'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.': 'The ranking shows how often you went out with whom. Time together counts, not the amount.',

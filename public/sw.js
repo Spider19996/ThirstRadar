@@ -53,6 +53,10 @@ function words(note, german) {
     const when = new Date(note.at).toLocaleString(german ? 'de-DE' : 'en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     return { title: german ? `📅 ${name} lädt ein: ${note.drink}` : `📅 ${name} invites you: ${note.drink}`, body: [when, place].filter(Boolean).join(' · ') };
   }
+  if (note.kind === 'meetupEnd') {
+    const when = new Date(note.at).toLocaleString(german ? 'de-DE' : 'en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return { title: german ? `❌ ${name} sagt ab: ${note.drink}` : `❌ ${name} called off: ${note.drink}`, body: [when, place].filter(Boolean).join(' · ') };
+  }
   if (note.kind === 'reminder')
     return { title: german ? `⏰ ${note.drink} beginnt um ${time} Uhr` : `⏰ ${note.drink} starts at ${time}`, body: [german ? `von ${name}` : `by ${name}`, place].filter(Boolean).join(' · ') };
   if (note.kind === 'rsvp') {

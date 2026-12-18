@@ -1164,7 +1164,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
             key, id: m.id, host: m.host, hostName: m.mine ? s.name : s.friends[m.host]?.nickname || s.friends[m.host]?.name || m.hostName, mine: !!m.mine, title: m.title, place: m.place, position: m.position, startsAt: m.startsAt,
             rsvps: Object.entries(m.rsvps).map(([userId, r]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || r.name, kind: r.kind, mine: !!r.mine })),
           }))
-          .sort((a, b) => a.startsAt - b.startsAt)),
+          // What is still ahead first, the soonest on top; what has begun after that.
+          .sort((a, b) => Number(a.startsAt < Date.now()) - Number(b.startsAt < Date.now()) || a.startsAt - b.startsAt)),
     createMeetup: (m) =>
       act(async (sk, s) => {
         const me = getPublicKey(sk);
@@ -1186,9 +1187,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         const me = getPublicKey(sk);
         const id = key.split(':')[1];
         if (!key.startsWith(`${me}:`)) throw new Error(t('Nur wer eingeladen hat, kann absagen.'));
-        await tell(sk, s, { t: 'meetupEnd', id }, [...friendPubkeys(s), me]);
+        const meetup = s.meetups?.[key];
+        const testing = !!(await quiet?.());
+        await tell(sk, s, { t: 'meetupEnd', id }, testing ? [me] : [...friendPubkeys(s), me]);
         remind(s, key, false);
         delete s.meetups?.[key];
+        // Only a plan still ahead is worth a notification that it is off.
+        if (!testing && meetup && meetup.startsAt > Date.now()) await wake(s, friendPubkeys(s), { kind: 'meetupEnd', from: me, name: s.name, drink: meetup.title, place: meetup.place, at: meetup.startsAt });
       }),
     rsvp: (key, kind) =>
       act(async (sk, s) => {

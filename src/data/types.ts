@@ -20,7 +20,7 @@ export const NOTIFY_GROUPS = [
   ['scold', '👆', 'Tadel', ['scold']],
   ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
   ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
-  ['meetup', '📅', 'Verabredungen', ['meetup', 'rsvp']],
+  ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEnd', 'rsvp']],
 ] as const;
 export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
 export type RsvpKind = 'yes' | 'maybe' | 'no';
