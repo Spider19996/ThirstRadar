@@ -760,3 +760,26 @@ test('a posted picture reaches friends, can be downloaded there unchanged, and c
   assert.ok(SERVERS.every((s) => s.startsWith('https://')));
   blossom.close();
 });
+
+test('a picture an older version marked read without showing it is read again once', async () => {
+  const robin = await account('Robin');
+  const store = memory();
+  const anna = createNostrApi({ keyStore: memory(), data: store, defaultRelays: ['ws://localhost:7799'] });
+  await anna.createAccount();
+  await anna.saveProfile('Anna');
+  let profile;
+  anna.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  await robin.api.requestFriend(`durstradar://add/${profile.friendCode}`);
+  await anna.acceptFriend((await anna.friends())[0].id);
+  const picture = { x: 'b'.repeat(64), urls: [`https://blossom.primal.net/${'b'.repeat(64)}`], w: 10, h: 10 };
+  await robin.api.post(picture, 'verpasst');
+  assert.equal((await anna.feed()).length, 1);
+  // What an older version left behind: the message marked read, the picture nowhere.
+  const state = JSON.parse(await store.get());
+  delete state.posts;
+  delete state.postsRead;
+  await store.set(JSON.stringify(state));
+  const [again] = await anna.feed();
+  assert.equal(again?.caption, 'verpasst');
+});

@@ -62,6 +62,13 @@ type Body =
 type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
 /** `at` orders messages. */
 type Message = Body & { at: number };
+/** What this version can read. Anything else comes from a newer one and is left unread on the relays
+ * for when this device has updated, instead of being thrown away. */
+const KNOWN: Record<Body['t'], true> = {
+  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true,
+  meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
+  invite: true, backup: true, avatar: true, post: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
+};
 
 type Contact = { name: string; nickname?: string; state: Friend['state'] };
 type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; avatarBig?: Picture; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
@@ -71,7 +78,7 @@ type State = Backup & {
   outbox?: Event[];
   avatars: Record<string, string>; avatarsBig?: Record<string, Picture>; worn: Record<string, string[]>;
   /** The feed by `author:id`, yours included; kept until taken back. */
-  posts?: Record<string, { id: string; from: string; picture: Picture; caption?: string; at: number }>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
+  posts?: Record<string, { id: string; from: string; picture: Picture; caption?: string; at: number }>; postsRead?: boolean; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
@@ -771,7 +778,18 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         (a.opened?.message.at ?? 0) - (b.opened?.message.at ?? 0));
     let contactsChanged = false;
     const code = s.secret;
+    // Versions before the feed read pictures as nothing and marked them read; once, they are read again.
+    if (!s.postsRead) {
+      const again = events
+        .filter((e) => seen.has(e.id))
+        .map((e) => unwrap(e, sk))
+        .filter((o) => o?.message.t === 'post' || o?.message.t === 'unpost')
+        .sort((a, b) => a!.message.at - b!.message.at);
+      for (const o of again) await apply(sk, s, o!.from, o!.message);
+      s.postsRead = true;
+    }
     for (const { id, opened } of fresh) {
+      if (opened && !(opened.message.t in KNOWN)) continue;
       if (opened) {
         await apply(sk, s, opened.from, opened.message);
         contactsChanged ||= ['request', 'accept', 'remove'].includes(opened.message.t);
