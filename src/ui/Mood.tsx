@@ -46,6 +46,7 @@ export function Mood({ title }: { title: string }) {
           <T big>{title}</T>
         </View>
         <Pressable
+          testID="tour-mood"
           accessibilityRole="button"
           accessibilityLabel={mine ? t('Deine Stimmung: {mood} bis {time} Uhr', { mood: mine.emoji, time: until(mine.until) }) : t('🙂 Stimmung zeigen')}
           accessibilityState={{ expanded: open }}

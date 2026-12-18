@@ -252,6 +252,7 @@ export default function Home() {
           </View>
           <Pressable
             accessibilityRole="button"
+            testID="tour-more"
             accessibilityLabel={t('Mehr Getränke')}
             accessibilityState={{ expanded: more }}
             onPress={() => setMore(!more)}

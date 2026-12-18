@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A short guided tour for each page, shown the first time it is opened. It points at a control and waits
+// until the user taps it, so people learn by doing. Progress stays on this device (see lib/tour.ts).
+import { usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+
+import { t } from '@/lib/i18n';
+import { finishPage, setTourOff, useTour } from '@/lib/tour';
+import { Button, useColors } from '.';
+
+/** `target` is the testID of what to tap; without one the step is just read and confirmed. */
+type Step = { text: string; target?: string };
+
+const PAGES: Record<string, Step[]> = {
+  '/': [
+    { text: 'Willkommen! Hier siehst du, wer gerade etwas trinkt. Ganz unten sagst du selbst Bescheid, wenn du anstößt.' },
+    { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk und den Ort.', target: 'tour-more' },
+    { text: 'Tippe auf dein Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
+    { text: 'Fertig. Wenn du „Bescheid sagen“ tippst, sehen deine Freunde dein Getränk und deinen Ort für ein paar Stunden.' },
+  ],
+  '/map': [{ text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' }],
+  '/friends': [
+    { text: 'Hier sind deine Freunde. Einen neuen Freund fügst du mit einem Link oder QR-Code hinzu, ohne Telefonnummer.' },
+    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat, oder ihm einen Spitznamen geben (unter ⋯).' },
+  ],
+  '/history': [
+    { text: 'Das Logbuch merkt sich, mit wem und wo du getrunken hast. Nur du siehst es, außer du erlaubst es.' },
+    { text: 'Tippe unten auf 🏆: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
+  ],
+  '/profile': [{ text: 'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.' }],
+};
+
+export function Tour() {
+  const page = usePathname();
+  const tour = useTour();
+  const colors = useColors();
+  const { height } = useWindowDimensions();
+  const [index, setIndex] = useState(0);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const steps = PAGES[page];
+  const active = !!tour && !tour.off && !!steps && !tour.done.includes(page);
+  const step = active ? steps[Math.min(index, steps.length - 1)] : undefined;
+
+  // Each page starts at its first step.
+  useEffect(() => setIndex(0), [page]);
+
+  const next = () => {
+    if (!steps) return;
+    if (index + 1 >= steps.length) finishPage(page);
+    else setIndex(index + 1);
+  };
+
+  // Follows the control, which may appear late or move.
+  useEffect(() => {
+    if (!step?.target) return setRect(null);
+    const find = () => document.querySelector(`[data-testid="${step.target}"]`)?.getBoundingClientRect() ?? null;
+    const measure = () => setRect((old) => {
+      const now = find();
+      return old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now;
+    });
+    measure();
+    const timer = setInterval(measure, 250);
+    // A tap on the control, which still does what it normally does, moves on.
+    const tapped = (e: Event) => {
+      const el = document.querySelector(`[data-testid="${step.target}"]`);
+      if (el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0);
+    };
+    document.addEventListener('click', tapped, true);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('click', tapped, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step?.target, index, page]);
+
+  if (!step) return null;
+  const below = rect ? rect.y < height / 2 : false;
+  const last = index + 1 >= steps.length;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', inset: 0, zIndex: 9000 }}>
+      {rect && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: rect.x - 6, top: rect.y - 6, width: rect.width + 12, height: rect.height + 12, borderRadius: 16, borderWidth: 3, borderColor: colors.accent, backgroundColor: `${colors.accent}22` }} />
+      )}
+      <View
+        accessibilityRole="alert"
+        style={[{ position: 'absolute', left: 12, right: 12, maxWidth: 480, alignSelf: 'center', gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, below && rect ? { top: Math.min(rect.y + rect.height + 18, height - 220) } : { bottom: 90 }]}>
+        <Text style={{ color: colors.dim, fontSize: 12, fontWeight: '700' }}>{`${t('Tutorial')} · ${index + 1}/${steps.length}`}</Text>
+        <Text style={{ color: colors.text, fontSize: 16 }}>{t(step.text)}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Button small title={t('Tutorial beenden')} secondary onPress={() => setTourOff(true)} />
+          </View>
+          {(!step.target || !rect) && (
+            <View style={{ flex: 1 }}>
+              <Button small title={last ? t('Fertig') : t('Weiter')} onPress={next} />
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}

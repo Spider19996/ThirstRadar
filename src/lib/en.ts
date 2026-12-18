@@ -1,6 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Tutorial': 'Tutorial',
+  'Tutorial beenden': 'End tutorial',
+  'Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.': 'A short introduction the first time you open each page. It runs on this device only; your friends get nothing of it.',
+  'Tutorial anzeigen': 'Show tutorial',
+  'Tutorial zurücksetzen': 'Reset tutorial',
+  'Das Tutorial startet bei jeder Seite neu.': 'The tutorial starts again on every page.',
+  'Willkommen! Hier siehst du, wer gerade etwas trinkt. Ganz unten sagst du selbst Bescheid, wenn du anstößt.': 'Welcome! Here you see who is drinking right now. At the bottom you let people know when you raise a glass.',
+  'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk und den Ort.': 'Tap the arrow: there you choose another drink and the place.',
+  'Tippe auf dein Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.': 'Tap the smiley: you show your friends how you are feeling.',
+  'Fertig. Wenn du „Bescheid sagen“ tippst, sehen deine Freunde dein Getränk und deinen Ort für ein paar Stunden.': 'That\'s it. When you tap “Tell them”, your friends see your drink and place for a few hours.',
+  'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.': 'The map shows where your friends are right now. Tap a pin to get directions.',
+  'Hier sind deine Freunde. Einen neuen Freund fügst du mit einem Link oder QR-Code hinzu, ohne Telefonnummer.': 'Here are your friends. You add a new friend with a link or QR code, no phone number needed.',
+  'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat, oder ihm einen Spitznamen geben (unter ⋯).': 'With each friend you can “Scold” them if they forgot their drink, or give them a nickname (under ⋯).',
+  'Das Logbuch merkt sich, mit wem und wo du getrunken hast. Nur du siehst es, außer du erlaubst es.': 'The log remembers with whom and where you drank. Only you see it unless you allow otherwise.',
+  'Tippe unten auf 🏆: Dort findest du Ranglisten und Abzeichen.': 'Tap 🏆 at the bottom: you will find rankings and badges there.',
+  'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.': 'Everything is set here: name, colours, notifications. Back up your key under “Account and backup”, or the account is gone with a new phone.',
   'Pro Freund': 'Per friend',
   'Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.': 'Switch off kinds of notifications for single friends here. This applies on top of the settings above.',
   'Welche Arten klingeln?': 'Which kinds should ring?',

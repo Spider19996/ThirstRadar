@@ -6,6 +6,7 @@ import { Image, Text, View } from 'react-native';
 import { useColors } from '@/ui';
 import { useTestMode } from '@/lib/devMode';
 import { useWide } from '@/ui/layout';
+import { Tour } from '@/ui/Tour';
 
 const icon = (emoji: string) =>
   function TabIcon() {
@@ -48,6 +49,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="history" options={{ title: t('Logbuch'), tabBarIcon: icon('📖') }} />
       <Tabs.Screen name="profile" options={{ title: t('Profil'), tabBarIcon: icon('⚙️') }} />
     </Tabs>
+      <Tour />
     </View>
   );
 }
