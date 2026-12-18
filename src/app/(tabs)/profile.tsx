@@ -27,7 +27,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, backgroundColor: colors.card, padding: 14 }}>
+      <Pressable accessibilityRole="button" testID="tour-profile-card" onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, backgroundColor: colors.card, padding: 14 }}>
         <Avatar data={me.avatar} size={64} plain />
         <View style={{ flex: 1 }}>
           <T big>{me.name}</T>

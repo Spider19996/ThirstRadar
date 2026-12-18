@@ -11,61 +11,62 @@ import { Button, useColors } from '.';
 import { useWide } from './layout';
 
 /** `target` is the testID of what to tap; without one the step is just read and confirmed. */
-type Step = { text: string; target?: string };
+/** A step with a `target` marks it; with `look` it only points at it, and tapping it does not move on. */
+type Step = { text: string; target?: string; look?: boolean };
 
 // Keep this in step with the app: every new page or feature needs its steps here (and in lib/en.ts),
 // and a changed control needs its step reworded. A key is the page, plus `#view` for a view of its own.
 const PAGES: Record<string, Step[]> = {
   '/': [
     { text: 'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.' },
-    { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.' },
+    { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.', target: 'tour-checkin', look: true },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
     { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
-    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen oder fragen, ob du mitkommen darfst.' },
+    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen oder fragen, ob du mitkommen darfst.', target: 'tour-feed', look: true },
     { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-plans-tab' },
   ],
   '/#plans': [
-    { text: 'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.' },
-    { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.' },
-    { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender.' },
+    { text: 'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.', target: 'tour-plans', look: true },
+    { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.', target: 'tour-rsvp', look: true },
+    { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender.', target: 'tour-cal', look: true },
     { text: 'Tippe auf „Verabreden“, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
   ],
   '/map': [
-    { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' },
-    { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.' },
+    { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.', target: 'tour-map', look: true },
+    { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.', target: 'tour-map', look: true },
   ],
   '/friends': [
-    { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.' },
-    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn.' },
+    { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.', target: 'tour-friendlist', look: true },
+    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn.', target: 'tour-scold', look: true },
     { text: 'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-add-tab' },
   ],
   '/friends#add': [
-    { text: 'So werdet ihr Freunde: Du zeigst deinen QR-Code oder schickst den Link, oder du scannst den Code deines Freundes. Er muss die Anfrage dann noch annehmen.' },
-    { text: 'Du brauchst dafür keine Telefonnummer und kein Konto bei uns. Wenn der Code nicht mehr gelten soll, erzeugst du mit „Neuer Code“ einen neuen.' },
+    { text: 'So werdet ihr Freunde: Du zeigst deinen QR-Code oder schickst den Link, oder du scannst den Code deines Freundes. Er muss die Anfrage dann noch annehmen.', target: 'tour-qr', look: true },
+    { text: 'Du brauchst dafür keine Telefonnummer und kein Konto bei uns. Wenn der Code nicht mehr gelten soll, erzeugst du mit „Neuer Code“ einen neuen.', target: 'tour-newcode', look: true },
   ],
   '/history': [
-    { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit „Nachtragen“ nach.' },
+    { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit „Nachtragen“ nach.', target: 'tour-entry', look: true },
     { text: 'Dein Verlauf wird verschlüsselt gesichert. Deine Freunde sehen ihn nur, wenn du es unter Profil → Privatsphäre erlaubst.' },
     { text: 'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
   ],
   '/history#Karte': [
-    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.', target: 'tour-map', look: true },
   ],
   '/history#Rangliste': [
-    { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.' },
+    { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.', target: 'tour-ranking', look: true },
     { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter' },
   ],
   '/history#Abzeichen': [
-    { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.' },
-    { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
+    { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.', target: 'tour-badges', look: true },
+    { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.', target: 'tour-badges', look: true },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search' },
   ],
   '/profile': [
-    { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.' },
-    { text: 'Sichere unter „Konto und Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.' },
-    { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.' },
-    { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob.' },
-    { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.' },
+    { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.', target: 'tour-profile-card', look: true },
+    { text: 'Sichere unter „Konto und Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.', target: 'tour-menu-account', look: true },
+    { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.', target: 'tour-menu-privacy', look: true },
+    { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob.', target: 'tour-menu-body', look: true },
+    { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.', target: 'tour-menu-look', look: true },
   ],
 };
 
@@ -118,12 +119,18 @@ export function Tour() {
       const now = find();
       return old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now;
     });
-    const first = setTimeout(measure, 0);
+    // A control outside the screen is scrolled into view first.
+    const first = setTimeout(() => {
+      const el = document.querySelector(`[data-testid="${step.target}"]`);
+      const r = el?.getBoundingClientRect();
+      if (el && r && (r.top < 60 || r.bottom > window.innerHeight - 60)) el.scrollIntoView({ block: 'center' });
+      measure();
+    }, 0);
     const timer = setInterval(measure, 250);
     // A tap on the control, which still does what it normally does, moves on.
     const tapped = (e: Event) => {
       const el = document.querySelector(`[data-testid="${step.target}"]`);
-      if (el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0);
+      if (!step.look && el && e.target instanceof Node && el.contains(e.target)) setTimeout(next, 0);
     };
     document.addEventListener('click', tapped, true);
     return () => {
@@ -161,7 +168,7 @@ export function Tour() {
           </View>
           {/* Always there: if the control cannot be found, or somebody prefers to skip it, the tour goes on. */}
           <View style={{ flex: 1 }}>
-            <Button small title={last ? t('Fertig') : step.target ? t('Überspringen') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
+            <Button small title={last ? t('Fertig') : step.target && !step.look ? t('Überspringen') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />
           </View>
         </View>
       </View>

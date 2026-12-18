@@ -120,6 +120,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
 
   return (
     <>
+      <View testID="tour-badges">
       <Info title={t('Deine Abzeichen')}>
         <Card>
           {([
@@ -135,6 +136,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           ))}
         </Card>
       </Info>
+      </View>
       <T>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</T>
       <View
         accessibilityRole="progressbar"

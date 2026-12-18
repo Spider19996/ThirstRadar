@@ -73,7 +73,7 @@ export default function History() {
             <T dim>{t('Noch kein Eintrag mit Ort.')}</T>
           </View>
         )}
-        <View style={{ flex: 1 }}>
+        <View testID="tour-map" style={{ flex: 1 }}>
           <Map html={mapHtml(markers, undefined, { navigate: true })} onPick={navigateTo} />
         </View>
         {tabs}
@@ -90,7 +90,9 @@ export default function History() {
           <Info title={t('Verlauf')}>
             <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
           </Info>
-          <Button title={t('➕ Nachtragen')} onPress={() => router.push('/entry')} />
+          <View testID="tour-entry">
+            <Button title={t('➕ Nachtragen')} onPress={() => router.push('/entry')} />
+          </View>
           {entries.length === 0 && <T dim>{t('Noch keine Einträge.')}</T>}
           {entries.map((e) => (
             <Card key={e.key}>

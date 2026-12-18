@@ -86,6 +86,7 @@ export function Invite({ onSent, fill }: { onSent: () => unknown; fill?: boolean
         )}
         <Text selectable style={{ color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: 3, textAlign: 'center' }}>{short || '…'}</Text>
         <View
+          testID="tour-qr"
           style={fill ? { flex: 1, minHeight: 116 } : undefined}
           onLayout={fill ? (e) => setSlot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}>
           {/* Placed on top of the slot, so that the code's own size does not decide how big the slot is. */}
@@ -106,7 +107,7 @@ export function Invite({ onSent, fill }: { onSent: () => unknown; fill?: boolean
               <Button small grow title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(short)} />
             </View>
           )}
-          <View style={{ flex: 1 }}>
+          <View testID="tour-newcode" style={{ flex: 1 }}>
             <Button
               small
               grow

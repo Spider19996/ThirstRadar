@@ -61,6 +61,7 @@ export function Ranking({ log, friends }: { log: LogEntry[]; friends: Friend[] }
 
   return (
     <>
+      <View testID="tour-ranking">
       <Info title={t('Rangliste')}>
         <Card>
           <T dim>{beer
@@ -68,6 +69,7 @@ export function Ranking({ log, friends }: { log: LogEntry[]; friends: Friend[] }
             : t('Gezählt werden Tage, an denen ihr zusammen wart, egal wie viel getrunken wurde. Gleichstand teilt sich den Platz.')}</T>
         </Card>
       </Info>
+      </View>
       {/* One line instead of a wall of buttons: what is ranked, and a filter button that opens the choices. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>

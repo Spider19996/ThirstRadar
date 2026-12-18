@@ -74,7 +74,9 @@ export default function Friends() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <View style={{ flex: 1 }}>
     <Screen>
-      <T big>{t('Freundesliste ({n})', { n: friends.filter((f) => f.state === 'friend').length })}</T>
+      <View testID="tour-friendlist">
+        <T big>{t('Freundesliste ({n})', { n: friends.filter((f) => f.state === 'friend').length })}</T>
+      </View>
       {friends.length === 0 && <T dim>{t('Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.')}</T>}
 
       {sorted(friends).map((f) => (
@@ -145,7 +147,7 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {f.state === 'friend' && f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
             {f.state === 'friend' && (
-              <Chip wide label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
+              <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
             )}
             <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>

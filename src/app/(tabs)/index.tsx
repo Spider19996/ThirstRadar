@@ -129,7 +129,11 @@ export default function Home() {
         </View>
       )))}
       {view === 'plans' && <Meetups />}
-      {view === 'now' && <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>}
+      {view === 'now' && (
+        <View testID="tour-feed">
+          <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>
+        </View>
+      )}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
@@ -236,7 +240,7 @@ export default function Home() {
           </ScrollView>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
+          <View testID="tour-checkin" style={{ flex: 1 }}>
             <Button
               title={`🍻 ${t(drink)} · ${t('Bescheid sagen')}`}
               onPress={async () => {

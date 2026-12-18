@@ -17,6 +17,7 @@ export function MenuGroup({ heading, entries }: { heading?: string; entries: Men
         {entries.map(([section, icon, title, hint], i) => (
           <Pressable
             key={section}
+            testID={`tour-menu-${section}`}
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/settings/[section]', params: { section } })}
             style={({ pressed }) => ({

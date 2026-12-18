@@ -24,7 +24,7 @@ export function Meetups() {
   };
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View testID="tour-plans" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <T big>{t('📅 Verabredungen')}</T>
         </View>
@@ -41,13 +41,13 @@ export function Meetups() {
             {m.rsvps.length > 0 && (
               <Text style={{ color: colors.text, fontSize: 14 }}>{m.rsvps.map((r) => `${ICON[r.kind]} ${r.mine ? t('Du') : r.name}`).join('  ')}</Text>
             )}
-            <View style={{ flexDirection: 'row', gap: 6 }}>
+            <View testID="tour-rsvp" style={{ flexDirection: 'row', gap: 6 }}>
               {ANSWERS.map(([kind, label]) => (
                 <Chip key={kind} wide label={t(label)} selected={mine === kind} onPress={() => act(api.rsvp(m.key, mine === kind ? null : kind))} />
               ))}
             </View>
             {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
-            <Chip label={t('📅 In Kalender eintragen')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
+            <Chip testID="tour-cal" label={t('📅 In Kalender eintragen')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
             {m.mine && (
               <Chip
                 label={t('Absagen')}
