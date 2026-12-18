@@ -99,6 +99,7 @@ export function Tour() {
   const index = at.page === page ? at.index : 0;
   const setIndex = (i: number) => setAt({ page, index: i });
   const [found, setRect] = useState<DOMRect | null>(null);
+  const [boxH, setBoxH] = useState(180);
   const steps = PAGES[page];
   const active = !!tour && !tour.off && !!steps && !tour.done.includes(page);
   const step = active ? steps[Math.min(index, steps.length - 1)] : undefined;
@@ -135,14 +136,23 @@ export function Tour() {
 
   if (!step) return null;
   const rect = step.target ? found : null;
-  const below = rect ? rect.y < height / 2 : false;
+  // The box goes on the side of the control with more room, so that it never covers what blinks.
+  const roomBelow = rect ? height - (rect.y + rect.height) : 0;
+  const roomAbove = rect ? rect.y : 0;
+  const below = rect ? roomBelow >= roomAbove : false;
+  const place = !rect
+    ? { bottom: 90 }
+    : below
+      ? { top: Math.min(rect.y + rect.height + 18, Math.max(0, height - boxH - 8)) }
+      : { top: Math.max(8, rect.y - boxH - 18) };
   const last = index + 1 >= steps.length;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', inset: 0, zIndex: 9000 }}>
       {rect && <Blink rect={rect} />}
       <View
         accessibilityRole="alert"
-        style={[{ position: 'absolute', left: wide ? 236 : 12, right: 12, maxWidth: 480, gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, below && rect ? { top: Math.min(rect.y + rect.height + 18, height - 220) } : { bottom: 90 }]}>
+        onLayout={(e) => setBoxH(e.nativeEvent.layout.height)}
+        style={[{ position: 'absolute', left: wide ? 236 : 12, right: 12, maxWidth: 480, gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, place]}>
         <Text style={{ color: colors.dim, fontSize: 12, fontWeight: '700' }}>{`${t('Tutorial')} · ${index + 1}/${steps.length}`}</Text>
         <Text style={{ color: colors.text, fontSize: 16 }}>{t(step.text)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
