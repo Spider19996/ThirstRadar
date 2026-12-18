@@ -68,7 +68,9 @@ export function Invite({ onSent, fill }: { onSent: () => unknown; fill?: boolean
         <View style={{ flex: 1 }}>
           <Input placeholder={t('Code deines Freundes')} value={code} onChangeText={setCode} autoCapitalize="none" />
         </View>
-        <Button small grow title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+        <View style={{ flexShrink: 0 }}>
+          <Button small title={t('Anfrage senden')} secondary onPress={() => send(code)} />
+        </View>
       </View>
 
       <Card fill={fill}>
