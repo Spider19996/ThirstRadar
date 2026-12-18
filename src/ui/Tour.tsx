@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Text, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@/lib/i18n';
-import { closeTourMenus, finishPage, setTourOff, useSubpage, useTour } from '@/lib/tour';
+import { closeTourMenus, finishPage, setTourOff, useSubpage, useTour, useTourEpoch } from '@/lib/tour';
 import { Button, useColors } from '.';
 import { useWide } from './layout';
 
@@ -101,9 +101,10 @@ export function Tour() {
   // Wide screens have the page list on the left; the note stays over the content.
   const wide = useWide();
   // The step belongs to the page it was reached on, so a new page starts at its first.
-  const [at, setAt] = useState({ page, index: 0 });
-  const index = at.page === page ? at.index : 0;
-  const setIndex = (i: number) => setAt({ page, index: i });
+  const epoch = useTourEpoch();
+  const [at, setAt] = useState({ page, index: 0, epoch });
+  const index = at.page === page && at.epoch === epoch ? at.index : 0;
+  const setIndex = (i: number) => setAt({ page, index: i, epoch });
   const [found, setRect] = useState<DOMRect | null>(null);
   const [boxH, setBoxH] = useState(180);
   // The note goes where nothing is: the middle of a gap between the texts and buttons, if one is big enough.
@@ -168,6 +169,7 @@ export function Tour() {
     const find = () => document.querySelector(`[data-testid="${step.target}"]`)?.getBoundingClientRect() ?? null;
     const measure = () => setRect((old) => {
       const now = find();
+      if (now && now.width === 0 && now.height === 0) return null;
       return old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now;
     });
     // A control outside the screen is scrolled into view first.

@@ -48,7 +48,13 @@ const subscribe = (l: () => void) => {
 export const useTour = () => useSyncExternalStore(subscribe, () => (ready ? state : undefined), () => undefined);
 export const finishPage = (page: string) => (state.done.includes(page) ? undefined : set({ ...state, done: [...state.done, page] }));
 export const setTourOff = (off: boolean) => set({ ...state, off });
-export const resetTour = () => set({ done: [], off: false });
+/** Counts the resets, so that a note which was on its last step starts again at the first. */
+let epoch = 0;
+export const useTourEpoch = () => useSyncExternalStore(subscribe, () => epoch, () => epoch);
+export const resetTour = () => {
+  epoch += 1;
+  return set({ done: [], off: false });
+};
 
 // A control the tour made the user open (a menu) is closed again when the tour moves on by its own button.
 const closers = new Set<() => unknown>();
