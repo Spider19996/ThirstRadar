@@ -326,6 +326,17 @@ test('a second device signs in by code and both stay in step', async () => {
 
   await robin.api.endCheckin((await robin.api.activeCheckins())[0].id);
   assert.equal((await pc.activeCheckins()).length, 0);
+
+  // Signing out the others from the phone: the PC is out, a device that signs in afterwards stays.
+  await robin.api.signOutOthers();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await pc.friends().catch(() => {});
+  assert.equal(await pc.backupKey(), null);
+  assert.ok(await robin.api.backupKey());
+  const later = phone();
+  await later.restoreAccount(await robin.api.backupKey());
+  await later.friends();
+  assert.ok(await later.backupKey());
 });
 
 test('a place announces each visit once, and the map shows one pin per person', () => {

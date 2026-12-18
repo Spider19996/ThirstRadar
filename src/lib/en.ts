@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  '🚪 Alle anderen Geräte abmelden': '🚪 Sign out all other devices',
+  'Alle anderen Geräte abmelden?': 'Sign out all other devices?',
+  'Jedes andere Gerät mit diesem Konto meldet sich ab, sobald es online ist. Das ist keine Sperre: Wer deinen Schlüssel kopiert hat, kann sich neu anmelden. Hast du den Verdacht, dass er in falsche Hände geraten ist, richte ein neues Konto ein.': 'Every other device with this account signs out as soon as it is online. This is not a lock: whoever copied your key can sign in again. If you suspect the key fell into the wrong hands, set up a new account.',
+  'Die anderen Geräte werden abgemeldet.': 'The other devices are being signed out.',
+  'Überspringen': 'Skip',
+  'Boxen': 'Boxes',
+  'Boxen wieder automatisch': 'Boxes automatic again',
+  '📇 Aus Kontakten wählen': '📇 Choose from contacts',
+  'DurstRadar baut auf der Arbeit anderer auf. Tippe auf einen Eintrag, um seine Seite zu öffnen.': 'DurstRadar builds on the work of others. Tap an entry to open its page.',
   'Tutorial': 'Tutorial',
   'Tutorial beenden': 'End tutorial',
   'Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.': 'A short introduction the first time you open each page. It runs on this device only; your friends get nothing of it.',

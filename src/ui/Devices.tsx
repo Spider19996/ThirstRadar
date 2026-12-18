@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { api, startLink } from '@/data';
 import { t } from '@/lib/i18n';
-import { Button, confirm, Group, Input, showError, T } from '.';
+import { Button, confirm, Group, Input, notice, showError, T } from '.';
 import { Scanner } from './Scanner';
 
 /** On the new device. */
@@ -44,6 +44,21 @@ export function LinkDevice() {
   };
   return (
     <Group title={t('Am PC anmelden')} info={<T dim>{t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}</T>}>
+      <Button
+        title={t('🚪 Alle anderen Geräte abmelden')}
+        secondary
+        onPress={() =>
+          confirm(
+            t('Alle anderen Geräte abmelden?'),
+            t('Jedes andere Gerät mit diesem Konto meldet sich ab, sobald es online ist. Das ist keine Sperre: Wer deinen Schlüssel kopiert hat, kann sich neu anmelden. Hast du den Verdacht, dass er in falsche Hände geraten ist, richte ein neues Konto ein.'),
+            t('Abmelden'),
+            async () => {
+              await api.signOutOthers();
+              notice(t('Die anderen Geräte werden abgemeldet.'));
+            },
+          )
+        }
+      />
       <Button title={open ? t('Abbrechen') : t('📷 Anderes Gerät anmelden')} secondary onPress={() => setOpen(!open)} />
       {open && (
         <>

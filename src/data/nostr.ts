@@ -31,6 +31,8 @@ type Body =
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
   | { t: 'scoldsSeen' }
+  /** Only between your own devices: every device that signed in before this moment signs out. */
+  | { t: 'signout' }
   | { t: 'hosted'; mark: string }
   | { t: 'notify'; noFree: boolean; everyMinutes: number; oncePerPlace: boolean; off?: string[]; /** Only between your own devices. */ mutes?: Record<string, string[]> }
   /** The drinker's answer to somebody who asked to join. */
@@ -69,6 +71,8 @@ type State = Backup & {
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;
   /** Per friend: kinds of notification you do not want from them. */
   mutes?: Record<string, string[]>;
+  /** When this device first started; devices from before a `signout` obey it. Missing on devices older than the feature. */
+  since?: number; signedOut?: boolean;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
@@ -256,7 +260,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   };
   /** Stored names are checked on every read, so that older ones disappear too. */
   const load = async (): Promise<State> => {
-    const s: State = { ...empty(), ...JSON.parse((await data.get()) || '{}') };
+    const stored = await data.get();
+    const s: State = { ...empty(), ...JSON.parse(stored || '{}') };
+    if (!stored) s.since = Date.now();
     s.name = clean(s.name);
     for (const f of Object.values(s.friends)) {
       f.name = clean(f.name);
@@ -439,6 +445,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
 
   /** What another of your devices did. */
   async function applyOwn(s: State, me: string, m: Message) {
+    if (m.t === 'signout') {
+      if ((s.since ?? 0) < m.at) s.signedOut = true;
+      return;
+    }
     if (m.t === 'sync') {
       const incoming = new Map((m.log ?? []).map((e) => [e.key, e]));
       const gone = new Set(m.removed ?? []);
@@ -682,6 +692,13 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     // A missed refresh is made up for next time.
     else if (s.name && Date.now() - s.backupAt > BACKUP_EVERY) await backUp(sk, s).catch(() => {});
     if (s.name && Date.now() - (s.snapshotAt ?? 0) > BACKUP_EVERY) await snapshot(sk, s).catch(() => {});
+    if (s.signedOut) {
+      // Another of your devices signed this one out.
+      await keyStore.set('');
+      await data.set('');
+      await publishProfile();
+      return empty();
+    }
     linkTogether(s.log, s.histories);
     await syncLog(sk, s).catch(() => {});
     await save(s);
@@ -785,6 +802,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       }, true).catch(() => {});
       await forget();
     },
+    signOutOthers: () =>
+      act(async (sk, s) => {
+        // Their push messages stop first, then they are told to sign out when they next look.
+        const own = s.myToken;
+        for (const token of (s.myTokens ?? []).filter((known) => !own || !sameDevice(known, own))) await tell(sk, s, { t: 'push', token, off: true });
+        s.myTokens = own ? s.myTokens?.filter((known) => sameDevice(known, own)) : [];
+        await backUp(sk, s);
+        await toMyDevices(sk, s, { t: 'signout' }, 30 * 24 * 3600);
+      }, true),
     linkDevice: (code) =>
       act(async (sk, s) => {
         let to: string;

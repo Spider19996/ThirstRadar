@@ -50,6 +50,8 @@ export interface Api {
   /** Secret that brings the account back after a reinstall. */
   backupKey(): Promise<string | null>;
   signOut(): Promise<void>;
+  /** Signs out every other device that has this account, as soon as it next looks. */
+  signOutOthers(): Promise<void>;
   deleteAccount(): Promise<void>;
   saveProfile(name: string): Promise<void>;
   friends(): Promise<Friend[]>;
