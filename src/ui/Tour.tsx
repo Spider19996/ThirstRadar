@@ -29,7 +29,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Hier planst du etwas mit Uhrzeit, zum Beispiel Grillen. Deine Freunde bekommen eine Benachrichtigung.', target: 'tour-plans', look: true },
     { text: 'Bei jeder Verabredung antwortest du mit „Ich komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast.', target: 'tour-rsvp', look: true },
     { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender.', target: 'tour-cal', look: true },
-    { text: 'Tippe auf „Verabreden“, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
+    { text: 'Tippe auf das ➕, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
   ],
   '/map': [
     { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.', target: 'tour-map', look: true },
