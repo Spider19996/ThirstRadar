@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -11,6 +11,7 @@ import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
 import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
+import { setSubpage } from '@/lib/tour';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
@@ -25,6 +26,14 @@ export default function Friends() {
   const [menu, setMenu] = useState<Friend>();
   const colors = useColors();
   const noEffects = useEffectsOff();
+  // Friends, and adding one: two views of their own, as in the log.
+  const [view, setView] = useState<'list' | 'add'>('list');
+  useFocusEffect(
+    useCallback(() => {
+      setSubpage(view === 'add' ? 'add' : '');
+      return () => setSubpage('');
+    }, [view]),
+  );
   const [editing, setEditing] = useState<{ id: string; nickname: string }>();
   const act = async (p: Promise<void>) => {
     await p;
@@ -33,17 +42,36 @@ export default function Friends() {
 
   if (!loaded) return <Screen><T dim>{t('Lädt …')}</T></Screen>;
 
+  // At the bottom, where a thumb reaches, and drawn like the bar of the log.
+  const tabs = (
+    <View testID="tour-friend-tabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
+      {([['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
+        <Pressable key={v} testID={v === 'add' ? 'tour-add-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+          <Text style={{ fontSize: 20 }}>{icon}</Text>
+          <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  if (view === 'add')
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1 }}>
+          <Screen>
+            <Invite onSent={() => { reload(); setView('list'); }} />
+          </Screen>
+        </View>
+        {tabs}
+      </View>
+    );
+
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
     <Screen>
       <T big>{t('Freundesliste ({n})', { n: friends.filter((f) => f.state === 'friend').length })}</T>
-      {friends.length === 0 ? (
-        <>
-          <T dim>{t('Noch niemand da. Scanne einen Code oder teile deinen.')}</T>
-          <Invite onSent={reload} />
-        </>
-      ) : (
-        <Button title={t('➕ Freund hinzufügen')} onPress={() => router.push('/invite')} />
-      )}
+      {friends.length === 0 && <T dim>{t('Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.')}</T>}
 
       {sorted(friends).map((f) => (
         <Card key={f.id} effect={wornEffect(f.badges)}>
@@ -153,6 +181,9 @@ export default function Friends() {
         </Modal>
       )}
     </Screen>
+    </View>
+    {tabs}
+    </View>
   );
 }
 
