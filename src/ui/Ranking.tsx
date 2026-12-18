@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Who you meet, and who logged the most beers this month; drawn like the badges.
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Friend, LogEntry } from '@/data/types';
 import { getEarned } from '@/lib/badgeState';
@@ -11,7 +11,6 @@ import { beerRanking, beersThisMonth, ranking, type Rank, type RankSort } from '
 import { Avatar } from './Avatar';
 import { Funnel } from './Chevron';
 import { Card, Chip, Info, T, Tile, Grid, useColors } from '.';
-import { Pressable } from 'react-native';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 const TINTS = ['#eab308', '#c0c0c0', '#cd7f32'];

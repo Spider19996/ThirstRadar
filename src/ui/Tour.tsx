@@ -8,6 +8,7 @@ import { Text, View, useWindowDimensions } from 'react-native';
 import { t } from '@/lib/i18n';
 import { finishPage, setTourOff, useTour } from '@/lib/tour';
 import { Button, useColors } from '.';
+import { useWide } from './layout';
 
 /** `target` is the testID of what to tap; without one the step is just read and confirmed. */
 type Step = { text: string; target?: string };
@@ -36,14 +37,16 @@ export function Tour() {
   const tour = useTour();
   const colors = useColors();
   const { height } = useWindowDimensions();
-  const [index, setIndex] = useState(0);
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  // Wide screens have the page list on the left; the note stays over the content.
+  const wide = useWide();
+  // The step belongs to the page it was reached on, so a new page starts at its first.
+  const [at, setAt] = useState({ page, index: 0 });
+  const index = at.page === page ? at.index : 0;
+  const setIndex = (i: number) => setAt({ page, index: i });
+  const [found, setRect] = useState<DOMRect | null>(null);
   const steps = PAGES[page];
   const active = !!tour && !tour.off && !!steps && !tour.done.includes(page);
   const step = active ? steps[Math.min(index, steps.length - 1)] : undefined;
-
-  // Each page starts at its first step.
-  useEffect(() => setIndex(0), [page]);
 
   const next = () => {
     if (!steps) return;
@@ -53,13 +56,13 @@ export function Tour() {
 
   // Follows the control, which may appear late or move.
   useEffect(() => {
-    if (!step?.target) return setRect(null);
+    if (!step?.target) return;
     const find = () => document.querySelector(`[data-testid="${step.target}"]`)?.getBoundingClientRect() ?? null;
     const measure = () => setRect((old) => {
       const now = find();
       return old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now;
     });
-    measure();
+    const first = setTimeout(measure, 0);
     const timer = setInterval(measure, 250);
     // A tap on the control, which still does what it normally does, moves on.
     const tapped = (e: Event) => {
@@ -68,6 +71,7 @@ export function Tour() {
     };
     document.addEventListener('click', tapped, true);
     return () => {
+      clearTimeout(first);
       clearInterval(timer);
       document.removeEventListener('click', tapped, true);
     };
@@ -75,6 +79,7 @@ export function Tour() {
   }, [step?.target, index, page]);
 
   if (!step) return null;
+  const rect = step.target ? found : null;
   const below = rect ? rect.y < height / 2 : false;
   const last = index + 1 >= steps.length;
   return (
@@ -84,7 +89,7 @@ export function Tour() {
       )}
       <View
         accessibilityRole="alert"
-        style={[{ position: 'absolute', left: 12, right: 12, maxWidth: 480, alignSelf: 'center', gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, below && rect ? { top: Math.min(rect.y + rect.height + 18, height - 220) } : { bottom: 90 }]}>
+        style={[{ position: 'absolute', left: wide ? 236 : 12, right: 12, maxWidth: 480, gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, below && rect ? { top: Math.min(rect.y + rect.height + 18, height - 220) } : { bottom: 90 }]}>
         <Text style={{ color: colors.dim, fontSize: 12, fontWeight: '700' }}>{`${t('Tutorial')} · ${index + 1}/${steps.length}`}</Text>
         <Text style={{ color: colors.text, fontSize: 16 }}>{t(step.text)}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
