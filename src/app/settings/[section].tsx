@@ -27,6 +27,7 @@ import { chooseColors, chooseTheme, DEFAULT_CUSTOM, derive, getCustom, useThemeC
 import { useSession } from '@/lib/session';
 import { Button, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
+import { setView } from '@/lib/views';
 import { resetTour, setTourOff, useTour } from '@/lib/tour';
 import { downloadBackup, pickBackup, restoreBackup } from '@/lib/backup';
 import { MenuGroup } from '@/ui/Menu';
@@ -184,7 +185,7 @@ function Look() {
       </Group>
       <Group title={t('Tutorial')} info={<T dim>{t('Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.')}</T>}>
         <Toggle label={t('Tutorial anzeigen')} on={!tour?.off} onPress={() => setTourOff(!tour?.off)} />
-        <Button title={t('Tutorial zurücksetzen')} secondary onPress={async () => { await resetTour(); notice(t('Das Tutorial startet bei jeder Seite neu.')); }} />
+        <Button title={t('Tutorial zurücksetzen')} secondary onPress={async () => { await resetTour(); setView('now', 'now'); router.navigate('/'); }} />
       </Group>
       <Group title={t('Profilbilder')}>
         <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
