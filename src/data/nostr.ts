@@ -343,7 +343,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         let failed = 0;
         for (const event of waiting) {
           const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
-          if (expires && expires < now()) done.add(event.id);
+          // A fractional expiration (older versions sent plans so) is refused by every relay and would block the outbox for good.
+          if (expires && (expires < now() || !Number.isInteger(expires))) done.add(event.id);
           else if (await publish(event).then(() => true, () => false)) {
             done.add(event.id);
             failed = 0;
