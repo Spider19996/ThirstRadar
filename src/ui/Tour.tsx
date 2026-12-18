@@ -141,7 +141,7 @@ export function Tour() {
   const roomAbove = rect ? rect.y : 0;
   const below = rect ? roomBelow >= roomAbove : false;
   const place = !rect
-    ? { bottom: 90 }
+    ? { top: 70 }
     : below
       ? { top: Math.min(rect.y + rect.height + 18, Math.max(0, height - boxH - 8)) }
       : { top: Math.max(8, rect.y - boxH - 18) };
