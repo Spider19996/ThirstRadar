@@ -203,16 +203,6 @@ export default function Home() {
         </Screen>
       </View>
 
-      {/* At the bottom, where a thumb reaches, and drawn like the bar of the log. */}
-      <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
-        {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
-          <Pressable key={v} testID={v === 'plans' ? 'tour-plans-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
-            <Text style={{ fontSize: 20 }}>{icon}</Text>
-            <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
-          </Pressable>
-        ))}
-      </View>
-
       {view === 'now' && (
       <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
         {/* As tall as its content; it only scrolls when even the whole screen is too small. */}
@@ -283,6 +273,16 @@ export default function Home() {
         </View>
       </View>
       )}
+
+      {/* At the bottom, where a thumb reaches, and drawn like the bar of the log. */}
+      <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
+        {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
+          <Pressable key={v} testID={v === 'plans' ? 'tour-plans-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+            <Text style={{ fontSize: 20 }}>{icon}</Text>
+            <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }

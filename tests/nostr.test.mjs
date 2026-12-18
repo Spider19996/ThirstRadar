@@ -657,6 +657,8 @@ test('answering yes to a plan asks for a reminder an hour before, no withdraws i
   await a.api.friends();
   await a.api.createMeetup({ title: 'Grillen', startsAt: Date.now() + 5 * 3_600_000 });
   const [plan] = await me.meetups();
+  // Already the invitation, answered or not, is reminded of.
+  assert.ok(notes.some(([, n]) => n.kind === 'reminder' && n.key === plan.key && !n.cancel));
   notes.length = 0;
   await me.rsvp(plan.key, 'yes');
   const reminder = notes.find(([, n]) => n.kind === 'reminder')[1];

@@ -585,7 +585,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     }
     if (m.t === 'badges') s.worn[from] = icons(m.icons);
     if (m.t === 'mood') (s.moods ??= {})[from] = feeling(m);
-    if (m.t === 'meetup') takeMeetup(s, from, contact?.nickname || contact?.name || '', m);
+    if (m.t === 'meetup') {
+      const fresh = !s.meetups?.[`${from}:${text(m.id, 40)}`];
+      takeMeetup(s, from, contact?.nickname || contact?.name || '', m);
+      // Also an invitation not yet answered is worth a reminder; a "no" withdraws it.
+      if (fresh && s.meetups?.[`${from}:${text(m.id, 40)}`]) remind(s, `${from}:${text(m.id, 40)}`, true);
+    }
     if (m.t === 'meetupEnd') {
       remind(s, `${from}:${m.id}`, false);
       delete s.meetups?.[`${from}:${m.id}`];
