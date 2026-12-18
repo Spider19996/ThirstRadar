@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import '@/lib/oldBrowsers';
 import { t } from '@/lib/i18n';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
