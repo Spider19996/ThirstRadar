@@ -206,7 +206,7 @@ function wrap(message: Message, from: Uint8Array, to: string, ttl: number): Even
     {
       kind: WRAP,
       created_at: now(),
-      tags: [['p', to], ['expiration', String(now() + ttl)]],
+      tags: [['p', to], ['expiration', String(now() + Math.ceil(ttl))]],
       content: nip44.encrypt(JSON.stringify(seal), nip44.getConversationKey(once, to)),
     },
     once,
@@ -1172,7 +1172,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         if (!body.title || !(body.startsAt > Date.now() - HOUR)) throw new Error(t('Bitte einen Titel und eine Zeit in der Zukunft angeben.'));
         const testing = !!(await quiet?.());
         const audience = testing ? [] : friendPubkeys(s);
-        const ttl = Math.max(3600, (body.startsAt + 6 * HOUR - Date.now()) / 1000);
+        // Whole seconds: the relays refuse a fractional expiration, and nobody got the plan.
+        const ttl = Math.max(3600, Math.ceil((body.startsAt + 6 * HOUR - Date.now()) / 1000));
         await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, ttl)));
         await toMyDevices(sk, s, body, ttl).catch(() => {});
         takeMeetup(s, me, s.name, body, true);
