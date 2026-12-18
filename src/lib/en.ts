@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  '🗺️ Route': '🗺️ Directions',
+  '📅 Kalender': '📅 Calendar',
+  '🗑️ Absagen': '🗑️ Cancel',
   'Ort auf der Karte': 'Place on the map',
   'Route zu {place}': 'Directions to {place}',
   'Deine Freunde sehen den Ort und können ihn in ihrer Karten-App öffnen.': 'Your friends see the place and can open it in their maps app.',

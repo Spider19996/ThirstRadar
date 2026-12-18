@@ -24,7 +24,7 @@ export function Meetups() {
     await reload();
   };
   return (
-    <Card>
+    <>
       <View testID="tour-plans" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <T big>{t('📅 Verabredungen')}</T>
@@ -36,7 +36,7 @@ export function Meetups() {
         const mine = m.rsvps.find((r) => r.mine)?.kind;
         const going = m.rsvps.filter((r) => r.kind === 'yes');
         return (
-          <View key={m.key} style={{ gap: 6, borderRadius: 12, backgroundColor: colors.bg, padding: 10 }}>
+          <Card key={m.key}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{m.title}</Text>
             <Text style={{ color: colors.dim, fontSize: 13 }}>{[when(m.startsAt), m.place && `📍 ${m.place}`, m.mine ? t('von dir') : t('von {name}', { name: m.hostName })].filter(Boolean).join(' · ')}</Text>
             {m.rsvps.length > 0 && (
@@ -48,19 +48,23 @@ export function Meetups() {
               ))}
             </View>
             {going.length > 0 && <Text style={{ color: colors.dim, fontSize: 12 }}>{t('{n} sagen zu', { n: going.length })}</Text>}
-            {!!m.place && (
-              <Chip label={`🗺️ ${t('Route zu {place}', { place: m.place })}`} onPress={() => (m.position ? navigateTo(m.position) : window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.place ?? '')}`, '_blank', 'noopener'))} />
-            )}
-            <Chip testID="tour-cal" label={t('📅 In Kalender eintragen')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
-            {m.mine && (
-              <Chip
-                label={t('Absagen')}
-                onPress={() => confirm(t('Verabredung absagen?'), t('Sie verschwindet bei allen Freunden.'), t('Absagen'), () => act(api.cancelMeetup(m.key)))}
-              />
-            )}
-          </View>
+            {/* Short, side by side, and the same height. */}
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {!!m.place && (
+                <Chip wide label={t('🗺️ Route')} onPress={() => (m.position ? navigateTo(m.position) : window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.place ?? '')}`, '_blank', 'noopener'))} />
+              )}
+              <Chip wide testID="tour-cal" label={t('📅 Kalender')} onPress={() => addToCalendar(m, t('{title} beginnt in einer Stunde', { title: m.title }))} />
+              {m.mine && (
+                <Chip
+                  wide
+                  label={t('🗑️ Absagen')}
+                  onPress={() => confirm(t('Verabredung absagen?'), t('Sie verschwindet bei allen Freunden.'), t('Absagen'), () => act(api.cancelMeetup(m.key)))}
+                />
+              )}
+            </View>
+          </Card>
         );
       })}
-    </Card>
+    </>
   );
 }
