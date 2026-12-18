@@ -27,13 +27,15 @@ import { chooseTheme, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
 import { Button, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
+import { downloadBackup, pickBackup, restoreBackup } from '@/lib/backup';
+import { MenuGroup } from '@/ui/Menu';
 import { LinkDevice } from '@/ui/Devices';
 import { Spots } from '@/ui/Spots';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, account: Account };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', account: 'Konto und Sicherung' };
+const SECTIONS = { account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -218,7 +220,17 @@ function Privacy() {
   );
 }
 
-function Account() {
+/** The way into the account pages: one short list instead of one long page. */
+function AccountMenu() {
+  return (
+    <>
+      <MenuGroup entries={[['backup', '💾', 'Sicherung', 'Schlüssel und Datei auf diesem Gerät'], ['devices', '📱', 'Geräte und Konten', 'PC anmelden, mehrere Konten']]} />
+      <MenuGroup entries={[['invitecode', '🎟️', 'Einladungscode'], ['leave', '🚪', 'Abmelden und löschen']]} />
+    </>
+  );
+}
+
+function Backup() {
   const me = useSession()!;
   const [backup, setBackup] = useState<string | null>(null);
   useEffect(() => {
@@ -227,30 +239,59 @@ function Account() {
   return (
     <>
       <Group title={t('Konto sichern')} info={<T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>}>
-      {backup && (
-        <>
-          <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
-          <Button
-            title={t('📋 Schlüssel kopieren')}
-            secondary
-            onPress={async () => {
-              await Clipboard.setStringAsync(backup);
-              notice(t('Kopiert. Füge ihn in deinem Passwortmanager als neues Passwort ein.'));
-            }}
-          />
-        </>
-      )}
+        {backup && (
+          <>
+            <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
+            <Button
+              title={t('📋 Schlüssel kopieren')}
+              secondary
+              onPress={async () => {
+                await Clipboard.setStringAsync(backup);
+                notice(t('Kopiert. Füge ihn in deinem Passwortmanager als neues Passwort ein.'));
+              }}
+            />
+          </>
+        )}
       </Group>
-      <LinkDevice />
-      <Accounts />
-      <Group title={t('Einladungscode')} info={<T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>}>
-        <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
-      </Group>
-      <Group title={t('Abmelden und löschen')}>
-        <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
-        <Button title={t('Konto löschen')} danger onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
+      <Group title={t('Alles auf diesem Gerät sichern')} info={<T dim>{t('Eine Datei mit allen Daten dieses Geräts: Konten samt Schlüssel, Verlauf, Orte und Einstellungen. Sie bleibt bei dir und wird nirgends hochgeladen. Wer die Datei hat, ist du: bewahre sie sicher auf.')}</T>}>
+        <Button title={t('⬇️ Sicherung herunterladen')} onPress={downloadBackup} />
+        <Button
+          title={t('⬆️ Sicherung wiederherstellen')}
+          secondary
+          onPress={async () => {
+            const data = await pickBackup();
+            confirm(t('Sicherung wiederherstellen?'), t('Alles auf diesem Gerät wird durch den Stand der Datei ersetzt. Die App lädt danach neu.'), t('Wiederherstellen'), () => restoreBackup(data));
+          }}
+        />
       </Group>
     </>
+  );
+}
+
+function Devices() {
+  return (
+    <>
+      <LinkDevice />
+      <Accounts />
+    </>
+  );
+}
+
+function InviteCode() {
+  const me = useSession()!;
+  return (
+    <Group title={t('Einladungscode')} info={<T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>}>
+      <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
+    </Group>
+  );
+}
+
+function Leave() {
+  return (
+    <Group title={t('Abmelden und löschen')}>
+      <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
+      <Button title={t('Konto löschen')} danger onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
+    </Group>
   );
 }
 

@@ -11,3 +11,12 @@ export function Chevron({ dir, color, size = 22 }: { dir: keyof typeof POINTS; c
     </Svg>
   );
 }
+
+/** The filter symbol: a funnel. */
+export function Funnel({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M3 5h18l-7 8v6l-4 2v-8z" />
+    </Svg>
+  );
+}

@@ -1,6 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
+  'Das ist keine Sicherungsdatei von DurstRadar.': 'This is not a DurstRadar backup file.',
+  'Die Sicherungsdatei ist beschädigt.': 'The backup file is damaged.',
+  'Filter': 'Filter',
+  'Zeitraum': 'Period',
+  'Alles auf diesem Gerät sichern': 'Back up everything on this device',
+  'Eine Datei mit allen Daten dieses Geräts: Konten samt Schlüssel, Verlauf, Orte und Einstellungen. Sie bleibt bei dir und wird nirgends hochgeladen. Wer die Datei hat, ist du: bewahre sie sicher auf.': 'One file with all data on this device: accounts including keys, history, places and settings. It stays with you and is not uploaded anywhere. Whoever has the file is you: keep it safe.',
+  '⬇️ Sicherung herunterladen': '⬇️ Download backup',
+  '⬆️ Sicherung wiederherstellen': '⬆️ Restore backup',
+  'Sicherung wiederherstellen?': 'Restore backup?',
+  'Alles auf diesem Gerät wird durch den Stand der Datei ersetzt. Die App lädt danach neu.': 'Everything on this device is replaced by the file\'s contents. The app reloads afterwards.',
+  'Sicherung': 'Backup',
+  'Geräte und Konten': 'Devices and accounts',
+  'Schlüssel und Datei auf diesem Gerät': 'Key and file on this device',
+  'PC anmelden, mehrere Konten': 'Sign in a PC, several accounts',
+  'Gemeinsame Zeit': 'Time together',
+  'Wochenenden': 'Weekends',
+  'Frühschoppen': 'Morning pint',
   '{name} tadeln?': 'Scold {name}?',
   '{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.': '{name} gets a message that you are waiting for a drink.',
   'Mehr Getränke': 'More drinks',

@@ -43,8 +43,7 @@ export function LinkDevice() {
     );
   };
   return (
-    <Group title={t('Am PC anmelden')}>
-      <T dim>{t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}</T>
+    <Group title={t('Am PC anmelden')} info={<T dim>{t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}</T>}>
       <Button title={open ? t('Abbrechen') : t('📷 Anderes Gerät anmelden')} secondary onPress={() => setOpen(!open)} />
       {open && (
         <>

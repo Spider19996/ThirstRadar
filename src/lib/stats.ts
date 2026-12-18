@@ -4,8 +4,11 @@
 import type { Friend, LogEntry } from '../data/types';
 import { familyOf } from './drinks.ts';
 
-export type Rank = { id: string; name: string; together: number; places: number; last: number };
-export type RankSort = 'Treffen' | 'Zuletzt' | 'Verschiedene Orte' | 'Name';
+export type Rank = { id: string; name: string; together: number; places: number; last: number; minutes: number; weekends: number; nights: number; mornings: number };
+export type RankSort = 'Treffen' | 'Zuletzt' | 'Verschiedene Orte' | 'Name' | 'Gemeinsame Zeit' | 'Wochenenden' | 'Nachtschwärmer' | 'Frühschoppen';
+
+/** Days on which at least one entry fits the test. */
+const daysWhere = (log: LogEntry[], test: (d: Date) => boolean) => new Set(log.filter((e) => test(new Date(e.at))).map((e) => new Date(e.at).toDateString())).size;
 
 /** How often you met each friend, sorted by meetings, most recent meeting, number of different places, or name. */
 export function ranking(log: LogEntry[], friends: Friend[], sort: RankSort = 'Treffen'): Rank[] {
@@ -14,13 +17,22 @@ export function ranking(log: LogEntry[], friends: Friend[], sort: RankSort = 'Tr
     Zuletzt: (a, b) => b.last - a.last,
     'Verschiedene Orte': (a, b) => b.places - a.places || b.together - a.together,
     Name: () => 0,
+    'Gemeinsame Zeit': (a, b) => b.minutes - a.minutes,
+    Wochenenden: (a, b) => b.weekends - a.weekends,
+    Nachtschwärmer: (a, b) => b.nights - a.nights,
+    Frühschoppen: (a, b) => b.mornings - a.mornings,
   };
   return friends
     .filter((f) => f.state === 'friend')
     .map((f) => {
       const met = log.filter((e) => e.with.includes(f.id));
       const places = new Set(met.flatMap((e) => (e.place ? [e.place.trim().toLowerCase()] : [])));
-      return { id: f.id, name: f.name, together: new Set(met.map((e) => new Date(e.at).toDateString())).size, places: places.size, last: Math.max(0, ...met.map((e) => e.at)) };
+      return { id: f.id, name: f.name, together: new Set(met.map((e) => new Date(e.at).toDateString())).size, places: places.size, last: Math.max(0, ...met.map((e) => e.at)),
+        minutes: met.reduce((sum, e) => sum + (e.until ? Math.max(0, Math.round((Math.min(e.until, Date.now()) - e.at) / 60_000)) : 0), 0),
+        weekends: daysWhere(met, (d) => [0, 5, 6].includes(d.getDay())),
+        nights: daysWhere(met, (d) => d.getHours() >= 22 || d.getHours() < 5),
+        mornings: daysWhere(met, (d) => d.getHours() >= 9 && d.getHours() < 14),
+      };
     })
     .sort((a, b) => by[sort](a, b) || a.name.localeCompare(b.name));
 }

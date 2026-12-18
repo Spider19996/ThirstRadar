@@ -8,35 +8,13 @@ import { Pressable, Text, View } from 'react-native';
 import { useSession } from '@/lib/session';
 import { notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
+import { MenuGroup, type MenuEntry } from '@/ui/Menu';
 
 export default function ProfileScreen() {
   const me = useSession()!;
   const colors = useColors();
   const open = (section: string) => router.push({ pathname: '/settings/[section]', params: { section } });
-  /** Entries that belong together share one card. */
-  const group = (heading: string, entries: [section: string, icon: string, title: string][]) => (
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: colors.dim, fontSize: 13, fontWeight: '700', marginLeft: 4 }}>{t(heading).toUpperCase()}</Text>
-      <View style={{ borderRadius: 16, backgroundColor: colors.card, overflow: 'hidden' }}>
-        {entries.map(([section, icon, title], i) => (
-          <Pressable
-            key={section}
-            accessibilityRole="button"
-            onPress={() => open(section)}
-            style={({ pressed }) => ({
-              flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13,
-              borderTopWidth: i ? 1 : 0, borderTopColor: colors.bg, opacity: pressed ? 0.6 : 1,
-            })}>
-            <Text style={{ fontSize: 18, width: 26, textAlign: 'center' }}>{icon}</Text>
-            <View style={{ flex: 1 }}>
-              <T>{t(title)}</T>
-            </View>
-            <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
+  const group = (heading: string, entries: MenuEntry[]) => <MenuGroup heading={heading} entries={entries} />;
 
   const [dev, setDev] = useState(false);
   const taps = useRef(0);
@@ -59,7 +37,7 @@ export default function ProfileScreen() {
       </Pressable>
       {group('Trinken', [['drinks', '🍺', 'Getränke und Umdrehungen'], ['body', '⚖️', 'Körperdaten'], ['spots', '📍', 'Meine Orte']])}
       {group('App', [['notify', '🔔', 'Benachrichtigungen'], ['look', '🎨', 'Darstellung'], ['privacy', '🔒', 'Privatsphäre']])}
-      {group('Konto', [['account', '🔑', 'Konto und Sicherung'], ...(dev ? ([['dev', '🛠️', 'Entwickler']] as [string, string, string][]) : [])])}
+      {group('Konto', [['account', '🔑', 'Konto und Sicherung'], ...(dev ? ([['dev', '🛠️', 'Entwickler']] as MenuEntry[]) : [])])}
       {/* As on Android: seven taps on this text open the developer menu. */}
       <Pressable
         onPress={async () => {
