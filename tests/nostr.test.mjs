@@ -688,3 +688,75 @@ test('a plan becomes a calendar file with its time, place and an alarm an hour b
   assert.match(ics, /TRIGGER:-PT1H/);
   assert.ok(ics.startsWith('BEGIN:VCALENDAR') && ics.trimEnd().endsWith('END:VCALENDAR'));
 });
+
+// A Blossom server in the test, as the public ones behave: it takes a file by PUT /upload and hands it out by its hash.
+async function blossomServer(port) {
+  const { createServer } = await import('node:http');
+  const { createHash } = await import('node:crypto');
+  const files = new Map();
+  const server = createServer((req, res) => {
+    if (req.method === 'PUT' && req.url === '/upload') {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const x = createHash('sha256').update(body).digest('hex');
+        const permit = JSON.parse(Buffer.from(String(req.headers.authorization).replace(/^Nostr /, ''), 'base64').toString());
+        if (permit.kind !== 24242 || !permit.tags.some((t) => t[0] === 'x' && t[1] === x)) return res.writeHead(401).end();
+        files.set(x, body);
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ url: `http://localhost:${port}/${x}.jpg`, sha256: x, size: body.length }));
+      });
+      return;
+    }
+    const body = files.get(String(req.url).slice(1).replace(/\.jpg$/, ''));
+    if (body) res.writeHead(200).end(body);
+    else res.writeHead(404).end();
+  });
+  await new Promise((done) => server.listen(port, done));
+  return { files, close: () => server.close() };
+}
+
+test('a posted picture reaches friends, can be downloaded there unchanged, and can be taken back', async () => {
+  const blossom = await blossomServer(7798);
+  const { upload, download, SERVERS } = await import('../src/lib/blossom.ts');
+  const robin = await account('Robin');
+  const anna = await account('Anna');
+  const eve = await account('Eve');
+  await anna.api.requestFriend(`durstradar://add/${robin.code()}`);
+  await robin.api.acceptFriend((await robin.api.friends())[0].id);
+
+  // A picture of 1.5 MB, with a server that is down: one that works is enough.
+  const bytes = new Uint8Array(1_500_000).map((_, i) => (i * 7919) % 251);
+  const picture = await upload(bytes, { w: 2048, h: 1536 }, ['http://localhost:7797', 'http://localhost:7798']);
+  assert.equal(picture.urls.length, 1);
+  assert.equal(blossom.files.size, 1);
+  // Real posts only ever point at https servers.
+  await assert.rejects(robin.api.post(picture, 'Prost!'));
+  const https = { ...picture, urls: picture.urls.map((u) => u.replace('http://', 'https://')) };
+  await robin.api.post(https, 'Prost!');
+
+  const [seen] = await anna.api.feed();
+  assert.equal(seen.name, 'Robin');
+  assert.equal(seen.caption, 'Prost!');
+  assert.equal(seen.mine, false);
+  assert.deepEqual([seen.picture.w, seen.picture.h, seen.picture.x], [2048, 1536, picture.x]);
+  assert.equal((await robin.api.feed())[0].mine, true);
+  assert.equal((await eve.api.feed()).length, 0);
+  // Anna gets exactly the bytes Robin uploaded.
+  const got = await download({ ...seen.picture, urls: seen.picture.urls.map((u) => u.replace('https://', 'http://')) });
+  assert.deepEqual(got, bytes);
+  // A server that hands out something else is not believed.
+  blossom.files.set(picture.x, Buffer.from('changed'));
+  await assert.rejects(download(picture));
+
+  // The large profile picture travels the same way.
+  await robin.api.setAvatar('aGFsbG8=', https);
+  assert.equal((await anna.api.friends())[0].avatarBig.x, picture.x);
+
+  await assert.rejects(anna.api.deletePost(seen.key));
+  await robin.api.deletePost((await robin.api.feed())[0].key);
+  assert.equal((await anna.api.feed()).length, 0);
+  assert.equal((await robin.api.feed()).length, 0);
+  assert.ok(SERVERS.every((s) => s.startsWith('https://')));
+  blossom.close();
+});

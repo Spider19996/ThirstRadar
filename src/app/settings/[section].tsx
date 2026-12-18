@@ -23,6 +23,7 @@ import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { setEffectsOff, useEffectsOff } from '@/lib/effects';
 import { chooseSound, hasSound, playSound, removeSound } from '@/lib/sounds';
 import { pickAvatar } from '@/lib/pickAvatar';
+import { keepPicture, upload } from '@/lib/blossom';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseColors, chooseTheme, DEFAULT_CUSTOM, derive, getCustom, useThemeChoice } from '@/lib/theme';
@@ -59,14 +60,18 @@ function Me() {
     <>
       <Group title={t('Profilbild')}>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Avatar data={me.avatar} size={96} />
+          <Avatar data={me.avatar} big={me.avatarBig} size={96} />
         </View>
         <Button
           title={t('Profilbild wählen')}
           secondary
           onPress={async () => {
             const picture = await pickAvatar();
-            if (picture) await api.setAvatar(picture);
+            if (!picture) return;
+            // The large copy is a bonus: without a server that takes it, the small one still goes out.
+            const big = picture.big && (await upload(picture.big.bytes, picture.big).catch(() => undefined));
+            if (big && picture.big) await keepPicture(big, picture.big.bytes);
+            await api.setAvatar(picture.data, big);
           }}
         />
         {me.avatar && <Button title={t('Entfernen')} secondary onPress={() => api.setAvatar(null)} />}

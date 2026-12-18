@@ -1,6 +1,6 @@
 # Privacy policy
 
-As of 2026-12-14. ThirstRadar (DurstRadar) is a free web app. It has no account server, no
+As of 2026-12-18. ThirstRadar (DurstRadar) is a free web app. It has no account server, no
 advertising, no analytics and no tracking.
 
 ## What is kept on your device
@@ -29,7 +29,20 @@ history entries with the number of beers you logged this month are sent end-to-e
 | Your invite code, readable with its short form | 14 days |
 | Backup of name, settings and friend list | 1 year, rewritten monthly while you use the app |
 
+| Picture in the feed | 30 days |
+
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.
+
+## Pictures
+Pictures you post to the feed, and the large copy of your profile picture, are too big for a message.
+They are re-encoded on your device, which removes their metadata (place, time, camera), and uploaded
+**unencrypted** to three public Blossom servers (blossom.primal.net, cdn.nostrcheck.me,
+files.sovbit.host), because these servers only take real pictures. Only the address (a long hash of the
+picture) travels to your friends, end-to-end encrypted. Whoever knows that address, and the servers'
+operators, can see the picture. The upload is signed with a key made for it alone, so the servers do not
+learn which account it belongs to; they do see your IP address. Deleting a post removes it from your
+friends' apps, not from the servers, which may keep it or delete it whenever they like. A picture your
+device has received is kept on the device until the post is deleted.
 
 ## Notifications
 If you allow notifications, your browser creates a push address and two keys, which are sent,
@@ -42,9 +55,15 @@ before it starts. What it keeps is your push address, the time and text that onl
 and it deletes it when delivered or withdrawn.
 A removed friend keeps the address and could still ring it until you revoke the permission.
 
+## Active users
+Once a day the app tells the forwarder that it is in use, as a hash of your account that cannot be turned
+back into it. The forwarder keeps that hash 30 days and only ever answers with the number of active users,
+which the app shows in the profile. It sees your IP address while doing so.
+
 ## Third parties
 - Hosting: the app is served by GitHub Pages; GitHub sees your IP address when it loads.
-- Push forwarder: Cloudflare.
+- Push forwarder and count of active users: Cloudflare.
+- Pictures: blossom.primal.net, cdn.nostrcheck.me, files.sovbit.host.
 - Place search on the map: what you type is sent to OpenStreetMap Nominatim, only when you search.
 - Map tiles: OpenStreetMap, OpenTopoMap, Esri. They see your IP address and the area shown.
 - Navigation and WhatsApp buttons hand over to those services.

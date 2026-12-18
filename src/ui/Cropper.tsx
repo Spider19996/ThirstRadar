@@ -11,11 +11,15 @@ const OUTPUT = 400;
 /** Longer pictures are refused by friends' apps and by the relays (some take only about 60 KB per message). */
 const MAX_LENGTH = 28_000;
 const MAX_ZOOM = 6;
+/** The large copy, for the enlarged view: sharp on any phone. */
+const BIG = 1024;
 
-type Job = { uri: string; done: (data: string | null) => void };
+/** `data`: small, in base64, travels in the message; `big`: the same square large, as a JPEG for a Blossom server. */
+export type Cropped = { data: string; big?: { bytes: Uint8Array; w: number; h: number } };
+type Job = { uri: string; done: (result: Cropped | null) => void };
 let open: (job: Job) => void = () => {};
 
-export const cropPicture = (uri: string) => new Promise<string | null>((done) => open({ uri, done }));
+export const cropPicture = (uri: string) => new Promise<Cropped | null>((done) => open({ uri, done }));
 
 /** Mounted once in the root layout, like the dialogs. */
 export function CropHost() {
@@ -24,8 +28,8 @@ export function CropHost() {
     open = setJob;
   }, []);
   if (!job) return null;
-  const finish = (data: string | null) => {
-    job.done(data);
+  const finish = (result: Cropped | null) => {
+    job.done(result);
     setJob(null);
   };
   return <Crop key={job.uri} uri={job.uri} finish={finish} />;
@@ -81,16 +85,23 @@ function Crop({ uri, finish }: { uri: string; finish: Job['done'] }) {
   };
   const lift = (e: PointerEvent) => pointers.current.delete(e.pointerId);
 
-  const save = () => {
+  const save = async () => {
     const output = document.createElement('canvas');
-    // Friends' relays refuse long messages, so the picture must fit: first less quality, then fewer pixels.
     // Re-encoding also drops the metadata of the original.
+    let big: Cropped['big'];
+    if (image) {
+      output.width = output.height = Math.round(Math.min(BIG, Math.min(image.width, image.height) / view.zoom));
+      draw(output);
+      const blob = await new Promise<Blob | null>((done) => output.toBlob(done, 'image/jpeg', 0.88));
+      if (blob) big = { bytes: new Uint8Array(await blob.arrayBuffer()), w: output.width, h: output.height };
+    }
+    // Friends' relays refuse long messages, so the small one must fit: first less quality, then fewer pixels.
     for (const side of [OUTPUT, 320, 256, 192, 128]) {
       output.width = output.height = side;
       draw(output);
       for (let quality = 0.9; quality >= 0.3; quality -= 0.1) {
         const data = output.toDataURL('image/jpeg', quality).split(',')[1];
-        if (data.length <= MAX_LENGTH) return finish(data);
+        if (data.length <= MAX_LENGTH) return finish({ data, big });
       }
     }
     finish(null);

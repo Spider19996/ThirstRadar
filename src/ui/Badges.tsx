@@ -8,8 +8,9 @@ import type { LogEntry, Position } from '@/data/types';
 import { badges, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
+import { Funnel } from './Chevron';
 import { Shine } from './Shine';
-import { Button, Card, Chip, Info, Input, T, useColors } from '.';
+import { Button, Card, Chip, Info, Input, T, Toggle, useColors } from '.';
 
 // The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
@@ -53,6 +54,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
   // The series whose levels are shown on their own.
   const [levels, setLevels] = useState<string>();
   const [pinned, setPins] = useState<string[]>([]);
+  // Behind the funnel, as in the ranking: only what you already have.
+  const [filter, setFilter] = useState(false);
+  const [onlyEarned, setOnlyEarned] = useState(false);
   useEffect(() => {
     getPinned().then(setPins);
   }, []);
@@ -72,7 +76,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const place = (category: string) => Object.keys(icons).indexOf(category);
-  const found = needle ? all.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
+  const shown = onlyEarned ? all.filter((b) => b.have >= b.need) : all;
+  const found = needle ? shown.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
   // `tier` is the whole series when it has several levels; the button shows them on their own.
   const card = (b: (typeof all)[number], tier?: typeof all) => {
     const unlocked = b.have >= b.need;
@@ -174,12 +179,31 @@ export function Badges({ log }: { log: LogEntry[] }) {
           ))}
         </Card>
       )}
-      <Input testID="tour-badge-search" placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Input testID="tour-badge-search" placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+        </View>
+        <Pressable
+          testID="tour-badge-filter"
+          accessibilityRole="button"
+          accessibilityLabel={t('Filter')}
+          accessibilityState={{ expanded: filter }}
+          onPress={() => setFilter(!filter)}
+          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: filter || onlyEarned ? colors.accent : colors.card }}>
+          <Funnel color={filter || onlyEarned ? colors.onAccent : colors.text} />
+        </Pressable>
+      </View>
+      {filter && (
+        <Card>
+          <Toggle label={t('Nur erhaltene Abzeichen anzeigen')} on={onlyEarned} onPress={() => setOnlyEarned(!onlyEarned)} />
+        </Card>
+      )}
+      {onlyEarned && done(all) === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
       {!needle && !open && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[...new Set(all.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {
+          {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {
             const list = all.filter((b) => b.category === category);
             return (
               <Pressable
@@ -207,9 +231,10 @@ export function Badges({ log }: { log: LogEntry[] }) {
           {(() => {
             const list = all.filter((b) => b.category === open);
             // One entry for each series: the lowest tier not reached yet, or the top one when all are.
-            return [...new Set(list.map(seriesOf))]
+            // With the filter only series you have a tier of, shown with the highest one you reached.
+            return [...new Set(shown.filter((b) => b.category === open).map(seriesOf))]
               .map((key) => list.filter((b) => seriesOf(b) === key).sort((a, b) => a.need - b.need))
-              .map((tier) => ({ tier, shown: tier.find((b) => b.have < b.need) ?? tier[tier.length - 1] }))
+              .map((tier) => ({ tier, shown: onlyEarned ? tier.filter((b) => b.have >= b.need).at(-1)! : tier.find((b) => b.have < b.need) ?? tier[tier.length - 1] }))
               // Easiest first, by the colour that is on screen.
               .sort((a, b) => byDifficulty(a.shown, b.shown))
               .map(({ tier, shown }) => card(shown, tier));

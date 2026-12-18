@@ -67,6 +67,8 @@ function words(note, german) {
     const says = { yes: german ? 'kommt' : 'is coming', maybe: german ? 'kommt vielleicht' : 'might come', no: german ? 'kommt nicht' : 'is not coming' }[note.drink] ?? '';
     return { title: `📅 ${name} ${says}`, body: note.place || '' };
   }
+  if (note.kind === 'post')
+    return { title: german ? `📷 ${name} hat ein Bild gepostet` : `📷 ${name} posted a picture`, body: note.drink || '' };
   if (note.kind === 'mood')
     return { title: `${note.drink} ${name}`, body: german ? 'zeigt eine neue Stimmung.' : 'shows a new mood.' };
   if (note.kind === 'scold')

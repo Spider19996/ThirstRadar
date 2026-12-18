@@ -14,7 +14,8 @@ import { beersThisMonth, monthOf } from '../lib/stats.ts';
 import { linkTogether } from '../lib/together.ts';
 import type { PushNote } from './push';
 import { whatsappNumber } from '../lib/whatsapp.ts';
-import { groupOf, NOTIFY_GROUPS, type Meetup, type RsvpKind, type Api, type Checkin, type Friend, type LogEntry, type Position, type Profile, type ResponseKind, type NotifyWishes } from './types.ts';
+import { checkPicture } from '../lib/blossom.ts';
+import { groupOf, NOTIFY_GROUPS, type Meetup, type Picture, type Post, type RsvpKind, type Api, type Checkin, type Friend, type LogEntry, type Position, type Profile, type ResponseKind, type NotifyWishes } from './types.ts';
 
 export type Store = { get(): Promise<string | null>; set(v: string): Promise<void> };
 
@@ -48,7 +49,11 @@ type Body =
   /** The full invite code, left where whoever knows the short one finds it. */
   | { t: 'invite'; code: string }
   | { t: 'backup'; data: Backup }
-  | { t: 'avatar'; data: string | null }
+  /** `big`: the same picture large, on Blossom servers. */
+  | { t: 'avatar'; data: string | null; big?: Picture }
+  /** A picture for the feed; `unpost` takes it back. */
+  | { t: 'post'; id: string; picture: Picture; caption?: string }
+  | { t: 'unpost'; id: string }
   | { t: 'badges'; icons: string[] }
   | { t: 'unlocked'; icons: string[] }
   | { t: 'history'; name?: string; entries: Shared[]; beers?: { month: string; n: number } }
@@ -59,12 +64,14 @@ type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'un
 type Message = Body & { at: number };
 
 type Contact = { name: string; nickname?: string; state: Friend['state'] };
-type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
+type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; avatarBig?: Picture; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
 type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   /** Wrapped messages that still have to reach a mailbox. */
   outbox?: Event[];
-  avatars: Record<string, string>; worn: Record<string, string[]>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
+  avatars: Record<string, string>; avatarsBig?: Record<string, Picture>; worn: Record<string, string[]>;
+  /** The feed by `author:id`, yours included; kept until taken back. */
+  posts?: Record<string, { id: string; from: string; picture: Picture; caption?: string; at: number }>; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
@@ -169,6 +176,18 @@ const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), 
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
 const icons = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))].slice(0, MAX_WORN) : []) as string[];
 const picture = (v: unknown) => (typeof v === 'string' && v.length <= 28_000 && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
+/** At most this many posts are kept; the oldest give way. */
+const MAX_POSTS = 1000;
+const POST_TTL = 30 * 24 * 3600;
+function takePost(s: State, from: string, m: { id: string; picture: Picture; caption?: string; at: number }) {
+  const picture = checkPicture(m.picture);
+  const id = text(m.id, 40);
+  if (!picture || !id) return;
+  const caption = clean(text(m.caption, 300)).trim() || undefined;
+  (s.posts ??= {})[`${from}:${id}`] = { id, from, picture, caption, at: Math.min(Number(m.at) || Date.now(), Date.now()) };
+  const keys = Object.keys(s.posts);
+  if (keys.length > MAX_POSTS) for (const key of keys.sort((a, b) => s.posts![a].at - s.posts![b].at).slice(0, keys.length - MAX_POSTS)) delete s.posts[key];
+}
 const place = (p?: Position) => {
   const lat = Number(p?.lat);
   const lng = Number(p?.lng);
@@ -308,7 +327,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (sk) {
       const s = await load();
       if (!(await data.get())) await save(s); // keeps the invite secret stable
-      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, shareHistory: !s.hideHistory, badges: icons(s.badges), keepCode: !!s.keepCode };
+      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, avatarBig: s.avatarBig, shareHistory: !s.hideHistory, badges: icons(s.badges), keepCode: !!s.keepCode };
     }
     listeners.forEach((l) => l(profile));
   };
@@ -465,7 +484,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
 
   /** What a new friend gets right away. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
-    if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar }, [to]);
+    if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar, big: s.avatarBig }, [to]);
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
     if (s.unlocked?.length) await tell(sk, s, { t: 'unlocked', icons: s.unlocked }, [to]);
     if (s.log.length) await shareHistory(sk, s, [to]);
@@ -514,6 +533,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       };
     }
     if (m.t === 'end') delete s.checkins[`${me}:${m.id}`];
+    if (m.t === 'post') takePost(s, me, m);
+    if (m.t === 'unpost') delete s.posts?.[`${me}:${text(m.id, 40)}`];
+    if (m.t === 'avatar') {
+      s.avatar = picture(m.data);
+      s.avatarBig = s.avatar ? checkPicture(m.big) : undefined;
+    }
     if (m.t === 'mood') s.mood = feeling(m);
     if (m.t === 'meetup') takeMeetup(s, me, s.name, m, true);
     if (m.t === 'meetupEnd') delete s.meetups?.[`${me}:${m.id}`];
@@ -565,6 +590,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'remove') {
       delete s.friends[from];
       delete s.avatars[from];
+      delete s.avatarsBig?.[from];
+      for (const key of Object.keys(s.posts ?? {})) if (s.posts?.[key].from === from) delete s.posts[key];
       delete s.worn[from];
       delete s.unlockedBy?.[from];
       delete s.moods?.[from];
@@ -576,9 +603,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (contact.state !== 'friend') return;
     if (m.t === 'avatar') {
       const data = picture(m.data);
+      const big = data ? checkPicture(m.big) : undefined;
       if (data) s.avatars[from] = data;
       else delete s.avatars[from];
+      if (big) (s.avatarsBig ??= {})[from] = big;
+      else delete s.avatarsBig?.[from];
     }
+    if (m.t === 'post') takePost(s, from, m);
+    if (m.t === 'unpost') delete s.posts?.[`${from}:${text(m.id, 40)}`];
     if (m.t === 'push' && isToken(m.token)) {
       // One address per device of this friend.
       const others = [s.tokens?.[from] ?? []].flat().filter((known) => !sameDevice(known, m.token));
@@ -927,7 +959,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       read((s) =>
         Object.entries(s.friends).map(([id, f]): Friend => ({
           id, name: f.nickname || f.name || t('Neuer Kontakt'), ownName: f.nickname ? f.name : undefined, state: f.state,
-          phone: s.phones[id], avatar: s.avatars[id], badges: s.worn[id], unlocked: s.unlockedBy?.[id], beers: beersOf(s.histories[id]),
+          phone: s.phones[id], avatar: s.avatars[id], avatarBig: s.avatarsBig?.[id], badges: s.worn[id], unlocked: s.unlockedBy?.[id], beers: beersOf(s.histories[id]),
         }))),
     // Never sent to the friend: it only ends up in the encrypted backup addressed to yourself.
     setNickname: (id, nickname) =>
@@ -1031,15 +1063,49 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       });
       await publishProfile();
     },
-    async setAvatar(data) {
+    async setAvatar(data, big) {
       if (data && !picture(data)) throw new Error(t('Das Bild ist zu groß.'));
       await act(async (sk, s) => {
         s.avatar = data ?? undefined;
+        s.avatarBig = data ? checkPicture(big) : undefined;
         await backUp(sk, s);
-        await tell(sk, s, { t: 'avatar', data });
+        await tell(sk, s, { t: 'avatar', data, big: s.avatarBig });
       });
       await publishProfile();
     },
+    feed: () =>
+      read((s): Post[] =>
+        // Only friends' posts are ever taken in, and theirs go when they do: whatever else there is, is yours.
+        Object.entries(s.posts ?? {})
+          .filter(([, p]) => !(p.from in s.friends) || s.friends[p.from].state === 'friend')
+          .map(([key, p]) => {
+            const mine = !(p.from in s.friends);
+            const friend = s.friends[p.from];
+            return { key, id: p.id, userId: p.from, mine, name: mine ? s.name : friend?.nickname || friend?.name || '', avatar: mine ? s.avatar : s.avatars[p.from], picture: p.picture, caption: p.caption, at: p.at };
+          })
+          .sort((a, b) => b.at - a.at)),
+    post: (picture, caption) =>
+      act(async (sk, s) => {
+        const checked = checkPicture(picture);
+        if (!checked) throw new Error(t('Das Bild konnte nicht hochgeladen werden.'));
+        const me = getPublicKey(sk);
+        const body = { t: 'post' as const, id: random(12), picture: checked, caption: clean(text(caption, 300)).trim() || undefined };
+        const testing = !!(await quiet?.());
+        const audience = testing ? [] : friendPubkeys(s);
+        // A month on the relays: time enough for a friend who is away to collect it.
+        await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, POST_TTL)));
+        await toMyDevices(sk, s, body, POST_TTL).catch(() => {});
+        takePost(s, me, { ...body, at: Date.now() });
+        await wake(s, audience, { kind: 'post', from: me, name: s.name, drink: body.caption ?? '', at: Date.now() });
+      }),
+    deletePost: (key) =>
+      act(async (sk, s) => {
+        const me = getPublicKey(sk);
+        const post = s.posts?.[key];
+        if (!post || post.from !== me) throw new Error(t('Nur wer es gepostet hat, kann es löschen.'));
+        await tell(sk, s, { t: 'unpost', id: post.id }, [...friendPubkeys(s), me]);
+        delete s.posts?.[key];
+      }),
     activeCheckins: () =>
       read((s) => {
         const nick = (id: string, name: string) => s.friends[id]?.nickname || name;
@@ -1050,6 +1116,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
             mine: !(c.userId in s.friends),
             userName: nick(c.userId, c.userName),
             avatar: c.userId in s.friends ? s.avatars[c.userId] : s.avatar,
+            avatarBig: c.userId in s.friends ? s.avatarsBig?.[c.userId] : s.avatarBig,
             badges: c.userId in s.friends ? s.worn[c.userId] : s.badges,
             responses: c.responses.map((r) => ({ ...r, name: nick(r.userId, r.name) })),
           }));
@@ -1281,6 +1348,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     delete s.friends[id];
     delete s.phones[id];
     delete s.avatars[id];
+    delete s.avatarsBig?.[id];
+    for (const key of Object.keys(s.posts ?? {})) if (s.posts?.[key].from === id) delete s.posts[key];
     delete s.worn[id];
     delete s.unlockedBy?.[id];
     delete s.moods?.[id];

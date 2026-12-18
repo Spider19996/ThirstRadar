@@ -22,7 +22,6 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Local nicknames for friends | 1 | ✅ |
 | WhatsApp button instead of own chat (number stays on the device) | 1 | 🟡 |
 | Own popups | 1 | ✅ |
-| Own relay | 1 | 🟡 |
 | Push in the web app through a small forwarder (Cloudflare Worker), Android and iPhone | 2 | 🟡 |
 | Mute, quiet hours | 2 | ⬜ |
 | Groups, check-in to groups only | 3 | ⬜ |
@@ -30,7 +29,11 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | Reminder an hour before a plan (needs the forwarder's KV store), add a plan to the calendar (.ics) | 4 | 🟡 |
 | "Friend nearby" (opt-in) | 4 | ⬜ |
 | Profile picture (own choice, otherwise default), can be hidden | 5 | 🟡 |
-| Drink ratings and photos | 5 | ⬜ |
+| Drink ratings | 5 | ⬜ |
+| Feed with pictures in full size (Blossom servers), saving a picture, sharper profile pictures | 5 | 🟡 |
+| Badge filter: only badges you have | 6 | 🟡 |
+| Active users in the last 30 days, in the profile | 7 | 🟡 |
+| iPhone (iOS 17): taps that get no click, missing `requestIdleCallback` | 1 | 🟡 |
 | History with map, add and delete entries | 6 | 🟡 |
 | History visible to friends, can be switched off (opt-out; GDPR Art. 25 suggests opt-in, review) | 6 | 🟡 |
 | Ranking (incl. beers per month) and badges in categories (badges never for amount), one worn next to the name | 6 | 🟡 |
@@ -58,11 +61,7 @@ the push forwarder, badges and the estimate.
 - The encryption is unreviewed and has no forward secrecy (a stolen key can read stored old messages).
 - The key lives in the browser's storage: clearing site data deletes it.
 - Map tiles come from OpenStreetMap, OpenTopoMap and Esri; their usage policies apply.
+- Pictures from the feed are kept in the browser's cache. Safari outside the home screen may clear it after a week without use; the servers then still have them for a while.
 
 ## 6. Planned
-- **Pictures through Blossom.** Pictures are shrunk (feed about 1600 px, profile about 512 px), encrypted with AES-GCM and uploaded to two or three public Blossom servers; only the address and the key travel in the encrypted Nostr message. Each device keeps every picture it has received, so a server that deletes it later does not matter; if it is gone before anyone got it, it is gone.
-- **Feed** as a third view of Übersicht: friends post a picture with a caption. Posts stay as long as they exist on the device.
-- **Sharper profile pictures** once they travel as a Blossom address instead of base64 in the message; old pictures keep working.
-- **First:** show what a picture looks like at the reduced resolution, then decide whether it is worth it.
-- **Remove "own relay"** completely if it is still in the code.
-- **Active users in the last 30 days**, all users, not only friends, as one number at the bottom of the profile menu under the GPL notice. Counted by the push forwarder as anonymous hashes that expire after 30 days; needs a forwarder deploy (wrangler).
+- Pictures in the feed and the large profile pictures are stored unencrypted on public Blossom servers, which take only real pictures (see PRIVACY.md). If that should change: a server of our own that takes encrypted files.

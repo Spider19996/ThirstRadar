@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useRef, useState } from 'react';
-import { t } from '@/lib/i18n';
+import { locale, t } from '@/lib/i18n';
+import { useActiveUsers } from '@/lib/active';
 import { router, useFocusEffect } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
   const open = (section: string) => router.push({ pathname: '/settings/[section]', params: { section } });
   const group = (heading: string, entries: MenuEntry[]) => <MenuGroup heading={heading} entries={entries} />;
 
+  const active = useActiveUsers(me.id);
   const [dev, setDev] = useState(false);
   const taps = useRef(0);
   useFocusEffect(
@@ -28,7 +30,7 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <Pressable accessibilityRole="button" testID="tour-profile-card" onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, backgroundColor: colors.card, padding: 14 }}>
-        <Avatar data={me.avatar} size={64} plain />
+        <Avatar data={me.avatar} big={me.avatarBig} size={64} plain />
         <View style={{ flex: 1 }}>
           <T big>{me.name}</T>
           <T dim>{t('Name und Bild')}</T>
@@ -48,6 +50,7 @@ export default function ProfileScreen() {
         }}>
         <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
       </Pressable>
+      {active !== null && <T dim>{t('👥 {n} aktive Nutzer in den letzten 30 Tagen', { n: active.toLocaleString(locale()) })}</T>}
     </Screen>
   );
 }

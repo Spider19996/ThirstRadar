@@ -45,6 +45,23 @@ async function deliver(endpoint, data, env) {
 }
 
 const DAY = 86_400;
+// Active users: each app says once a day that it is in use, as a hash nobody can turn back into an account.
+// Kept 30 days; the number is counted once an hour and is all that anybody gets back.
+const ACTIVE = /^[0-9a-f]{32}$/;
+const ACTIVE_DAYS = 30;
+
+async function countActive(env) {
+  let n = 0;
+  let cursor;
+  do {
+    const page = await env.REMINDERS.list({ prefix: 'a:', cursor });
+    n += page.keys.length;
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  await env.REMINDERS.put('count:active', String(n));
+  return n;
+}
+
 const idOf = (id) => (typeof id === 'string' && id.length <= 200 ? `i:${id}` : null);
 
 export default {
@@ -54,6 +71,14 @@ export default {
     const body = await request.json().catch(() => null);
     const done = () => new Response(null, { status: 204, headers: CORS });
     const ids = Array.isArray(body?.ids) ? body.ids.slice(0, 40).map(idOf) : [];
+
+    // "I am in use", and how many are.
+    if (body && 'active' in body) {
+      if (!env.REMINDERS) return Response.json({ active: null }, { headers: CORS });
+      if (typeof body.active === 'string' && ACTIVE.test(body.active)) await env.REMINDERS.put(`a:${body.active}`, '1', { expirationTtl: ACTIVE_DAYS * DAY });
+      const kept = Number(await env.REMINDERS.get('count:active'));
+      return Response.json({ active: kept || (await countActive(env)) }, { headers: CORS });
+    }
 
     // A reminder that is not needed any more.
     if (Array.isArray(body?.cancel)) {
@@ -80,6 +105,7 @@ export default {
   /** Every few minutes: sends what has come due. */
   async scheduled(_event, env) {
     if (!env.REMINDERS) return;
+    if (new Date().getUTCMinutes() < 5) await countActive(env).catch(() => {});
     let cursor;
     do {
       const page = await env.REMINDERS.list({ prefix: 'i:', cursor });

@@ -29,6 +29,11 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Bei jeder Verabredung antwortest du mit „Komme“, „Vielleicht“ oder „Nein“. Eine Stunde vorher bekommst du eine Erinnerung, wenn du zugesagt hast, und eine Nachricht, falls abgesagt wird.', target: 'tour-rsvp', look: true },
     { text: 'Mit „In Kalender eintragen“ übernimmst du eine Verabredung in deinen Kalender. Deine eigenen kannst du ändern oder absagen.', target: 'tour-cal', look: true },
     { text: 'Tippe auf das ➕, um die erste Verabredung anzulegen.', target: 'tour-plan-add', look: true },
+    { text: 'Tippe auf „Bilder“: Dort teilst du Fotos mit deinen Freunden.', target: 'tour-tab-now-feed' },
+  ],
+  '/#feed': [
+    { text: 'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.', target: 'tour-tab-now-feed', look: true },
+    { text: 'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Deine eigenen Bilder kannst du wieder löschen.', target: 'tour-post', look: true },
     { text: 'Tippe auf „Karte“: Dort siehst du, wo deine Freunde gerade sind.', target: 'tour-page-map' },
   ],
   '/map': [
@@ -64,6 +69,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.', target: 'tour-tab-history-Abzeichen', look: true },
     { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search', look: true },
+    { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast.', target: 'tour-badge-filter', look: true },
     { text: 'Tippe auf „Profil“: Dort stellst du alles ein.', target: 'tour-page-profile' },
   ],
   '/profile': [

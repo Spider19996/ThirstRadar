@@ -101,3 +101,22 @@ test('a reminder is held until it is due, can be withdrawn, and does nothing wit
     globalThis.fetch = real;
   }
 });
+
+test('the forwarder counts active users by an anonymous hash, once each, for 30 days', async () => {
+  const store = new Map();
+  const kv = {
+    get: async (k) => store.get(k)?.v ?? null,
+    put: async (k, v, o) => void store.set(k, { v, o }),
+    delete: async (k) => void store.delete(k),
+    list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+  };
+  const ask = async (active) => (await worker.fetch(new Request('https://w.example', { method: 'POST', body: JSON.stringify({ active }) }), { REMINDERS: kv })).json();
+  assert.deepEqual(await ask('0123456789abcdef0123456789abcdef'), { active: 1 });
+  await ask('0123456789abcdef0123456789abcdef');
+  await ask('ffffffffffffffffffffffffffffffff');
+  await ask('not a hash');
+  await worker.scheduled({}, { REMINDERS: kv });
+  await kv.put('count:active', String((await kv.list({ prefix: 'a:' })).keys.length));
+  assert.deepEqual(await ask(null), { active: 2 });
+  assert.equal(store.get('a:ffffffffffffffffffffffffffffffff').o.expirationTtl, 30 * 86_400);
+});

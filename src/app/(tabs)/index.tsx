@@ -30,6 +30,7 @@ import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
+import { Feed } from '@/ui/Feed';
 import { onTourClose, setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
 
@@ -53,10 +54,10 @@ export default function Home() {
   const wide = useWide();
   const [counted, setCounted] = useState(0);
   // Who is out, and the plans: two views of their own, as in the log, so that a phone screen is not crowded.
-  const [view, setView] = useView<'now' | 'plans'>('now', 'now');
+  const [view, setView] = useView<'now' | 'plans' | 'feed'>('now', 'now');
   useFocusEffect(
     useCallback(() => {
-      setSubpage(view === 'plans' ? 'plans' : '');
+      setSubpage(view === 'now' ? '' : view);
       return () => setSubpage('');
     }, [view]),
   );
@@ -130,6 +131,7 @@ export default function Home() {
         </View>
       )))}
       {view === 'plans' && <Meetups />}
+      {view === 'feed' && <Feed />}
       {view === 'now' && (
         <View testID="tour-feed">
           <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>
@@ -145,7 +147,7 @@ export default function Home() {
         return (
           <Card key={c.id} effect={wornEffect(c.badges)}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Avatar data={c.avatar} />
+              <Avatar data={c.avatar} big={c.avatarBig} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
                   {mine ? t('Du') : c.userName}
@@ -286,7 +288,7 @@ export default function Home() {
       {/* At the bottom, where a thumb reaches, and drawn like the bar of the log. */}
       {!wide && (
       <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
-        {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
+        {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen'], ['feed', '🖼️', 'Bilder']] as const).map(([v, icon, label]) => (
           <Pressable key={v} testID={`tour-tab-now-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
             <Text style={{ fontSize: 20 }}>{icon}</Text>
             <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>

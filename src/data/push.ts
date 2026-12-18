@@ -4,11 +4,11 @@
 
 /** What a notification says. The receiving service worker turns it into words (public/sw.js). */
 export type PushNote = {
-  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'meetupEdit' | 'meetupEnd' | 'rsvp' | 'reminder';
+  kind: 'scold' | 'checkin' | 'ask' | 'accepted' | 'declined' | 'coming' | 'cheers' | 'retract' | 'mood' | 'meetup' | 'meetupEdit' | 'meetupEnd' | 'rsvp' | 'reminder' | 'post';
   /** Public key of the sender, so that one friend's news does not replace another's. */
   from: string;
   name: string;
-  /** For a mood, its emoji; for a meetup, its title (`at` is when it starts); for an answer, yes, maybe or no (`place` is the title). */
+  /** For a post, its caption; for a mood, its emoji; for a meetup, its title (`at` is when it starts); for an answer, yes, maybe or no (`place` is the title). */
   drink: string;
   place?: string;
   /** Whether a spot on the map came with it. */

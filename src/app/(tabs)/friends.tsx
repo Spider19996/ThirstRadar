@@ -82,7 +82,7 @@ export default function Friends() {
       {sorted(friends).map((f) => (
         <Card key={f.id} effect={wornEffect(f.badges)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Avatar data={f.avatar} />
+            <Avatar data={f.avatar} big={f.avatarBig} />
             <View style={{ flex: 1 }}>
               {/* A nickname keeps their own name beside it. */}
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}

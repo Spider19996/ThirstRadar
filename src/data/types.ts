@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; shareHistory: boolean; badges: string[]; keepCode: boolean };
+/** A picture on Blossom servers (see lib/blossom.ts): the SHA-256 of its bytes, where it lies, and its size. */
+export type Picture = { x: string; urls: string[]; w: number; h: number };
+/** A picture a friend or you posted. Kept on the device as long as it is not taken back. */
+export type Post = { id: string; key: string; userId: string; name: string; avatar?: string; mine: boolean; picture: Picture; caption?: string; at: number };
+export type Profile = { id: string; name: string; friendCode: string; ageOk: boolean; avatar?: string; /** The same picture large. */ avatarBig?: Picture; shareHistory: boolean; badges: string[]; keepCode: boolean };
 /** `name` is what you see; `ownName` is what they call themselves, set if you renamed them. */
 /** One occasion, kept on this device only. `with` lists the friends you met there. */
 export type LogEntry = { key: string; mine: boolean; drink: string; place?: string; position?: Position; at: number; until?: number; with: string[];
   /** Made in test mode: never shown to friends. */
   test?: boolean };
 
-export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; badges?: string[]; unlocked?: string[]; /** Beers this month, if they share their diary. */ beers?: number; state: 'friend' | 'incoming' | 'outgoing' };
+export type Friend = { id: string; name: string; ownName?: string; phone?: string; avatar?: string; avatarBig?: Picture; badges?: string[]; unlocked?: string[]; /** Beers this month, if they share their diary. */ beers?: number; state: 'friend' | 'incoming' | 'outgoing' };
 /** `ask` waits for the drinker, who turns it into `coming` or `declined`. */
 export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Mood = { userId: string; mine: boolean; name: string; emoji: string; until: number };
@@ -21,6 +25,7 @@ export const NOTIFY_GROUPS = [
   ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
   ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
   ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEdit', 'meetupEnd', 'rsvp']],
+  ['post', '📷', 'Bilder', ['post']],
 ] as const;
 export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
 export type RsvpKind = 'yes' | 'maybe' | 'no';
@@ -37,7 +42,7 @@ export type Checkin = {
   /** Set for your own check-ins. */
   mine?: boolean;
   userId: string;
-  userName: string; avatar?: string; badges?: string[];
+  userName: string; avatar?: string; avatarBig?: Picture; badges?: string[];
   drink: string;
   place?: string;
   position?: Position;
@@ -89,7 +94,14 @@ export interface Api {
   setBadges(icons: string[]): Promise<void>;
   /** All unlocked badges, so that friends can look at them. Only changes are sent. */
   setUnlocked(icons: string[]): Promise<void>;
-  setAvatar(data: string | null): Promise<void>;
+  /** `big` is the same picture large, already uploaded. */
+  setAvatar(data: string | null, big?: Picture): Promise<void>;
+  /** Pictures of your friends and you, newest first. */
+  feed(): Promise<Post[]>;
+  /** Shares an uploaded picture with all friends. */
+  post(picture: Picture, caption?: string): Promise<void>;
+  /** Takes a post of yours back, also from your friends' devices. */
+  deletePost(key: string): Promise<void>;
   addEntry(entry: Omit<LogEntry, 'key' | 'mine'>): Promise<void>;
   /** Changes drink, time, place or spot of an entry; who was there stays. */
   editEntry(key: string, entry: Pick<LogEntry, 'drink' | 'at' | 'until' | 'place' | 'position'>): Promise<void>;
