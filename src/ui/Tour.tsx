@@ -32,8 +32,8 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Tippe auf das ➕, um die erste Verabredung anzulegen.', target: 'tour-plan-add' },
   ],
   '/map': [
-    { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.', target: 'tour-map', look: true },
-    { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.', target: 'tour-map', look: true },
+    { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+    { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.' },
   ],
   '/friends': [
     { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.', target: 'tour-friendlist', look: true },
@@ -50,7 +50,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.', target: 'tour-views' },
   ],
   '/history#Karte': [
-    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.', target: 'tour-map', look: true },
+    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' },
   ],
   '/history#Rangliste': [
     { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.', target: 'tour-ranking', look: true },
