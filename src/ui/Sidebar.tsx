@@ -13,10 +13,10 @@ function Views({ route }: { route: string }) {
   const [view, setView] = useView<string>(spec.page, spec.items[0][0]);
   return (
     <View style={{ marginLeft: 22, marginBottom: 6, gap: 2 }}>
-      {spec.items.map(([key, icon, label, testID]) => (
+      {spec.items.map(([key, icon, label]) => (
         <Pressable
           key={key}
-          testID={testID}
+          testID={`tour-tab-${spec.page}-${key}`}
           accessibilityRole="tab"
           accessibilityState={{ selected: key === view }}
           onPress={() => setView(key)}

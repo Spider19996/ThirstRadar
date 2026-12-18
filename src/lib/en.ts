@@ -21,7 +21,7 @@ export const en: Record<string, string> = {
   'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.': 'Under “Privacy” you decide how long friends see your check-in and whether they may see your history.',
   'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob.': 'Under “Body data” you can switch on a blood alcohol estimate. It stays private and is only rough.',
   'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.': 'Tap “Add friend” to invite someone.',
-  'Tippe auf 🏆 Rangliste: Dort findest du Ranglisten und Abzeichen.': 'Tap 🏆 Ranking: you will find rankings and badges there.',
+  'Tippe auf 📍 Karte: Dort siehst du alle Einträge mit Ort auf der Karte.': 'Tap 📍 Map: there you see all entries with a place on the map.',
   'Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.': 'Nobody here yet. Scan a code under “Add friend” or share yours.',
   'Tippe unten auf „Freund hinzufügen“, um jemanden einzuladen.': 'Tap “Add friend” at the bottom to invite someone.',
   'Zeig deinen QR-Code oder schick den Link. Oder scanne den Code deines Freundes. Er muss die Anfrage dann noch annehmen.': 'Show your QR code or send the link, or scan your friend\'s code. They then have to accept the request.',

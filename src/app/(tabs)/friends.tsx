@@ -50,7 +50,7 @@ export default function Friends() {
   const tabs = wide ? null : (
     <View testID="tour-friend-tabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {([['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
-        <Pressable key={v} testID={v === 'add' ? 'tour-add-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+        <Pressable key={v} testID={`tour-tab-friends-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
           <Text style={{ fontSize: 20 }}>{icon}</Text>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
         </Pressable>

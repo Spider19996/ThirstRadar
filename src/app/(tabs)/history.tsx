@@ -56,7 +56,7 @@ export default function History() {
   const tabs = wide ? null : (
     <View testID="tour-views" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
       {VIEWS.map((v) => (
-        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => choose(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+        <Pressable key={v} testID={`tour-tab-history-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => choose(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
           <Text style={{ fontSize: 20 }}>{VIEW_ICONS[v]}</Text>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(v)}</Text>
         </Pressable>

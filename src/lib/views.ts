@@ -20,9 +20,9 @@ export function useView<V extends string>(page: string, initial: V) {
   return [view, (next: V) => setView(page, next)] as const;
 }
 
-/** The views of each page, for the sidebar: key, icon, name and what the tutorial points at. */
-export const VIEWS: Record<string, { page: string; items: readonly (readonly [view: string, icon: string, label: string, testID?: string])[] }> = {
-  index: { page: 'now', items: [['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen', 'tour-plans-tab']] },
-  friends: { page: 'friends', items: [['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen', 'tour-add-tab']] },
-  history: { page: 'history', items: [['Verlauf', '🕘', 'Verlauf'], ['Karte', '📍', 'Karte'], ['Rangliste', '🏆', 'Rangliste', 'tour-views'], ['Abzeichen', '🏅', 'Abzeichen']] },
+/** The views of each page, for the sidebar: key, icon and name. Every view's tab has the test ID `tour-tab-<page>-<view>`, which the tutorial points at. */
+export const VIEWS: Record<string, { page: string; items: readonly (readonly [view: string, icon: string, label: string])[] }> = {
+  index: { page: 'now', items: [['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] },
+  friends: { page: 'friends', items: [['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen']] },
+  history: { page: 'history', items: [['Verlauf', '🕘', 'Verlauf'], ['Karte', '📍', 'Karte'], ['Rangliste', '🏆', 'Rangliste'], ['Abzeichen', '🏅', 'Abzeichen']] },
 };

@@ -285,7 +285,7 @@ export default function Home() {
       {!wide && (
       <View testID="tour-nowtabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
         {([['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen']] as const).map(([v, icon, label]) => (
-          <Pressable key={v} testID={v === 'plans' ? 'tour-plans-tab' : undefined} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
+          <Pressable key={v} testID={`tour-tab-now-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
             <Text style={{ fontSize: 20 }}>{icon}</Text>
             <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
           </Pressable>
