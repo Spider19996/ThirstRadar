@@ -6,7 +6,7 @@ import { useColorScheme } from 'react-native';
 
 export type Theme = '' | 'light' | 'dark' | 'oled' | 'custom';
 /** The two colours somebody picks; the rest is worked out from them. */
-export type Custom = { bg: string; accent: string };
+export type Custom = { bg: string; accent: string; /** The boxes; worked out from the background when not chosen. */ card?: string };
 export const DEFAULT_CUSTOM: Custom = { bg: '#14110b', accent: '#f2a900' };
 const shared = { accent: '#f2a900', onAccent: '#1b1400' };
 const PALETTES = {
@@ -30,12 +30,12 @@ const lightness = (c: string) => {
 export const isColor = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
 /** All colours of the app from a background and an accent: text, cards and the like follow by themselves. */
-export function derive({ bg, accent }: Custom) {
+export function derive({ bg, accent, card }: Custom) {
   const dark = lightness(bg) < 0.4;
   const text = dark ? '#fdf6e3' : '#231c0a';
   // Text on the accent is black or white, whichever reads better; an accent too close to the background is pulled away from it.
   const apart = Math.abs(lightness(accent) - lightness(bg)) < 0.12 ? mix(accent, dark ? '#ffffff' : '#000000', 0.45) : accent;
-  return { bg, card: mix(bg, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.06), text, dim: mix(text, bg, 0.35), accent: apart, onAccent: lightness(apart) > 0.35 ? '#1b1400' : '#ffffff' };
+  return { bg, card: isColor(card) ? card : mix(bg, dark ? '#ffffff' : '#000000', dark ? 0.08 : 0.06), text, dim: mix(text, bg, 0.35), accent: apart, onAccent: lightness(apart) > 0.35 ? '#1b1400' : '#ffffff' };
 }
 /** The colors in use, for what is drawn outside React (the map page). */
 export let palette = PALETTES.light;
@@ -50,7 +50,7 @@ const apply = (next: Theme) => {
 AsyncStorage.getItem('themeColors').then((v) => {
   try {
     const c = JSON.parse(v ?? 'null');
-    if (isColor(c?.bg) && isColor(c?.accent)) custom = c;
+    if (isColor(c?.bg) && isColor(c?.accent)) custom = { bg: c.bg, accent: c.accent, card: isColor(c.card) ? c.card : undefined };
   } catch {}
   return AsyncStorage.getItem('theme').then((t) => apply(t === 'light' || t === 'dark' || t === 'oled' || t === 'custom' ? t : ''));
 });

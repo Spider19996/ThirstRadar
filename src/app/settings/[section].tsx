@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import { NOTIFY_GROUPS, type Friend, type NotifyWishes, type Position } from '@/data/types';
@@ -204,28 +204,30 @@ function OwnColors() {
     setPicked(next);
     chooseColors(next);
   };
-  const field = (key: 'bg' | 'accent', label: string) => (
+  const field = (key: 'bg' | 'accent' | 'card', label: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
         <T>{label}</T>
       </View>
-      <input type="color" aria-label={label} value={picked[key]} onChange={(e) => change({ [key]: e.target.value })} style={{ width: 64, height: 40, border: 0, borderRadius: 10, padding: 0, background: 'transparent' }} />
+      <input type="color" aria-label={label} value={key === 'card' ? derive(picked).card : picked[key]} onChange={(e) => change({ [key]: e.target.value })} style={{ width: 64, height: 40, border: 0, borderRadius: 10, padding: 0, background: 'transparent' }} />
     </View>
   );
   return (
     <Group title={t('Deine Farben')} info={<T dim>{t('Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.')}</T>}>
       {field('bg', t('Hintergrund'))}
       {field('accent', t('Hervorhebung'))}
+      {field('card', t('Boxen'))}
+      {picked.card && <Button title={t('Boxen wieder automatisch')} secondary onPress={() => change({ card: undefined })} />}
       <T dim>{t('Vorschläge')}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {SWATCHES.map(([bg, accent]) => (
-          <Pressable key={bg + accent} accessibilityRole="button" accessibilityLabel={`${bg} ${accent}`} onPress={() => change({ bg, accent })} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: picked.bg === bg && picked.accent === accent ? colors.text : 'transparent' }}>
+          <Pressable key={bg + accent} accessibilityRole="button" accessibilityLabel={`${bg} ${accent}`} onPress={() => change({ bg, accent, card: undefined })} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: picked.bg === bg && picked.accent === accent && !picked.card ? colors.text : 'transparent' }}>
             <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).bg }} />
             <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).accent }} />
           </Pressable>
         ))}
       </View>
-      <Button title={t('Zurücksetzen')} secondary onPress={() => change(DEFAULT_CUSTOM)} />
+      <Button title={t('Zurücksetzen')} secondary onPress={() => change({ ...DEFAULT_CUSTOM, card: undefined })} />
     </Group>
   );
 }
@@ -265,31 +267,50 @@ function Privacy() {
   );
 }
 
-/** Notes and thanks. */
+/** Something made by others that the app uses: what, who made it, under which licence, and where it lives. */
+const CREDITS: [name: string, author: string, licence: string, url: string][] = [
+  ['Name „DurstRadar“', 'Alexander L.', 'Danke für die Idee!', 'https://github.com/Spider19996/ThirstRadar'],
+  ['Expo', '650 Industries (Expo)', 'MIT License', 'https://expo.dev'],
+  ['React, React Native, React Native Web', 'Meta und Mitwirkende', 'MIT License', 'https://reactnative.dev'],
+  ['nostr-tools', 'fiatjaf und Mitwirkende', 'Unlicense (gemeinfrei)', 'https://github.com/nbd-wtf/nostr-tools'],
+  ['Nostr (das Protokoll, über das die Nachrichten laufen)', 'Die Nostr-Gemeinschaft', 'Offenes Protokoll', 'https://nostr.com'],
+  ['Leaflet (die Karte)', 'Volodymyr Agafonkin und Mitwirkende', 'BSD 2-Clause License', 'https://leafletjs.com'],
+  ['OpenStreetMap (Kartenkacheln)', 'OpenStreetMap-Mitwirkende', 'Open Database License (ODbL)', 'https://www.openstreetmap.org/copyright'],
+  ['OpenTopoMap (Geländekarte)', 'OpenTopoMap, SRTM', 'CC-BY-SA', 'https://opentopomap.org'],
+  ['Esri World Imagery (Satellit)', 'Esri und Datenlieferanten', 'Nutzungsbedingungen von Esri', 'https://www.esri.com'],
+  ['jsQR (QR-Codes lesen)', 'Cosmo Wolfe', 'Apache License 2.0', 'https://github.com/cozmo/jsQR'],
+  ['react-native-qrcode-svg', 'Expensify', 'MIT License', 'https://github.com/awesomejerry/react-native-qrcode-svg'],
+  ['react-native-svg', 'Software Mansion, react-native-community', 'MIT License', 'https://github.com/software-mansion/react-native-svg'],
+];
+
+/** Notes and thanks, laid out like the credits of GKeepDroid: an intro, one tappable row for everything used, the licence. */
 function About() {
-  const credits: [string, string][] = [
-    ['Expo und React Native', 'MIT'], ['nostr-tools', 'Unlicense'], ['Leaflet', 'BSD-2-Clause'], ['jsQR', 'Apache-2.0'], ['react-native-svg und react-native-qrcode-svg', 'MIT'],
-  ];
+  const colors = useColors();
   return (
     <>
-      <Group title={t('Danke')}>
-        <T>{t('Der Name „DurstRadar“ stammt von Alexander L. Danke dafür!')}</T>
-        <T dim>{t('Und danke an alle Freunde, die die App ausprobiert und ehrlich gesagt haben, was nervt.')}</T>
-      </Group>
-      <Group title={t('Hinweise')}>
-        <T dim>{t('Die Promille-Schätzung ist grob und kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.')}</T>
-        <T dim>{t('Kartenkacheln kommen von OpenStreetMap, OpenTopoMap und Esri. Es gelten deren Nutzungsbedingungen.')}</T>
-        <T dim>{t('Nachrichten sind Ende-zu-Ende verschlüsselt und liegen auf öffentlichen Nostr-Relays. Die Relays garantieren nichts.')}</T>
-      </Group>
-      <Group title={t('Freie Software')}>
-        <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
-        <Button title={t('Quellcode ansehen')} secondary onPress={() => Linking.openURL('https://github.com/Spider19996/ThirstRadar')} />
-      </Group>
-      <Group title={t('Verwendete Bausteine')}>
-        {credits.map(([name, licence]) => (
-          <T key={name} dim>{`${name} · ${licence}`}</T>
+      <T dim>{t('DurstRadar baut auf der Arbeit anderer auf. Tippe auf einen Eintrag, um seine Seite zu öffnen.')}</T>
+      <T dim>{t('Die Promille-Schätzung ist grob und kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.')}</T>
+      <View style={{ gap: 3 }}>
+        {CREDITS.map(([name, author, licence, url], i) => (
+          <Pressable
+            key={name}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(url)}
+            style={({ pressed }) => ({
+              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.card, opacity: pressed ? 0.6 : 1,
+              borderTopLeftRadius: i === 0 ? 20 : 6, borderTopRightRadius: i === 0 ? 20 : 6,
+              borderBottomLeftRadius: i === CREDITS.length - 1 ? 20 : 6, borderBottomRightRadius: i === CREDITS.length - 1 ? 20 : 6,
+            })}>
+            <View style={{ flex: 1 }}>
+              <T>{t(name)}</T>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{t(author)}</Text>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{t(licence)}</Text>
+            </View>
+            <Text style={{ color: colors.dim, fontSize: 18 }}>↗</Text>
+          </Pressable>
         ))}
-      </Group>
+      </View>
+      <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
     </>
   );
 }
@@ -632,7 +653,7 @@ function Wishes() {
         options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '✕' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
         onChange={(id) => change({ off: wishes.off?.includes(id) ? wishes.off.filter((o) => o !== id) : [...(wishes.off ?? []), id] })}
       />
-      <T dim>{t('Höchstens eine Benachrichtigung pro Freund alle …')}</T>
+      <T dim>{t('Höchstens ein Check-in pro Freund alle …')}</T>
       <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
     </Group>
   );

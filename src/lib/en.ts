@@ -766,7 +766,7 @@ export const en: Record<string, string> = {
   'Auch bei Alkoholfreiem': 'Also for alcohol-free drinks',
   '✓ Nur einmal pro Ort': '✓ Only once per place',
   'Bei jedem Getränk am selben Ort': 'For every drink at the same place',
-  'Höchstens eine Benachrichtigung pro Freund alle …': 'At most one notification per friend every …',
+  'Höchstens ein Check-in pro Freund alle …': 'At most one check-in notification per friend every …',
   'immer': 'always',
   'Gesamt': 'All time',
   'Dieses Jahr': 'This year',

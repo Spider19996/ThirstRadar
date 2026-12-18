@@ -12,7 +12,7 @@ import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
@@ -85,6 +85,16 @@ export default function Friends() {
                 keyboardType="phone-pad"
                 autoFocus
               />
+              {canPickContact() && (
+                <Button
+                  title={t('📇 Aus Kontakten wählen')}
+                  secondary
+                  onPress={async () => {
+                    const phone = await pickContactNumber();
+                    if (phone) setNumber({ id: f.id, phone });
+                  }}
+                />
+              )}
               <T dim>{t('Nur deine eigenen Geräte bekommen sie. Leer speichern entfernt die Nummer.')}</T>
               <Button
                 title={t('Nummer speichern')}

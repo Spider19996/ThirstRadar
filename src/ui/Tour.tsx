@@ -3,7 +3,7 @@
 // until the user taps it, so people learn by doing. Progress stays on this device (see lib/tour.ts).
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Text, View, useWindowDimensions } from 'react-native';
 
 import { t } from '@/lib/i18n';
 import { finishPage, setTourOff, useTour } from '@/lib/tour';
@@ -31,6 +31,22 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/profile': [{ text: 'Hier stellst du alles ein: Name, Farben, Benachrichtigungen. Sichere unter „Konto und Sicherung“ deinen Schlüssel, sonst ist das Konto bei einem neuen Handy weg.' }],
 };
+
+/** A red frame that slowly fades in and out. */
+function Blink({ rect }: { rect: DOMRect }) {
+  const [fade] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(fade, { toValue: 0.15, duration: 900, useNativeDriver: false }),
+      Animated.timing(fade, { toValue: 1, duration: 900, useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [fade]);
+  return (
+    <Animated.View pointerEvents="none" style={{ opacity: fade, position: 'absolute', left: rect.x - 6, top: rect.y - 6, width: rect.width + 12, height: rect.height + 12, borderRadius: 16, borderWidth: 4, borderColor: '#ef4444' }} />
+  );
+}
 
 export function Tour() {
   const page = usePathname();
@@ -84,9 +100,7 @@ export function Tour() {
   const last = index + 1 >= steps.length;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', inset: 0, zIndex: 9000 }}>
-      {rect && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: rect.x - 6, top: rect.y - 6, width: rect.width + 12, height: rect.height + 12, borderRadius: 16, borderWidth: 3, borderColor: colors.accent, backgroundColor: `${colors.accent}22` }} />
-      )}
+      {rect && <Blink rect={rect} />}
       <View
         accessibilityRole="alert"
         style={[{ position: 'absolute', left: wide ? 236 : 12, right: 12, maxWidth: 480, gap: 10, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.accent, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 12 }, below && rect ? { top: Math.min(rect.y + rect.height + 18, height - 220) } : { bottom: 90 }]}>
@@ -96,11 +110,10 @@ export function Tour() {
           <View style={{ flex: 1 }}>
             <Button small title={t('Tutorial beenden')} secondary onPress={() => setTourOff(true)} />
           </View>
-          {(!step.target || !rect) && (
-            <View style={{ flex: 1 }}>
-              <Button small title={last ? t('Fertig') : t('Weiter')} onPress={next} />
-            </View>
-          )}
+          {/* Always there: if the control cannot be found, or somebody prefers to skip it, the tour goes on. */}
+          <View style={{ flex: 1 }}>
+            <Button small title={last ? t('Fertig') : step.target ? t('Überspringen') : t('Weiter')} onPress={next} />
+          </View>
         </View>
       </View>
     </View>
