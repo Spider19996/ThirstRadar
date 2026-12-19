@@ -28,7 +28,7 @@ export async function currentPosition(): Promise<Position> {
     AsyncStorage.setItem('lastPosition', JSON.stringify(here)).catch(console.warn);
     return here;
   } catch {
-    throw new Error(t('Der Standort ließ sich nicht bestimmen. Versuch es gleich noch einmal.'));
+    throw new Error(t('Der Standort ließ sich nicht bestimmen. Ist die Ortung an deinem Gerät an? Versuch es gleich noch einmal.'));
   }
 }
 

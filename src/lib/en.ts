@@ -350,7 +350,7 @@ export const en: Record<string, string> = {
   'Das ist dein eigener Code.': 'That is your own code.',
   'Das Bild ist zu groß.': 'The picture is too large.',
   'Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen.': 'Location permission is missing. Allow it in the settings.',
-  'Der Standort ließ sich nicht bestimmen. Versuch es gleich noch einmal.': 'Your location could not be determined. Try again in a moment.',
+  'Der Standort ließ sich nicht bestimmen. Ist die Ortung an deinem Gerät an? Versuch es gleich noch einmal.': 'Your location could not be determined. Is location turned on on your device? Try again in a moment.',
   'DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.': 'ThirstRadar is free software under GPL-3.0-or-later, without any warranty.',
   'weitere': 'more',
   'Satellit': 'Satellite',
