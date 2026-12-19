@@ -431,7 +431,7 @@ function Accounts() {
       {list.map((a) => (
         <Button key={a.id} title={a.name ?? t('Ohne Namen')} secondary selected={a.active} onPress={() => (a.active ? undefined : change(() => switchAccount(a.id)))} />
       ))}
-      <Button title={t('➕ Weiteres Konto')} secondary onPress={() => change(addAccount)} />
+      <Button title={t('＋ Weiteres Konto')} secondary onPress={() => change(addAccount)} />
     </Group>
   );
 }

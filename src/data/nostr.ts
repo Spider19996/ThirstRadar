@@ -53,6 +53,8 @@ type Body =
   | { t: 'avatar'; data: string | null; big?: Picture }
   /** A picture for the feed; `unpost` takes it back. */
   | { t: 'post'; id: string; picture: Picture; caption?: string }
+  /** Your earlier pictures, for a new friend. */
+  | { t: 'posts'; posts: { id: string; picture: Picture; caption?: string; at: number }[] }
   | { t: 'unpost'; id: string }
   | { t: 'badges'; icons: string[] }
   | { t: 'unlocked'; icons: string[] }
@@ -67,7 +69,7 @@ type Message = Body & { at: number };
 const KNOWN: Record<Body['t'], true> = {
   request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true,
   meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
-  invite: true, backup: true, avatar: true, post: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
+  invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
 
 type Contact = { name: string; nickname?: string; state: Friend['state'] };
@@ -78,7 +80,7 @@ type State = Backup & {
   outbox?: Event[];
   avatars: Record<string, string>; avatarsBig?: Record<string, Picture>; worn: Record<string, string[]>;
   /** The feed by `author:id`, yours included; kept until taken back. */
-  posts?: Record<string, { id: string; from: string; picture: Picture; caption?: string; at: number }>; postsRead?: boolean; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
+  posts?: Record<string, { id: string; from: string; picture: Picture; caption?: string; at: number; test?: boolean }>; postsRead?: boolean; unlocked?: string[]; unlockedBy?: Record<string, string[]>;
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
@@ -92,7 +94,7 @@ type State = Backup & {
   /** When this device first started; devices from before a `signout` obey it. Missing on devices older than the feature. */
   since?: number; signedOut?: boolean;
   /** Plans by `host:id`, with the answers known. */
-  meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean }>;
+  meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean; test?: boolean }>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
@@ -166,7 +168,7 @@ function takeMeetup(s: State, host: string, hostName: string, m: { id: string; t
   if (!title || !(startsAt > Date.now() - 6 * HOUR) || startsAt > Date.now() + 366 * 24 * HOUR) return;
   const key = `${host}:${text(m.id, 40)}`;
   const known = s.meetups?.[key];
-  (s.meetups ??= {})[key] = { id: text(m.id, 40), host, hostName, title, place: m.place ? clean(text(m.place, 60)) : undefined, position: place(m.position), startsAt, rsvps: known?.rsvps ?? {}, ...(mine && { mine }) };
+  (s.meetups ??= {})[key] = { id: text(m.id, 40), host, hostName, title, place: m.place ? clean(text(m.place, 60)) : undefined, position: place(m.position), startsAt, rsvps: known?.rsvps ?? {}, ...(mine && { mine }), ...(known?.test && { test: true }) };
   const keys = Object.keys(s.meetups).sort((a, b) => s.meetups![a].startsAt - s.meetups![b].startsAt);
   for (const old of keys.slice(0, Math.max(0, keys.length - MAX_MEETUPS))) delete s.meetups[old];
 }
@@ -186,6 +188,8 @@ const picture = (v: unknown) => (typeof v === 'string' && v.length <= 28_000 && 
 /** At most this many posts are kept; the oldest give way. */
 const MAX_POSTS = 1000;
 const POST_TTL = 30 * 24 * 3600;
+/** One message must stay below 64 KB. */
+const POSTS_PER_MESSAGE = 30;
 function takePost(s: State, from: string, m: { id: string; picture: Picture; caption?: string; at: number }) {
   const picture = checkPicture(m.picture);
   const id = text(m.id, 40);
@@ -489,7 +493,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   const wishesFor = (s: State, pk: string) => ({ t: 'notify' as const, ...(s.notify ?? wishes({})), off: [...new Set([...(s.notify?.off ?? []), ...(s.mutes?.[pk] ?? [])])] });
   const tellWishes = (sk: Uint8Array, s: State, targets = friendPubkeys(s)) => Promise.allSettled(targets.map((pk) => tell(sk, s, wishesFor(s, pk), [pk])));
 
-  /** What a new friend gets right away. */
+  /** What a new friend gets right away: everything of yours that friends can still see. */
   async function introduce(sk: Uint8Array, s: State, to: string) {
     if (s.avatar) await tell(sk, s, { t: 'avatar', data: s.avatar, big: s.avatarBig }, [to]);
     if (s.badges?.length) await tell(sk, s, { t: 'badges', icons: s.badges }, [to]);
@@ -498,6 +502,42 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (s.mood && s.mood.until > Date.now()) await tell(sk, s, { t: 'mood', ...s.mood }, [to]);
     if (s.notify || s.mutes?.[to]) await tellWishes(sk, s, [to]);
     for (const token of s.myTokens ?? []) await tell(sk, s, { t: 'push', token }, [to]);
+    await catchUp(sk, s, to);
+  }
+
+  /** What friends were told before this one was there: pictures, plans, answers and who is out right now. */
+  async function catchUp(sk: Uint8Array, s: State, to: string) {
+    const me = getPublicKey(sk);
+    const pass = (body: Body, ttl?: number) => send(sk, s, to, body, ttl).catch(() => {});
+
+    const pictures = Object.values(s.posts ?? {}).filter((p) => p.from === me && !p.test).map(({ id, picture, caption, at }) => ({ id, picture, caption, at }));
+    for (let i = 0; i < pictures.length; i += POSTS_PER_MESSAGE) await pass({ t: 'posts', posts: pictures.slice(i, i + POSTS_PER_MESSAGE) }, POST_TTL);
+
+    for (const [key, m] of Object.entries(s.meetups ?? {})) {
+      if (m.startsAt <= Date.now() - 6 * HOUR) continue;
+      const ttl = Math.max(3600, Math.ceil((m.startsAt + 6 * HOUR - Date.now()) / 1000));
+      if (m.mine && !m.test) await pass({ t: 'meetup', id: m.id, title: m.title, place: m.place, position: m.position, startsAt: m.startsAt }, ttl);
+      // Only of use to somebody who is a friend of the host too.
+      const answer = !m.mine && m.rsvps[me];
+      if (answer) await pass({ t: 'rsvp', id: key.split(':')[1], host: m.host, kind: answer.kind, name: s.name }, ttl);
+    }
+
+    if (await quiet?.()) return;
+    for (const [key, c] of Object.entries(s.checkins)) {
+      const left = Date.parse(c.expiresAt) - Date.now();
+      if (left <= 0) continue;
+      const [owner, id] = key.split(':');
+      const ttl = Math.ceil(left / 1000);
+      if (owner !== me) {
+        const answer = c.responses.find((r) => r.userId === me);
+        if (answer && answer.kind !== 'ask' && answer.kind !== 'declined') await pass({ t: 'response', id, kind: answer.kind, name: s.name, to: owner }, ttl);
+        continue;
+      }
+      if (s.log.find((e) => e.key === key)?.test) continue;
+      const createdAt = Date.parse(c.createdAt);
+      await pass({ t: 'checkin', id, drink: c.drink, place: c.place, position: c.position, createdAt, hours: (Date.parse(c.expiresAt) - createdAt) / HOUR }, ttl);
+      for (const r of c.responses) if (r.kind === 'coming') await pass({ t: 'decision', id, user: r.userId, name: r.name, ok: true }, ttl);
+    }
   }
 
   /** The full code behind a short one. */
@@ -617,6 +657,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       else delete s.avatarsBig?.[from];
     }
     if (m.t === 'post') takePost(s, from, m);
+    if (m.t === 'posts' && Array.isArray(m.posts)) for (const p of m.posts.slice(0, POSTS_PER_MESSAGE)) if (p) takePost(s, from, p);
     if (m.t === 'unpost') delete s.posts?.[`${from}:${text(m.id, 40)}`];
     if (m.t === 'push' && isToken(m.token)) {
       // One address per device of this friend.
@@ -775,7 +816,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       // Backups first (they bring the friend list), then in the order of sending.
       .sort((a, b) =>
         Number(b.opened?.message.t === 'backup') - Number(a.opened?.message.t === 'backup') ||
-        (a.opened?.message.at ?? 0) - (b.opened?.message.at ?? 0));
+        (a.opened?.message.at ?? 0) - (b.opened?.message.at ?? 0) ||
+        Number(b.opened?.message.t === 'accept') - Number(a.opened?.message.t === 'accept'));
     let contactsChanged = false;
     const code = s.secret;
     // Versions before the feed read pictures as nothing and marked them read; once, they are read again.
@@ -1114,6 +1156,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, POST_TTL)));
         await toMyDevices(sk, s, body, POST_TTL).catch(() => {});
         takePost(s, me, { ...body, at: Date.now() });
+        const kept = s.posts?.[`${me}:${body.id}`];
+        if (testing && kept) kept.test = true;
         await wake(s, audience, { kind: 'post', from: me, name: s.name, drink: body.caption ?? '', at: Date.now() });
       }),
     deletePost: (key) =>
@@ -1267,6 +1311,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await Promise.allSettled(audience.map((pk) => send(sk, s, pk, body, ttl)));
         await toMyDevices(sk, s, body, ttl).catch(() => {});
         takeMeetup(s, me, s.name, body, true);
+        const kept = s.meetups?.[`${me}:${id}`];
+        if (testing && kept) kept.test = true;
         remind(s, `${me}:${id}`, true);
         await wake(s, audience, { kind: 'meetup', from: me, name: s.name, drink: body.title, place: body.place, at: body.startsAt });
       }),

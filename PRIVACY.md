@@ -21,6 +21,9 @@ Check-ins, answers (to the person who checked in and to your other friends), fri
 history entries with the number of beers you logged this month are sent end-to-end encrypted to your friends through public Nostr relays
 (relay.damus.io, nos.lol, relay.primal.net). Relays see IP address, time and recipient.
 
+Somebody you add as a friend later also gets what is still there from before: your pictures, your
+upcoming plans and answers to plans, your mood and, while it runs, your check-in.
+
 | Message | Kept on relays |
 |---|---|
 | Check-in | as long as you share it (up to 8 h) |

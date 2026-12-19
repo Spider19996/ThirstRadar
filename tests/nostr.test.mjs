@@ -783,3 +783,30 @@ test('a picture an older version marked read without showing it is read again on
   const [again] = await anna.feed();
   assert.equal(again?.caption, 'verpasst');
 });
+
+test('a new friend also gets what happened before: pictures, plans and who is out, but nothing from test mode', async () => {
+  let testing = false;
+  const a = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], quiet: async () => testing });
+  await a.createAccount();
+  await a.saveProfile('Robin');
+  let profile;
+  a.watchSession((p) => (profile = p));
+  await new Promise((r) => setTimeout(r, 50));
+  const picture = (x) => ({ x: x.repeat(64), urls: [`https://blossom.primal.net/${x}`], w: 10, h: 10 });
+  await a.post(picture('a'), 'vorher');
+  await a.createMeetup({ title: 'Stammtisch', startsAt: Date.now() + 86_400_000 });
+  await a.checkIn({ drink: 'Bier', place: 'Zum Anker' });
+  testing = true;
+  await a.post(picture('b'), 'nur ein Test');
+  await a.createMeetup({ title: 'Probe', startsAt: Date.now() + 86_400_000 });
+  testing = false;
+
+  const late = await account('Anna');
+  await late.api.requestFriend(`durstradar://add/${profile.friendCode}`);
+  await a.acceptFriend((await a.friends())[0].id);
+  await late.api.friends();
+  assert.deepEqual((await late.api.feed()).map((p) => p.caption), ['vorher']);
+  assert.deepEqual((await late.api.meetups()).map((m) => m.title), ['Stammtisch']);
+  assert.deepEqual((await late.api.activeCheckins()).map((c) => c.place), ['Zum Anker']);
+  assert.equal((await late.api.friendHistory((await late.api.friends())[0].id)).length, 1);
+});

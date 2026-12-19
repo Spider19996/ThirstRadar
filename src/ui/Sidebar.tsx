@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { t } from '@/lib/i18n';
 import { useView, VIEWS } from '@/lib/views';
-import { useColors } from '.';
+import { Plus, useColors } from '.';
 
 function Views({ route }: { route: string }) {
   const c = useColors();
@@ -21,7 +21,7 @@ function Views({ route }: { route: string }) {
           accessibilityState={{ selected: key === view }}
           onPress={() => setView(key)}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: key === view ? c.card : 'transparent', opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ fontSize: 15 }}>{icon}</Text>
+          {icon === '＋' ? <View style={{ width: 18, alignItems: 'center' }}><Plus size={14} color={c.text} /></View> : <Text style={{ fontSize: 15 }}>{icon}</Text>}
           <Text style={{ color: key === view ? c.text : c.dim, fontSize: 14, fontWeight: key === view ? '700' : '400' }}>{t(label)}</Text>
         </Pressable>
       ))}

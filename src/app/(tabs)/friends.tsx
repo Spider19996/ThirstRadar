@@ -16,7 +16,7 @@ import { useView } from '@/lib/views';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, Chip, confirm, Input, notice, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, Input, notice, Plus, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
@@ -49,9 +49,9 @@ export default function Friends() {
   // At the bottom, where a thumb reaches, and drawn like the bar of the log.
   const tabs = wide ? null : (
     <View testID="tour-friend-tabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
-      {([['list', '👥', 'Freunde'], ['add', '➕', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
+      {([['list', '👥', 'Freunde'], ['add', '＋', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
         <Pressable key={v} testID={`tour-tab-friends-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
-          <Text style={{ fontSize: 20 }}>{icon}</Text>
+          {icon === '＋' ? <View style={{ height: 27, justifyContent: 'center' }}><Plus color={colors.text} /></View> : <Text style={{ fontSize: 20 }}>{icon}</Text>}
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
         </Pressable>
       ))}

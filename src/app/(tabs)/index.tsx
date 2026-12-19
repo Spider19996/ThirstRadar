@@ -225,7 +225,7 @@ export default function Home() {
               {home ? (
                 <Tile icon="🏠" label={t('Zuhause')} selected={placeName === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
               ) : (
-                <Tile icon="➕" label={t('Zuhause')} onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'spots' } })} />
+                <Tile icon="＋" label={t('Zuhause')} onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'spots' } })} />
               )}
               {saved.map((s) => (
                 <Tile key={`${s.name}${s.position.lat}`} icon={s.icon} label={s.name} selected={placeName === s.name} onPress={() => choose(s.name, s.position)} />

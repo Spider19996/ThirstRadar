@@ -8,7 +8,7 @@ import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { locale, t } from '@/lib/i18n';
 import { useData } from '@/lib/useData';
-import { Card, T, useColors } from '.';
+import { Card, Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
 
 const load = () => api.moods();
@@ -54,8 +54,9 @@ export function Mood({ title, children, onOpen }: { title: string; children?: Re
             if (!open) onOpen?.();
             setOpen(!open);
           }}
-          style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${until(mine.until)}` : '🙂 ＋'}</Text>
+          style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${until(mine.until)}` : '🙂'}</Text>
+          {!mine && <Plus size={13} color={colors.text} />}
         </Pressable>
       </View>
       {others.length > 0 && (

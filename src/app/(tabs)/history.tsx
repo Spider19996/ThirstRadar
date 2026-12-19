@@ -91,7 +91,7 @@ export default function History() {
             <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
           </Info>
           <View testID="tour-entry">
-            <Button title={t('➕ Nachtragen')} onPress={() => router.push('/entry')} />
+            <Button title={t('＋ Nachtragen')} onPress={() => router.push('/entry')} />
           </View>
           {entries.length === 0 && <T dim>{t('Noch keine Einträge.')}</T>}
           {entries.map((e) => (

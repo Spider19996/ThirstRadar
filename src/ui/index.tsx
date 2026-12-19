@@ -127,6 +127,18 @@ export function Strip({ children }: { children: ReactNode }) {
   );
 }
 
+/** The plus sign, drawn as chunky as an emoji but in the colour of the text, so that it shows on every theme. */
+export function Plus({ size = 18, color }: { size?: number; color: string }) {
+  const thick = Math.round(size * 0.26);
+  const bar = { position: 'absolute' as const, backgroundColor: color, borderRadius: thick };
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={[bar, { left: 0, right: 0, top: (size - thick) / 2, height: thick }]} />
+      <View style={[bar, { top: 0, bottom: 0, left: (size - thick) / 2, width: thick }]} />
+    </View>
+  );
+}
+
 /** Disables itself while the action runs and reports its errors. */
 export function Button({ title, onPress, onLongPress, secondary, selected, small, danger, grow }: {
   /** Takes the height of its row, so that buttons side by side are equally tall. */
@@ -164,7 +176,10 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
         grow && { flexGrow: 1, justifyContent: 'center' },
         { borderColor: danger ? '#dc2626' : c.accent, backgroundColor: danger ? '#dc2626' : filled ? c.accent : 'transparent', opacity: busy || pressed ? 0.6 : 1 },
       ]}>
-      <Text selectable={!onLongPress} style={{ color: danger ? '#fff' : filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {title.startsWith('＋ ') && <Plus size={14} color={danger ? '#fff' : filled ? c.onAccent : c.text} />}
+        <Text selectable={!onLongPress} style={{ flexShrink: 1, color: danger ? '#fff' : filled ? c.onAccent : c.text, fontWeight: '600', fontSize: small ? 14 : 16, textAlign: 'center' }}>{title.replace(/^＋ /, '')}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -187,7 +202,11 @@ export function Chip({ icon, label, onPress, selected, wide, color, testID }: {
         flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
         backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: pressed ? 0.6 : 1,
       })}>
-      <Text style={{ color: color ? '#fff' : selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{icon ?? label}</Text>
+      {icon === '＋' ? (
+        <Plus color={color ? '#fff' : selected ? c.onAccent : c.text} />
+      ) : (
+        <Text style={{ color: color ? '#fff' : selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{icon ?? label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -281,7 +300,12 @@ export function Tile({ icon, label, selected, onPress, onLongPress }: { icon?: s
         // A long press on a phone would otherwise select the text instead of opening the kinds.
         {...{ onContextMenu: (e: { preventDefault(): void }) => e.preventDefault() }}
         style={{ flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg }}>
-        {!!icon && <Text selectable={false} style={{ fontSize: 20 }}>{icon}</Text>}
+        {icon === '＋' ? (
+          // As tall as the emojis beside it.
+          <View style={{ height: 27, justifyContent: 'center' }}><Plus color={selected ? c.onAccent : c.text} /></View>
+        ) : (
+          !!icon && <Text selectable={false} style={{ fontSize: 20 }}>{icon}</Text>
+        )}
         <Text selectable={false} numberOfLines={1} style={{ maxWidth: '100%', fontSize: 12, fontWeight: '600', color: selected ? c.onAccent : c.text }}>{label}</Text>
       </Pressable>
     </View>
