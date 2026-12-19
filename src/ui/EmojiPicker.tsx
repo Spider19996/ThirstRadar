@@ -31,32 +31,19 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const sortable = !!onReorder && !tab && !needle;
-  // While something is being dragged: which one, and the slot it would drop into. The elements stay in their
-  // places and only slide, and the held one follows the finger without rendering anything, so that it stays smooth.
-  const [draft, setDraft] = useState<{ lifted: string; to: number }>();
-  const held = useRef<{ emoji: string; x: number; y: number; timer?: ReturnType<typeof setTimeout>; dragging: boolean; moved: boolean }>(null);
-  const emojis = needle ? search(needle) : tab ? EMOJI_GROUPS[tab - 1].emojis.split(' ') : first;
+  // The order while something is being dragged.
+  const [draft, setDraft] = useState<{ order: string[]; lifted: string }>();
+  const held = useRef<{ emoji: string; timer?: ReturnType<typeof setTimeout>; dragging: boolean; moved: boolean }>(null);
+  const emojis = needle ? search(needle) : tab ? EMOJI_GROUPS[tab - 1].emojis.split(' ') : (draft?.order ?? first);
   const pick = (emoji: string) => Promise.resolve(onPick(emoji)).catch(showError);
 
   const cell = (emoji: string) => ({ width: '12.5%', height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: selected(emoji) ? colors.accent : 'transparent' }) as const;
-  const moveTo = (order: readonly string[], emoji: string, to: number) => {
-    const next = order.filter((o) => o !== emoji);
-    next.splice(to, 0, emoji);
-    return next;
-  };
-  const order = draft && moveTo(first, draft.lifted, draft.to);
-  /** How far an emoji has to slide from where it stands to make room, in cells of its own size. */
-  const slide = (emoji: string, i: number) => {
-    const j = order!.indexOf(emoji);
-    return `translate(${((j % 8) - (i % 8)) * 100}%, ${(Math.floor(j / 8) - Math.floor(i / 8)) * 100}%)`;
-  };
-  const drop = (el: HTMLElement) => {
+  const drop = () => {
     const h = held.current;
     if (!h) return;
     clearTimeout(h.timer);
     held.current = null;
-    el.style.transform = '';
-    if (order) Promise.resolve(onReorder?.(order)).catch(showError);
+    if (h.dragging && draft) Promise.resolve(onReorder?.(draft.order)).catch(showError);
     else if (!h.moved) pick(h.emoji);
     setDraft(undefined);
   };
@@ -83,7 +70,7 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
       {!needle && emojis.length === 0 && <T dim>{t('Noch keine Favoriten.')}</T>}
       {/* As tall as the emojis are, up to six rows: only a long tab scrolls. Every tab starts at the top. */}
       <ScrollView key={tab} nestedScrollEnabled style={{ flexGrow: 0, maxHeight: 240 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {emojis.map((emoji, i) =>
+        {emojis.map((emoji) =>
           sortable ? (
             // Plain elements: dragging needs the pointer itself, and the page must not scroll meanwhile.
             <div
@@ -91,47 +78,41 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
               role="button"
               data-emoji={emoji}
               onPointerDown={(e) => {
-                const el = e.currentTarget;
-                el.setPointerCapture(e.pointerId);
-                const h: NonNullable<typeof held.current> = { emoji, x: e.clientX, y: e.clientY, dragging: false, moved: false };
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const h: NonNullable<typeof held.current> = { emoji, dragging: false, moved: false };
                 h.timer = setTimeout(() => {
                   h.dragging = true;
-                  el.style.transform = 'scale(1.35)';
-                  setDraft({ lifted: emoji, to: i });
+                  setDraft({ order: [...first], lifted: emoji });
                 }, 350);
                 held.current = h;
               }}
               onPointerMove={(e) => {
                 const h = held.current;
                 if (!h) return;
-                const x = e.clientX - h.x;
-                const y = e.clientY - h.y;
                 if (!h.dragging) {
-                  // A finger never rests quite still: only a real move gives up the press.
-                  if (Math.hypot(x, y) > 10) {
+                  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) {
                     h.moved = true;
                     clearTimeout(h.timer);
                   }
                   return;
                 }
-                const el = e.currentTarget;
-                el.style.transform = `translate(${x}px, ${y}px) scale(1.35)`;
-                const col = Math.min(7, Math.max(0, Math.floor((el.offsetLeft + el.offsetWidth / 2 + x) / el.offsetWidth)));
-                const row = Math.max(0, Math.floor((el.offsetTop - el.parentElement!.offsetTop + el.offsetHeight / 2 + y) / el.offsetHeight));
-                const to = Math.min(first.length - 1, row * 8 + col);
-                setDraft((d) => (d && d.to !== to ? { ...d, to } : d));
+                const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-emoji]')?.getAttribute('data-emoji');
+                if (!over || over === h.emoji) return;
+                setDraft((d) => {
+                  if (!d) return d;
+                  const order = d.order.filter((o) => o !== d.lifted);
+                  order.splice(d.order.indexOf(over), 0, d.lifted);
+                  return { ...d, order };
+                });
               }}
-              onPointerUp={(e) => drop(e.currentTarget)}
-              onPointerCancel={(e) => {
+              onPointerUp={drop}
+              onPointerCancel={() => {
                 clearTimeout(held.current?.timer);
                 held.current = null;
-                e.currentTarget.style.transform = '';
                 setDraft(undefined);
               }}
               onContextMenu={(e) => e.preventDefault()}
-              style={{ width: '12.5%', height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, fontSize: 24, cursor: 'grab', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', background: selected(emoji) ? colors.accent : 'transparent',
-                // The held one gets its transform by hand (above); leaving it out here keeps React from undoing it.
-                ...(draft?.lifted === emoji ? { position: 'relative', zIndex: 1 } : { transform: draft ? slide(emoji, i) : undefined, transition: draft ? 'transform 150ms' : undefined }) }}>
+              style={{ width: '12.5%', height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, fontSize: 24, cursor: 'grab', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', background: selected(emoji) ? colors.accent : 'transparent', transform: draft?.lifted === emoji ? 'scale(1.35)' : undefined }}>
               {emoji}
             </div>
           ) : (

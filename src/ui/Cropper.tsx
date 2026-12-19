@@ -11,8 +11,6 @@ const OUTPUT = 400;
 /** Longer pictures are refused by friends' apps and by the relays (some take only about 60 KB per message). */
 const MAX_LENGTH = 28_000;
 const MAX_ZOOM = 6;
-/** Longest side of the copy drawn while choosing. */
-const PREVIEW = 1600;
 /** The large copy, for the enlarged view: sharp on any phone. */
 const BIG = 1024;
 
@@ -44,18 +42,10 @@ function Crop({ uri, finish }: { uri: string; finish: Job['done'] }) {
   /** `x` and `y` are the middle of the square, in pixels of the picture. */
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  /** A smaller copy to draw while dragging: redrawing a whole camera photo on every move stutters. */
-  const preview = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const picture = new window.Image();
     picture.onload = () => {
-      const small = document.createElement('canvas');
-      const shrink = Math.min(1, PREVIEW / Math.max(picture.width, picture.height));
-      small.width = Math.round(picture.width * shrink);
-      small.height = Math.round(picture.height * shrink);
-      small.getContext('2d')!.drawImage(picture, 0, 0, small.width, small.height);
-      preview.current = small;
       setImage(picture);
       setView({ zoom: 1, x: picture.width / 2, y: picture.height / 2 });
     };
@@ -71,14 +61,13 @@ function Crop({ uri, finish }: { uri: string; finish: Job['done'] }) {
     return { zoom, x: within(v.x, image.width), y: within(v.y, image.height) };
   };
 
-  const draw = (target: HTMLCanvasElement, source: HTMLImageElement | HTMLCanvasElement | null | undefined = image) => {
-    if (!image || !source) return;
+  const draw = (target: HTMLCanvasElement) => {
+    if (!image) return;
     const side = Math.min(image.width, image.height) / view.zoom;
-    const s = source.width / image.width;
-    target.getContext('2d')!.drawImage(source, (view.x - side / 2) * s, (view.y - side / 2) * s, side * s, side * s, 0, 0, target.width, target.height);
+    target.getContext('2d')!.drawImage(image, view.x - side / 2, view.y - side / 2, side, side, 0, 0, target.width, target.height);
   };
   useEffect(() => {
-    if (canvas.current) draw(canvas.current, preview.current);
+    if (canvas.current) draw(canvas.current);
   });
 
   const move = (e: PointerEvent) => {
