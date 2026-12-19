@@ -67,7 +67,7 @@ export function Feed() {
         <View style={{ flex: 1 }}>
           <T big>{t('🖼️ Bilder')}</T>
         </View>
-        {!draft && <Chip testID="tour-post" icon="＋" label={t('Bild posten')} onPress={() => choose().catch(showError)} />}
+        {!draft && <Chip testID="tour-post" icon="📷＋" label={t('Bild posten')} onPress={() => choose().catch(showError)} />}
       </View>
       {draft && (
         <Card>

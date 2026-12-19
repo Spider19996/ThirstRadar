@@ -202,8 +202,11 @@ export function Chip({ icon, label, onPress, selected, wide, color, testID }: {
         flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
         backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: pressed ? 0.6 : 1,
       })}>
-      {icon === '＋' ? (
-        <Plus color={color ? '#fff' : selected ? c.onAccent : c.text} />
+      {icon?.endsWith('＋') ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {icon !== '＋' && <Text style={{ fontSize: 17 }}>{icon.slice(0, -1)}</Text>}
+          <Plus size={icon === '＋' ? 18 : 13} color={color ? '#fff' : selected ? c.onAccent : c.text} />
+        </View>
       ) : (
         <Text style={{ color: color ? '#fff' : selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{icon ?? label}</Text>
       )}
