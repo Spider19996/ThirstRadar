@@ -70,11 +70,14 @@ if (!w.__oldBrowsers) {
         box = document.createElement('div');
         box.id = 'error-box';
         box.style.cssText =
-          'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:40%;overflow:auto;padding:8px;border-radius:8px;' +
-          'background:#7f1d1d;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none;user-select:text;-webkit-user-select:text';
+          'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:30%;overflow:hidden;padding:8px;border-radius:8px;' +
+          // See-through, and taps go through it: the app stays usable underneath.
+          'background:rgba(127,29,29,0.55);color:#fff;text-shadow:0 0 2px #000;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none;user-select:text;-webkit-user-select:text';
         document.body.appendChild(box);
       }
       box.textContent = `${box.textContent ? `${box.textContent}\n` : ''}${text}`.slice(-3000);
+      // It cannot be scrolled, so it follows the newest line.
+      box.scrollTop = box.scrollHeight;
     };
     const describe = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}\n${(e.stack ?? '').split('\n').slice(0, 4).join('\n')}` : String(e));
     window.addEventListener('error', (e) => show(`⚠️ ${describe(e.error ?? e.message)}`));
