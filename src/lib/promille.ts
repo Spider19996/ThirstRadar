@@ -22,8 +22,9 @@ export function promille(sips: Sip[], body: Body, now = Date.now()): number {
   for (const s of [...sips].sort((a, b) => a.at - b.at)) {
     if (s.at > now) break;
     level = Math.max(0, level - (PER_HOUR * (s.at - last)) / 3_600_000);
-    // Grams of alcohol, about 15 % never reach the blood, which is about 80 % water.
-    level += (s.ml * (s.abv / 100) * 0.8 * 0.85 * 0.8) / water;
+    // Grams of alcohol, about 15 % never reach the blood, which is about 80 % water
+    // and weighs 1.055 kg a litre: permille is grams per kilogram of blood.
+    level += (s.ml * (s.abv / 100) * 0.8 * 0.85 * 0.8) / (1.055 * water);
     last = s.at;
   }
   return Math.max(0, level - (PER_HOUR * (now - last)) / 3_600_000);
