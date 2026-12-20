@@ -27,7 +27,7 @@ type Body =
   /** `retract`: it never happened, so it leaves the diary too. */
   | { t: 'end'; id: string; retract?: boolean }
   /** `to` is set in the copies for your own devices and your friends: whose check-in you answered. */
-  | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string }
+  | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string; /** With a cheers: sent instead of the mugs. */ emoji?: string }
   | { t: 'mood'; emoji: string; until: number }
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
@@ -202,6 +202,8 @@ function left(s: State, who: string, name: string, at: number) {
   const list = Object.entries({ ...s.gone, [who]: { name, at: Math.min(at, Date.now()) } });
   s.gone = Object.fromEntries(list.filter(([, g]) => g.at > Date.now() - GONE_FOR).slice(-20));
 }
+
+const emojiOf = (m: { emoji?: unknown }) => (text(m.emoji, 16) ? { emoji: text(m.emoji, 16) } : {});
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
@@ -558,7 +560,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       const ttl = Math.ceil(left / 1000);
       if (owner !== me) {
         const answer = c.responses.find((r) => r.userId === me);
-        if (answer && answer.kind !== 'ask' && answer.kind !== 'declined') await pass({ t: 'response', id, kind: answer.kind, name: s.name, to: owner }, ttl);
+        if (answer && answer.kind !== 'ask' && answer.kind !== 'declined') await pass({ t: 'response', id, kind: answer.kind, name: s.name, to: owner, ...emojiOf(answer) }, ttl);
         continue;
       }
       if (s.log.find((e) => e.key === key)?.test) continue;
@@ -629,7 +631,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
-      if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), ...(m.kind === 'none' ? [] : [{ userId: me, name: s.name, kind: m.kind, at: m.at }])];
+      if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), ...(m.kind === 'none' ? [] : [{ userId: me, name: s.name, kind: m.kind, at: m.at, ...emojiOf(m) }])];
     }
   }
 
@@ -760,7 +762,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       const c = s.checkins[`${m.to}:${text(m.id, 20)}`];
       if (c && m.kind === 'none') c.responses = c.responses.filter((r) => r.userId !== from);
       else if (c && (m.kind === 'coming' || m.kind === 'cheers'))
-        c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
+        c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at, ...emojiOf(m) }];
       return;
     }
     if (m.t === 'decision') {
@@ -773,7 +775,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       if (c && m.kind === 'ask') c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: 'ask', at: m.at }];
       if (c && m.kind === 'none') c.responses = c.responses.filter((r) => r.userId !== from);
       if (c && (m.kind === 'coming' || m.kind === 'cheers'))
-        c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
+        c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at, ...emojiOf(m) }];
     }
   }
 
@@ -1258,19 +1260,20 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         // Replaces the notification that is on their screen by now.
         if (c) await wake(s, friendPubkeys(s), { kind: 'retract', from: me, name: s.name, drink: c.drink, at: Date.now() });
       }),
-    respond: (key, kind) =>
+    respond: (key, kind, emoji) =>
       act(async (sk, s) => {
         const c = s.checkins[key];
         if (!c) return;
         const me = getPublicKey(sk);
-        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name }, MAX_HOURS * 3600);
-        c.responses = [...c.responses.filter((r) => r.userId !== me), ...(kind ? [{ userId: me, name: s.name, kind, at: Date.now() }] : [])];
-        await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId }, MAX_HOURS * 3600).catch(() => {});
+        const extra = emojiOf({ emoji: kind === 'cheers' ? emoji : '' });
+        await send(sk, s, c.userId, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, ...extra }, MAX_HOURS * 3600);
+        c.responses = [...c.responses.filter((r) => r.userId !== me), ...(kind ? [{ userId: me, name: s.name, kind, at: Date.now(), ...extra }] : [])];
+        await toMyDevices(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId, ...extra }, MAX_HOURS * 3600).catch(() => {});
         // Your friends see where you are now, if they can see that check-in.
         const others = friendPubkeys(s).filter((pk) => pk !== c.userId);
-        await tell(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId }, others);
+        await tell(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId, ...extra }, others);
         await shareHistory(sk, s);
-        if (kind) await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
+        if (kind) await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now(), ...extra });
       }),
     decide: (key, userId, ok) =>
       act(async (sk, s) => {

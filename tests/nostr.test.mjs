@@ -51,6 +51,9 @@ test('friends, check-in, answer, restore and block without a server', async () =
   const [seen] = await anna.api.activeCheckins();
   assert.equal(seen.userName, 'Robin');
   assert.equal((await eve.api.activeCheckins()).length, 0);
+  await anna.api.respond(seen.id, 'cheers', '🥂');
+  assert.equal((await robin.api.activeCheckins())[0].responses[0].emoji, '🥂');
+  assert.equal((await anna.api.activeCheckins())[0].responses[0].emoji, '🥂');
   await anna.api.respond(seen.id, 'ask');
   const [waiting] = (await robin.api.activeCheckins())[0].responses;
   assert.equal(waiting.kind, 'ask');
@@ -252,7 +255,7 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 25 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 50 });
   const drunk = drinking();
   assert.ok(drunk.length <= 500, `${drunk.length}`);
   // Half a year in a row, for the longest streak.

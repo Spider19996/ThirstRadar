@@ -127,8 +127,8 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
 }
 
 /** The picker with favourites of your own, kept under `store`: the same wherever emojis are chosen. */
-export function EmojiPicker({ store, selected, onPick }: { store: string; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
-  const [favourites, setFavourites] = useState<readonly string[]>([]);
+export function EmojiPicker({ store, initial = [], selected, onPick }: { store: string; /** Favourites until you choose your own. */ initial?: readonly string[]; selected: (emoji: string) => boolean; onPick: (emoji: string) => unknown }) {
+  const [favourites, setFavourites] = useState<readonly string[]>(initial);
   const [editing, setEditing] = useState(false);
   const [hint, setHint] = useState(false);
   useEffect(() => {

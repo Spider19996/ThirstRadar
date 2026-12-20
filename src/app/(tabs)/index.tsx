@@ -23,6 +23,7 @@ import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
+import { EmojiPicker } from '@/ui/EmojiPicker';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
@@ -65,6 +66,8 @@ export default function Home() {
   const [loaded, reload] = useData<Checkin[] | undefined>(load, undefined);
   const checkins = useMemo(() => loaded ?? [], [loaded]);
   const [friends] = useData<Friend[]>(loadFriends, []);
+  // The check-in whose emoji menu is open.
+  const [cheering, setCheering] = useState<string>();
   const [gone] = useData<{ userId: string; name: string; at: number }[]>(loadGone, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
@@ -178,7 +181,12 @@ export default function Home() {
           .filter((id) => id !== c.userId)
           .map((id) => friends.find((f) => f.id === id))
           .flatMap((f) => (f ? [f.ownName ?? f.name] : []));
-        const reply = (kind: ResponseKind) => act(api.respond(c.id, answer === kind ? null : kind));
+        const sent = answer === 'cheers' ? responses.find((r) => r.userId === me.id)?.emoji : undefined;
+        const mug = sent ?? '🍺';
+        const cheers = (emoji?: string) => {
+          setCheering(undefined);
+          return act(api.respond(c.id, answer === 'cheers' && sent === emoji ? null : 'cheers', emoji));
+        };
         return (
           <Card key={c.id} effect={wornEffect(c.badges)}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -211,7 +219,7 @@ export default function Home() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {there.map((r) => (
                   <View key={r.userId} style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Text style={{ color: colors.text, fontSize: 13 }}>{`${r.kind === 'coming' ? '🏃' : '🍻'} ${r.name}`}</Text>
+                    <Text style={{ color: colors.text, fontSize: 13 }}>{`${r.kind === 'coming' ? '🏃' : r.emoji ?? '🍻'} ${r.name}`}</Text>
                   </View>
                 ))}
               </View>
@@ -227,12 +235,14 @@ export default function Home() {
                       onPress={() => (answer === 'declined' || carried ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                     />
                     {/* Narrow phones keep just the mug when other buttons share the row. */}
-                    <Chip {...(width < 420 && (phone || c.position) ? { icon: '🍺', label: t('Prost') } : { label: `🍺 ${t('Prost')}` })} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
+                    <Chip {...(width < 460 && (phone || c.position) ? { icon: mug, label: t('Prost') } : { label: `${mug} ${t('Prost')}` })} selected={answer === 'cheers'} onPress={() => (answer === 'cheers' ? act(api.respond(c.id, null)) : cheers())} />
+                    <Chip icon="▾" label={t('Emoji zum Prost wählen')} selected={cheering === c.id} onPress={() => setCheering(cheering === c.id ? undefined : c.id)} />
                     {phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
                   </>
                 )}
                 {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
             </View>
+            {cheering === c.id && <EmojiPicker store="cheersFavorites" initial={CHEERS} selected={(emoji) => sent === emoji} onPick={cheers} />}
           </Card>
         );
         });
@@ -336,6 +346,7 @@ export default function Home() {
 
 const load = () => api.activeCheckins();
 const loadGone = () => api.gone();
+const CHEERS = ['🍺', '🍻', '🥂', '🍷', '🍹', '🥃', '🎉', '🔥', '❤️', '😂', '👍', '💪', '🤮', '😴', '🫡', '👀'];
 const loadFriends = async () => {
   const friends = await api.friends();
   shareNotifyNames(friends, await getNotifyName()).catch(console.warn);

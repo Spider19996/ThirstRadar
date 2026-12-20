@@ -28,6 +28,7 @@ export type TestFriend = {
   says: 'open' | 'yes' | 'no';
   /** Your answer to their check-in, and theirs to yours once you decided. */
   answer?: ResponseKind;
+  answerEmoji?: string;
   decided?: boolean;
   /** How many more test people are checked in with them, at the same spot as your own check-in (0 to 2). */
   mates?: number;
@@ -61,7 +62,7 @@ const checkin = (f: TestFriend, me: { id: string; name: string }, who = { id: TE
   createdAt: new Date(f.since).toISOString(),
   expiresAt: new Date(f.since + 4 * HOUR).toISOString(),
   responses: f.answer
-    ? [{ userId: me.id, name: me.name, kind: f.answer === 'ask' && f.says !== 'open' ? (f.says === 'yes' ? 'coming' : 'declined') : f.answer }]
+    ? [{ userId: me.id, name: me.name, kind: f.answer === 'ask' && f.says !== 'open' ? (f.says === 'yes' ? 'coming' : 'declined') : f.answer, emoji: f.answerEmoji }]
     : [],
 });
 
@@ -92,9 +93,9 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       const [state, f] = await Promise.all([real.scolds(), on()]);
       return f?.scolds ? { ...state, today: [...state.today, shown(f)] } : state;
     },
-    respond: async (id, kind) => {
-      if (id !== TEST_ID) return real.respond(id, kind);
-      const f = await setTestFriend({ answer: kind ?? undefined });
+    respond: async (id, kind, emoji) => {
+      if (id !== TEST_ID) return real.respond(id, kind, emoji);
+      const f = await setTestFriend({ answer: kind ?? undefined, answerEmoji: emoji });
       // Their answer rings like a real one. Without permission it just shows in the list.
       if (kind === 'ask' && f.says !== 'open')
         await ringMyself({ kind: f.says === 'yes' ? 'accepted' : 'declined', from: TEST_ID, name: f.name, drink: f.drink, place: f.place, at: Date.now() });

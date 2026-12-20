@@ -85,7 +85,7 @@ function words(note, german) {
   const title =
     note.kind === 'coming'
       ? german ? `🏃 ${name} ist dabei` : `🏃 ${name} is in`
-      : german ? `🍻 ${name} prostet dir zu` : `🍻 ${name} says cheers`;
+      : german ? `${note.emoji || '🍻'} ${name} prostet dir zu` : `${note.emoji || '🍻'} ${name} says cheers`;
   return { title, body: [drink, place, german ? `${time} Uhr` : time].filter(Boolean).join(' · ') };
 }
 

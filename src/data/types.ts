@@ -49,7 +49,7 @@ export type Checkin = {
   createdAt: string;
   expiresAt: string;
   /** `at` is when they answered, in milliseconds. */
-  responses: { userId: string; name: string; kind: ResponseKind; at?: number }[];
+  responses: { userId: string; name: string; kind: ResponseKind; at?: number; emoji?: string }[];
 };
 
 export interface Api {
@@ -114,7 +114,7 @@ export interface Api {
   /** Ends it and removes it from the diaries, as if it had not happened. */
   retractCheckin(id: string): Promise<void>;
   /** `null` takes the answer back. */
-  respond(checkinId: string, kind: ResponseKind | null): Promise<void>;
+  respond(checkinId: string, kind: ResponseKind | null, emoji?: string): Promise<void>;
   /** Says yes or no to somebody who asked to join your check-in. */
   decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
   /** Reminds a friend who did not log their drink; counts once a day for each friend. */

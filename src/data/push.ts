@@ -8,6 +8,8 @@ export type PushNote = {
   /** Public key of the sender, so that one friend's news does not replace another's. */
   from: string;
   name: string;
+  /** With a cheers, what was sent instead of the mugs. */
+  emoji?: string;
   /** For a post, its caption; for a mood, its emoji; for a meetup, its title (`at` is when it starts); for an answer, yes, maybe or no (`place` is the title). */
   drink: string;
   place?: string;
