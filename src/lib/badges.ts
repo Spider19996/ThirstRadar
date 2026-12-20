@@ -734,7 +734,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '📮', 'Brieffreund', '10 Freunde in deiner Liste', facts?.friends ?? 0, 10],
     ],
     'Tadel': [
-      ['Mittel', '🫥', 'Den Zimmermann machen', 'Ohne ein Wort abgehauen (verleiht dir ein Freund)', facts?.zimmermann ?? 0, 1],
+      ['Mittel', '🫥', 'Hat den Zimmermann gemacht', 'Ohne ein Wort abgehauen (verleiht dir ein Freund)', facts?.zimmermann ?? 0, 1],
       ['Leicht', '👆', 'Ermahner', '1-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 1],
       ['Mittel', '🧐', 'Oberlehrer', '10-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 10],
       ['Schwer', '👮', 'Sittenwächter', '50-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 50],

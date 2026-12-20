@@ -86,7 +86,7 @@ type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
-  /** `day|friend` for every time a friend gave you "Den Zimmermann machen". */
+  /** `day|friend` for every time a friend gave you "Hat den Zimmermann gemacht". */
   zimmermann?: string[];
   /** When each friend last told you off, and up to when you have taken note. */
   scoldedAt?: Record<string, number>; scoldsSeen?: number;

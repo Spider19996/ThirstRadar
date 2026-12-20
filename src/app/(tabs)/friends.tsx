@@ -170,12 +170,12 @@ export default function Friends() {
               )}
               {menu.state === 'friend' && (
                 <Button
-                  title={t('🫥 Den Zimmermann machen')}
+                  title={t('🫥 Hat den Zimmermann gemacht')}
                   secondary
                   onPress={() => {
                     const { id, name } = menu;
                     setMenu(undefined);
-                    confirm(t('{name} auszeichnen?', { name }), t('{name} ist abgehauen, ohne was zu sagen, und bekommt dafür das Abzeichen „Den Zimmermann machen“.', { name }), t('Auszeichnen'), async () => { await api.zimmermann(id); notice(t('{name} wurde ausgezeichnet.', { name })); });
+                    confirm(t('{name} auszeichnen?', { name }), t('{name} ist abgehauen, ohne was zu sagen, und bekommt dafür das Abzeichen „Hat den Zimmermann gemacht“.', { name }), t('Auszeichnen'), async () => { await api.zimmermann(id); notice(t('{name} wurde ausgezeichnet.', { name })); });
                   }}
                 />
               )}
