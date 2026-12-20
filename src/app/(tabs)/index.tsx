@@ -261,11 +261,13 @@ export default function Home() {
           </View>
         );
       })}
+        {/* The bar below reaches up over the list, so its round corners show the list and not a black gap. */}
+        {wide && view === 'now' && <View style={{ height: 20 }} />}
         </Screen>
       </View>
 
       {view === 'now' && (
-      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginBottom: wide ? 16 : 0 }}>
+      <View style={{ backgroundColor: colors.card, padding: 10, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginTop: wide ? -20 : 0, marginBottom: wide ? 16 : 0 }}>
         {/* As tall as its content; it only scrolls when even the whole screen is too small. */}
         {more && (
           <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
