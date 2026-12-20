@@ -162,7 +162,7 @@ export default function Friends() {
                 <>
                   <Button title={t('📖 Verlauf')} secondary onPress={() => { setMenu(undefined); router.push({ pathname: '/friend/[id]', params: { id: menu.id } }); }} />
                   <Button
-                    title={menu.phone ? t('Nummer ändern') : t('💬 WhatsApp einrichten')}
+                    title={menu.phone ? `💬 ${t('Nummer ändern')}` : t('💬 WhatsApp einrichten')}
                     secondary
                     onPress={() => { setMenu(undefined); setEditing(undefined); setNumber({ id: menu.id, phone: menu.phone ? `+${menu.phone}` : '' }); }}
                   />
@@ -180,19 +180,19 @@ export default function Friends() {
                 />
               )}
               <Button
-                title={t('Umbenennen')}
+                title={`✏️ ${t('Umbenennen')}`}
                 secondary
                 onPress={() => { setMenu(undefined); setNumber(undefined); setEditing({ id: menu.id, nickname: menu.ownName === undefined ? '' : menu.name }); }}
               />
               <Button
-                title={t('Entfernen')}
+                title={`🗑️ ${t('Entfernen')}`}
                 secondary
                 onPress={() => {
                   setMenu(undefined);
                   confirm(t('{name} entfernen?', { name: menu.name }), t('Ihr seht eure Check-ins dann nicht mehr.'), t('Entfernen'), () => act(api.removeFriend(menu.id)));
                 }}
               />
-              <Button title={t('Abbrechen')} onPress={() => setMenu(undefined)} />
+              <Button title={`✖️ ${t('Abbrechen')}`} onPress={() => setMenu(undefined)} />
             </Pressable>
           </Pressable>
         </Modal>
