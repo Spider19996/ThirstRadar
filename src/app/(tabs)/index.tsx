@@ -235,8 +235,15 @@ export default function Home() {
                       onPress={() => (answer === 'declined' || carried ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                     />
                     {/* Narrow phones keep just the mug when other buttons share the row. */}
-                    <Chip {...(width < 460 && (phone || c.position) ? { icon: mug, label: t('Prost') } : { label: `${mug} ${t('Prost')}` })} selected={answer === 'cheers'} onPress={() => (answer === 'cheers' ? act(api.respond(c.id, null)) : cheers())} />
-                    <Chip icon="▾" label={t('Emoji zum Prost wählen')} selected={cheering === c.id} onPress={() => setCheering(cheering === c.id ? undefined : c.id)} />
+                    <CheersChip
+                      mug={mug}
+                      label={t('Prost')}
+                      compact={width < 460 && !!(phone || c.position)}
+                      selected={answer === 'cheers'}
+                      open={cheering === c.id}
+                      onPress={() => (answer === 'cheers' ? act(api.respond(c.id, null)) : cheers())}
+                      onMore={() => setCheering(cheering === c.id ? undefined : c.id)}
+                    />
                     {phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(phone))} />}
                   </>
                 )}
@@ -346,6 +353,25 @@ export default function Home() {
 
 const load = () => api.activeCheckins();
 const loadGone = () => api.gone();
+
+/** One button in two halves: a tap sends the cheers, the arrow picks another emoji. */
+function CheersChip({ mug, label, compact, selected, open, onPress, onMore }: { mug: string; label: string; compact: boolean; selected: boolean; open: boolean; onPress: () => unknown; onMore: () => unknown }) {
+  const colors = useColors();
+  const ink = selected ? colors.onAccent : colors.text;
+  const half = (pressed: boolean) => ({ minHeight: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }) as const;
+  const text = { color: ink, fontSize: 15, fontWeight: '600' } as const;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: selected ? colors.accent : colors.bg }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [half(pressed), { minWidth: 40, paddingHorizontal: 10 }]}>
+        <Text style={text}>{compact ? mug : `${mug} ${label}`}</Text>
+      </Pressable>
+      <View style={{ width: 1, height: 20, backgroundColor: ink, opacity: 0.3 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Emoji zum Prost wählen')} accessibilityState={{ expanded: open }} onPress={onMore} style={({ pressed }) => [half(pressed), { minWidth: 32 }]}>
+        <Text style={text}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+    </View>
+  );
+}
 const CHEERS = ['🍺', '🍻', '🥂', '🍷', '🍹', '🥃', '🎉', '🔥', '❤️', '😂', '👍', '💪', '🤮', '😴', '🫡', '👀'];
 const loadFriends = async () => {
   const friends = await api.friends();

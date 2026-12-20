@@ -82,10 +82,15 @@ function words(note, german) {
     return { title: german ? `🍺 ${name}: Dein Bier wartet` : `🍺 ${name}: Your beer is waiting`, body: [drink, place].filter(Boolean).join(' · ') };
   if (note.kind === 'declined')
     return { title: german ? `🔒 ${name}: Jap, Privatparty` : `🔒 ${name}: Yep, private party`, body: drink };
+  // With anything but a drink it is no cheers, only a reaction.
+  const toast = !note.emoji || ['🍺', '🍻', '🥂', '🍷', '🍸', '🍹', '🥃', '🧉', '🍶', '🍾', '🥤', '☕', '🍵', '🧃', '🥛'].includes(note.emoji);
+  const mine = note.drink === 'Bier';
   const title =
     note.kind === 'coming'
       ? german ? `🏃 ${name} ist dabei` : `🏃 ${name} is in`
-      : german ? `${note.emoji || '🍻'} ${name} prostet dir zu` : `${note.emoji || '🍻'} ${name} says cheers`;
+      : toast
+        ? german ? `${note.emoji || '🍻'} ${name} prostet dir zu` : `${note.emoji || '🍻'} ${name} says cheers`
+        : german ? `${note.emoji} ${name} hat auf dein ${mine ? 'Bier' : 'Getränk'} reagiert` : `${note.emoji} ${name} reacted to your ${mine ? 'beer' : 'drink'}`;
   return { title, body: [drink, place, german ? `${time} Uhr` : time].filter(Boolean).join(' · ') };
 }
 
