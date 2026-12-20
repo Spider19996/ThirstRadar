@@ -131,7 +131,8 @@ export interface Api {
   /** Gives a friend who left without saying anything the badge for it. */
   zimmermann(id: string): Promise<void>;
   /** Who has left without a word within the last hours, you included. */
-  gone(): Promise<{ userId: string; name: string; at: number }[]>;
+  gone(): Promise<{ userId: string; name: string; at: number; /** You said so, and can take it back. */ mine: boolean }[]>;
+  ungone(): Promise<void>;
   moods(): Promise<Mood[]>;
   /** `null` takes it away. */
   setMood(emoji: string | null, hours: number): Promise<void>;

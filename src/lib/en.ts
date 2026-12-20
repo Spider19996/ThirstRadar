@@ -1817,4 +1817,5 @@ export const en: Record<string, string> = {
   '{names} und {last}': '{names} and {last}',
   '{names} habt den Zimmermann gemacht': '{names} pulled a Zimmermann',
   '{names} haben den Zimmermann gemacht': '{names} pulled a Zimmermann',
+  'Deine Meldung über {names} verschwindet bei allen und zählt nicht mehr für die Abzeichen.': 'Your report about {names} disappears for everybody and no longer counts for the badges.',
 };

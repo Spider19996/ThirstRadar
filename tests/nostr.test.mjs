@@ -547,6 +547,16 @@ test('a friend can award leaving without a word', async () => {
   await ada.api.zimmermann((await ada.api.friends()).find((f) => f.name === 'Bo').id);
   assert.deepEqual((await cy.api.gone()).map((g) => g.name), ['Bo']);
   assert.equal((await cy.api.scolds()).zimmermann, 0);
+  // Ada takes it back: it is gone for everybody and no longer counts for Bo.
+  assert.equal((await ada.api.gone())[0].mine, true);
+  assert.equal((await bo.api.gone())[0].mine, false);
+  await ada.api.ungone();
+  assert.deepEqual(await ada.api.gone(), []);
+  assert.deepEqual(await bo.api.gone(), []);
+  assert.equal((await bo.api.scolds()).zimmermann, 0);
+  assert.deepEqual(await cy.api.gone(), []);
+  await ada.api.zimmermann((await ada.api.friends()).find((f) => f.name === 'Bo').id);
+  assert.equal((await bo.api.scolds()).zimmermann, 1);
   await cy.api.dismissGone();
   assert.deepEqual(await cy.api.gone(), []);
 });

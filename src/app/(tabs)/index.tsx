@@ -68,7 +68,7 @@ export default function Home() {
   const [friends] = useData<Friend[]>(loadFriends, []);
   // The check-in whose emoji menu is open.
   const [cheering, setCheering] = useState<string>();
-  const [gone, reloadGone] = useData<{ userId: string; name: string; at: number }[]>(loadGone, []);
+  const [gone, reloadGone] = useData<{ userId: string; name: string; at: number; mine: boolean }[]>(loadGone, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -142,6 +142,14 @@ export default function Home() {
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
           <Text style={{ fontSize: 28 }}>🫥</Text>
           <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{goneText(gone, me.id)}</Text>
+          {gone.some((g) => g.mine) && (
+            <Chip
+              label={t('Zurücknehmen')}
+              onPress={() =>
+                confirm(t('Zurücknehmen?'), t('Deine Meldung über {names} verschwindet bei allen und zählt nicht mehr für die Abzeichen.', { names: gone.filter((g) => g.mine).map((g) => g.name).join(', ') }), t('Zurücknehmen'), () => act(api.ungone().then(reloadGone)))
+              }
+            />
+          )}
           <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => act(api.dismissGone().then(reloadGone))}>
             <Text style={{ color: RED, fontSize: 20 }}>✕</Text>
           </Pressable>

@@ -38,6 +38,8 @@ type Body =
   | { t: 'zimmermann'; to?: string }
   /** Tells everybody else that `who` did that. A type of its own: nobody may take it for theirs. */
   | { t: 'gone'; who: string; name: string }
+  /** Whoever said so takes it back; `of` is when they said it. */
+  | { t: 'ungone'; who: string; of: number }
   /** A plan; `end` takes it back. Answers go to the host and your own devices. */
   | { t: 'meetup'; id: string; title: string; place?: string; position?: Position; startsAt: number }
   | { t: 'meetupEnd'; id: string }
@@ -73,7 +75,7 @@ type Message = Body & { at: number };
 /** What this version can read. Anything else comes from a newer one and is left unread on the relays
  * for when this device has updated, instead of being thrown away. */
 const KNOWN: Record<Body['t'], true> = {
-  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, goneSeen: true, zimmermann: true, gone: true,
+  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, goneSeen: true, zimmermann: true, gone: true, ungone: true,
   meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
   invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
@@ -93,7 +95,7 @@ type State = Backup & {
   /** `day|friend` for every time a friend said you had left without a word. */
   zimmermann?: string[];
   /** Who has lately left without a word, by their key. */
-  gone?: Record<string, { name: string; at: number }>;
+  gone?: Record<string, { name: string; at: number; /** The friends who said so. */ by?: string[]; /** You said so yourself. */ mine?: boolean }>;
   /** When each friend last told you off, and up to when you have taken note. */
   scoldedAt?: Record<string, number>; scoldsSeen?: number;
   /** `checkin|friend` for everybody you said "come over" to. */
@@ -200,9 +202,20 @@ const feeling = (m: { emoji: unknown; until: unknown }) =>
 
 /** How long it is shown that somebody left. */
 const GONE_FOR = HOUR;
-function left(s: State, who: string, name: string, at: number) {
-  const list = Object.entries({ ...s.gone, [who]: { name, at: Math.min(at, Date.now()) } });
+/** `by` is the friend who says so; without one it is you. */
+function left(s: State, who: string, name: string, at: number, by?: string) {
+  const was = s.gone?.[who];
+  const entry = { name, at: Math.min(at, Date.now()), by: [...new Set([...(was?.by ?? []), ...(by ? [by] : [])])], mine: was?.mine || !by };
+  const list = Object.entries({ ...s.gone, [who]: entry });
   s.gone = Object.fromEntries(list.filter(([, g]) => g.at > Date.now() - GONE_FOR).slice(-20));
+}
+/** Takes back what `by` said, or you. It stays while somebody else still says so. */
+function unleft(s: State, who: string, by?: string) {
+  const g = s.gone?.[who];
+  if (!g) return;
+  if (by) g.by = g.by?.filter((pk) => pk !== by);
+  else g.mine = false;
+  if (!g.mine && !g.by?.length) delete s.gone![who];
 }
 
 const emojiOf = (m: { emoji?: unknown }) => (text(m.emoji, 16) ? { emoji: text(m.emoji, 16) } : {});
@@ -629,6 +642,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       if (m.mutes && typeof m.mutes === 'object') s.mutes = Object.fromEntries(Object.entries(m.mutes).map(([id, off]) => [id, wishes({ off }).off ?? []]).filter(([, off]) => off.length));
     }
     if (m.t === 'gone') left(s, m.who, m.name, m.at);
+    if (m.t === 'ungone') unleft(s, m.who);
     // Only what was there when it was tapped away: somebody may have left since.
     if (m.t === 'goneSeen') s.gone = Object.fromEntries(Object.entries(s.gone ?? {}).filter(([, g]) => g.at > m.at));
     if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
@@ -721,9 +735,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
     if (m.t === 'zimmermann') {
       s.zimmermann = [...new Set([...(s.zimmermann ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
-      left(s, me, s.name, m.at);
+      left(s, me, s.name, m.at, from);
     }
-    if (m.t === 'gone' && text(m.who, 64) !== me) left(s, text(m.who, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.at);
+    if (m.t === 'gone' && text(m.who, 64) !== me) left(s, text(m.who, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.at, from);
+    if (m.t === 'ungone') {
+      const who = text(m.who, 64);
+      // About you: it no longer counts for the badges either.
+      if (who === me) s.zimmermann = s.zimmermann?.filter((mark) => mark !== `${dayOf(Math.min(Number(m.of) || 0, Date.now()))}|${from}`);
+      unleft(s, who, from);
+    }
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -1328,8 +1348,18 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       read((s) => {
         return Object.entries(s.gone ?? {})
           .filter(([, g]) => g.at > Date.now() - GONE_FOR)
-          .map(([userId, g]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || g.name, at: g.at }))
+          .map(([userId, g]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || g.name, at: g.at, mine: !!g.mine }))
           .sort((a, b) => b.at - a.at);
+      }),
+    ungone: () =>
+      act(async (sk, s) => {
+        for (const [who, g] of Object.entries(s.gone ?? {})) {
+          if (!g.mine) continue;
+          const note = { t: 'ungone' as const, who, of: g.at };
+          await tell(sk, s, note, friendPubkeys(s));
+          await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
+          unleft(s, who);
+        }
       }),
     dismissGone: () =>
       act(async (sk, s) => {

@@ -99,7 +99,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     },
     gone: async () => {
       const [list, f] = await Promise.all([real.gone(), on()]);
-      return f?.gone && Date.now() - f.gone < HOUR ? [{ userId: TEST_ID, name: shown(f), at: f.gone }, ...list] : list;
+      return f?.gone && Date.now() - f.gone < HOUR ? [{ userId: TEST_ID, name: shown(f), at: f.gone, mine: true }, ...list] : list;
     },
     respond: async (id, kind, emoji) => {
       if (id !== TEST_ID) return real.respond(id, kind, emoji);
@@ -115,6 +115,10 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     report: async (id) => {
       if (!id.startsWith(TEST_ID)) return real.report(id);
       await setTestFriend({ since: 0 });
+    },
+    ungone: async () => {
+      if (await on()) await setTestFriend({ gone: undefined });
+      await real.ungone();
     },
     dismissGone: async () => {
       if (await on()) await setTestFriend({ gone: undefined });
