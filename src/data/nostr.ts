@@ -199,7 +199,7 @@ const feeling = (m: { emoji: unknown; until: unknown }) =>
   ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
 
 /** How long it is shown that somebody left. */
-const GONE_FOR = 12 * HOUR;
+const GONE_FOR = HOUR;
 function left(s: State, who: string, name: string, at: number) {
   const list = Object.entries({ ...s.gone, [who]: { name, at: Math.min(at, Date.now()) } });
   s.gone = Object.fromEntries(list.filter(([, g]) => g.at > Date.now() - GONE_FOR).slice(-20));
