@@ -252,7 +252,7 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 1 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 25 });
   const drunk = drinking();
   assert.ok(drunk.length <= 500, `${drunk.length}`);
   // Half a year in a row, for the longest streak.
@@ -534,6 +534,16 @@ test('a friend can award leaving without a word', async () => {
   await ada.api.zimmermann((await ada.api.friends())[0].id);
   await ada.api.zimmermann((await ada.api.friends())[0].id);
   assert.equal((await bo.api.scolds()).zimmermann, 1);
+  assert.equal((await bo.api.gone())[0].name, 'Bo');
+  assert.equal((await ada.api.gone())[0].name, 'Bo');
+  // Somebody who only knows Ada hears of it, without getting the badge.
+  const cy = await account('Cy');
+  await cy.api.requestFriend(ada.code());
+  await ada.api.acceptFriend((await ada.api.friends()).find((f) => f.state === 'incoming').id);
+  await cy.api.friends();
+  await ada.api.zimmermann((await ada.api.friends()).find((f) => f.name === 'Bo').id);
+  assert.deepEqual((await cy.api.gone()).map((g) => g.name), ['Bo']);
+  assert.equal((await cy.api.scolds()).zimmermann, 0);
 });
 
 test('scolding counts once a day however often it is done, and test mode keeps friends out', async () => {

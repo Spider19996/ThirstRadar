@@ -129,6 +129,8 @@ export interface Api {
   scolds(): Promise<{ given: number; got: number; zimmermann: number; today: string[] }>;
   /** Gives a friend who left without saying anything the badge for it. */
   zimmermann(id: string): Promise<void>;
+  /** Who has left without a word within the last hours, you included. */
+  gone(): Promise<{ userId: string; name: string; at: number }[]>;
   moods(): Promise<Mood[]>;
   /** `null` takes it away. */
   setMood(emoji: string | null, hours: number): Promise<void>;

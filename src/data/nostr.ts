@@ -34,6 +34,8 @@ type Body =
   | { t: 'scoldsSeen' }
   /** A friend says you left without a word. `to` is set in the copy for your own devices. */
   | { t: 'zimmermann'; to?: string }
+  /** Tells everybody else that `who` did that. A type of its own: nobody may take it for theirs. */
+  | { t: 'gone'; who: string; name: string }
   /** A plan; `end` takes it back. Answers go to the host and your own devices. */
   | { t: 'meetup'; id: string; title: string; place?: string; position?: Position; startsAt: number }
   | { t: 'meetupEnd'; id: string }
@@ -69,7 +71,7 @@ type Message = Body & { at: number };
 /** What this version can read. Anything else comes from a newer one and is left unread on the relays
  * for when this device has updated, instead of being thrown away. */
 const KNOWN: Record<Body['t'], true> = {
-  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, zimmermann: true,
+  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, zimmermann: true, gone: true,
   meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
   invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
@@ -86,8 +88,10 @@ type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
-  /** `day|friend` for every time a friend gave you "Hat den Zimmermann gemacht". */
+  /** `day|friend` for every time a friend said you had left without a word. */
   zimmermann?: string[];
+  /** Who has lately left without a word, by their key. */
+  gone?: Record<string, { name: string; at: number }>;
   /** When each friend last told you off, and up to when you have taken note. */
   scoldedAt?: Record<string, number>; scoldsSeen?: number;
   /** `checkin|friend` for everybody you said "come over" to. */
@@ -191,6 +195,13 @@ function takeRsvp(s: State, from: string, m: { id: string; host: string; kind: R
 }
 const feeling = (m: { emoji: unknown; until: unknown }) =>
   ({ emoji: text(m.emoji, 16), until: Math.min(Number(m.until) || 0, Date.now() + 24 * HOUR) });
+
+/** How long it is shown that somebody left. */
+const GONE_FOR = 12 * HOUR;
+function left(s: State, who: string, name: string, at: number) {
+  const list = Object.entries({ ...s.gone, [who]: { name, at: Math.min(at, Date.now()) } });
+  s.gone = Object.fromEntries(list.filter(([, g]) => g.at > Date.now() - GONE_FOR).slice(-20));
+}
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
@@ -613,6 +624,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       s.notify = wishes(m);
       if (m.mutes && typeof m.mutes === 'object') s.mutes = Object.fromEntries(Object.entries(m.mutes).map(([id, off]) => [id, wishes({ off }).off ?? []]).filter(([, off]) => off.length));
     }
+    if (m.t === 'gone') left(s, m.who, m.name, m.at);
     if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
@@ -701,7 +713,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
-    if (m.t === 'zimmermann') s.zimmermann = [...new Set([...(s.zimmermann ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
+    if (m.t === 'zimmermann') {
+      s.zimmermann = [...new Set([...(s.zimmermann ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
+      left(s, me, s.name, m.at);
+    }
+    if (m.t === 'gone' && text(m.who, 64) !== me) left(s, text(m.who, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.at);
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -1294,7 +1310,19 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         if (await quiet?.()) throw new Error(t('Im Testmodus wird nichts an Freunde geschickt.'));
         // Kept long on the relays: somebody who just left may not look for a while.
         await send(sk, s, id, { t: 'zimmermann' });
+        // Everybody else hears of it too, by the name they chose: a nickname is only for you.
+        const note = { t: 'gone' as const, who: id, name: s.friends[id].name };
+        await tell(sk, s, note, friendPubkeys(s).filter((pk) => pk !== id));
+        await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
+        left(s, id, note.name, Date.now());
         await wake(s, [id], { kind: 'zimmermann', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
+      }),
+    gone: () =>
+      read((s) => {
+        return Object.entries(s.gone ?? {})
+          .filter(([, g]) => g.at > Date.now() - GONE_FOR)
+          .map(([userId, g]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || g.name, at: g.at }))
+          .sort((a, b) => b.at - a.at);
       }),
     dismissScolds: () =>
       act(async (sk, s) => {
@@ -1305,7 +1333,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     scolds: () =>
       read((s) => ({
         given: s.scoldsGiven?.length ?? 0,
-        zimmermann: s.zimmermann?.length ?? 0,
+        zimmermann: new Set(s.zimmermann?.map((mark) => mark.split('|')[0])).size,
         got: s.scoldsGot?.length ?? 0,
         today: (s.scoldsGot ?? []).flatMap((mark) => {
           const [day, id] = mark.split('|');

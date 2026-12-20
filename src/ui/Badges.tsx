@@ -90,6 +90,12 @@ export function Badges({ log }: { log: LogEntry[] }) {
               <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{b.title}</Text>
               <Text style={{ color: colors.dim, fontSize: 12, textAlign: 'center' }}>{b.goal}</Text>
               <Text style={{ color: colors.dim, fontSize: 12, textAlign: 'center' }}>{`${b.level} · ${b.have}/${b.need}`}</Text>
+              {/* A search finds badges from everywhere: say where each one lives, and go there on a tap. */}
+              {needle !== '' && (
+                <Pressable accessibilityRole="button" onPress={() => { setOpen(b.category); setQuery(''); setLevels(undefined); }}>
+                  <Text style={{ color: colors.accent, fontSize: 12, textAlign: 'center' }}>{`${icons[b.category] ?? '🏅'} ${b.category} ›`}</Text>
+                </Pressable>
+              )}
               {unlocked && !!input.earned[b.icon] && <Text style={{ color: colors.dim, fontSize: 11, textAlign: 'center' }}>{t('Erhalten am {date}', { date: new Date(input.earned[b.icon]).toLocaleDateString(locale()) })}</Text>}
               {/* Pushed to the bottom, so that the buttons of two neighbours line up. */}
               <View style={{ marginTop: 'auto', alignSelf: 'stretch', gap: 6, paddingTop: 4 }}>

@@ -65,6 +65,7 @@ export default function Home() {
   const [loaded, reload] = useData<Checkin[] | undefined>(load, undefined);
   const checkins = useMemo(() => loaded ?? [], [loaded]);
   const [friends] = useData<Friend[]>(loadFriends, []);
+  const [gone] = useData<{ userId: string; name: string; at: number }[]>(loadGone, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -155,6 +156,14 @@ export default function Home() {
           <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>
         </View>
       )}
+      {view === 'now' && gone.map((g) => (
+        <Card key={`gone-${g.userId}`}>
+          <T>
+            {g.userId === me.id ? t('🫥 Du hast den Zimmermann gemacht') : t('🫥 {name} hat den Zimmermann gemacht', { name: g.name })}
+            {` (${time(new Date(g.at).toISOString())})`}
+          </T>
+        </Card>
+      ))}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
@@ -326,6 +335,7 @@ export default function Home() {
 }
 
 const load = () => api.activeCheckins();
+const loadGone = () => api.gone();
 const loadFriends = async () => {
   const friends = await api.friends();
   shareNotifyNames(friends, await getNotifyName()).catch(console.warn);
