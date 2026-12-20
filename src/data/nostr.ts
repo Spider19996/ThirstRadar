@@ -32,6 +32,8 @@ type Body =
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
   | { t: 'scoldsSeen' }
+  /** A friend says you left without a word. `to` is set in the copy for your own devices. */
+  | { t: 'zimmermann'; to?: string }
   /** A plan; `end` takes it back. Answers go to the host and your own devices. */
   | { t: 'meetup'; id: string; title: string; place?: string; position?: Position; startsAt: number }
   | { t: 'meetupEnd'; id: string }
@@ -67,7 +69,7 @@ type Message = Body & { at: number };
 /** What this version can read. Anything else comes from a newer one and is left unread on the relays
  * for when this device has updated, instead of being thrown away. */
 const KNOWN: Record<Body['t'], true> = {
-  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true,
+  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, zimmermann: true,
   meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
   invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
@@ -84,6 +86,8 @@ type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
+  /** `day|friend` for every time a friend gave you "Den Zimmermann machen". */
+  zimmermann?: string[];
   /** When each friend last told you off, and up to when you have taken note. */
   scoldedAt?: Record<string, number>; scoldsSeen?: number;
   /** `checkin|friend` for everybody you said "come over" to. */
@@ -129,18 +133,25 @@ const now = () => Math.floor(Date.now() / 1000);
 const empty = (): State => ({
   name: '', ageOk: false, secret: random(10), friends: {}, checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, worn: {}, histories: {},
 });
-/** Keeps the diary current: who turned up, or stayed away after all. */
-function meet(s: State, c: Checkin, mine: boolean, friend: string, coming: boolean) {
-  let entry = s.log.find((e) => e.key === c.id);
-  if (!entry) {
-    if (!coming) return;
-    entry = { key: c.id, mine, drink: c.drink, place: c.place, position: c.position, at: Date.parse(c.createdAt), until: Date.parse(c.expiresAt), with: [] };
-    s.log.push(entry);
-  }
-  entry.with = entry.with.filter((id) => id !== friend);
-  if (coming) entry.with.push(friend);
-  else if (!entry.mine && !entry.with.length) s.log = s.log.filter((e) => e !== entry);
-  trim(s);
+/**
+ * Asking to join ("do you always drink alone?") only shows interest. It counts as drinking together once
+ * whoever asked has logged a drink of their own while the other check-in is running.
+ */
+function countJoined(s: State, me: string) {
+  const running = Object.values(s.checkins).filter((c) => Date.parse(c.expiresAt) > Date.now());
+  for (const c of running)
+    for (const r of c.responses) {
+      if (r.kind !== 'coming' || (c.userId !== me && r.userId !== me)) continue;
+      const own = running.find((o) => o.userId === r.userId && o.id !== c.id);
+      if (!own) continue;
+      // Yours: they turned up. Theirs: your own drink is the one you had as their guest.
+      const hosting = c.userId === me;
+      const entry = s.log.find((e) => e.key === (hosting ? c.id : own.id));
+      const other = hosting ? r.userId : c.userId;
+      if (!entry) continue;
+      if (!hosting) entry.mine = false;
+      if (!entry.with.includes(other)) entry.with.push(other);
+    }
 }
 
 // Entries can be added for the past, so the oldest ones go first, not the ones added first.
@@ -282,6 +293,12 @@ export function createLink(relays: string[]) {
   })();
   return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
 }
+
+/** A notification is put into words by the other phone, which cannot filter: swear words stay here. */
+const polite = (note: PushNote): PushNote => ({
+  ...note, name: clean(note.name), place: note.place && clean(note.place),
+  drink: note.drink && (clean(note.drink) || '…'),
+});
 
 const rude = () => t('Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.');
 
@@ -473,7 +490,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       return true;
     });
     const tokens = ring.flatMap((pk) => s.tokens?.[pk] ?? []).flat();
-    const call = () => push?.(tokens, note).catch(() => {});
+    const call = () => push?.(tokens, polite(note)).catch(() => {});
     if (atOnce) return call();
     rings.push(call);
   };
@@ -486,7 +503,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     const deliverAt = m.startsAt - HOUR;
     if (on && deliverAt < Date.now() + 60_000) return;
     const note = { kind: 'reminder' as const, from: m.host, name: m.mine ? s.name : m.hostName, drink: m.title, place: m.place, at: m.startsAt, key, deliverAt, ...(!on && { cancel: true }) };
-    push?.(tokens, note)?.catch?.(() => {});
+    push?.(tokens, polite(note))?.catch?.(() => {});
   };
 
   /** What this friend is told: your wishes for everybody plus what you switched off for them alone. */
@@ -684,6 +701,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
+    if (m.t === 'zimmermann') s.zimmermann = [...new Set([...(s.zimmermann ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'unlocked') (s.unlockedBy ??= {})[from] = every(m.icons);
     // Always the whole list, so that deleting and switching off reach the friend too.
     if (m.t === 'history' && Array.isArray(m.entries) && m.at >= (s.histories[from]?.at ?? 0)) {
@@ -732,17 +750,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     if (m.t === 'decision') {
       const c = s.checkins[`${from}:${text(m.id, 20)}`];
       if (!c) return;
-      if (m.user === me) meet(s, c, false, from, m.ok === true);
       decided(s, c, text(m.user, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.ok === true, m.at);
     }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
       if (c && m.kind === 'ask') c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: 'ask', at: m.at }];
-      if (c && m.kind === 'none') {
-        meet(s, c, true, from, false);
-        c.responses = c.responses.filter((r) => r.userId !== from);
-      }
-      if (c && (m.kind === 'coming' || m.kind === 'cheers')) meet(s, c, true, from, m.kind === 'coming');
+      if (c && m.kind === 'none') c.responses = c.responses.filter((r) => r.userId !== from);
       if (c && (m.kind === 'coming' || m.kind === 'cheers'))
         c.responses = [...c.responses.filter((r) => r.userId !== from), { userId: from, name: contact.name, kind: m.kind, at: m.at }];
     }
@@ -852,6 +865,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       await publishProfile();
       return empty();
     }
+    countJoined(s, me);
     linkTogether(s.log, s.histories);
     await syncLog(sk, s).catch(() => {});
     await save(s);
@@ -1202,6 +1216,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],
         };
+        countJoined(s, me);
         await shareHistory(sk, s);
         await wake(s, audience, { kind: 'checkin', from: me, name: s.name, drink, place, spot: !!position, at: createdAt },
           place ?? (position ? `${position.lat.toFixed(3)},${position.lng.toFixed(3)}` : ''));
@@ -1238,7 +1253,6 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         // Your friends see where you are now, if they can see that check-in.
         const others = friendPubkeys(s).filter((pk) => pk !== c.userId);
         await tell(sk, s, { t: 'response', id: key.split(':')[1], kind: kind ?? 'none', name: s.name, to: c.userId }, others);
-        meet(s, c, false, c.userId, kind === 'coming');
         await shareHistory(sk, s);
         if (kind) await wake(s, [c.userId], { kind, from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
@@ -1259,7 +1273,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
         await tell(sk, s, note, friendPubkeys(s).filter((pk) => pk !== userId));
         decided(s, c, userId, asked.name, ok, Date.now());
-        meet(s, c, true, userId, ok);
+        countJoined(s, me);
         await shareHistory(sk, s);
         await wake(s, [userId], { kind: ok ? 'accepted' : 'declined', from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });
       }),
@@ -1274,6 +1288,14 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
         await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
       }),
+    zimmermann: (id) =>
+      act(async (sk, s) => {
+        if (s.friends[id]?.state !== 'friend') return;
+        if (await quiet?.()) throw new Error(t('Im Testmodus wird nichts an Freunde geschickt.'));
+        // Kept long on the relays: somebody who just left may not look for a while.
+        await send(sk, s, id, { t: 'zimmermann' });
+        await wake(s, [id], { kind: 'zimmermann', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
+      }),
     dismissScolds: () =>
       act(async (sk, s) => {
         s.scoldsSeen = Date.now();
@@ -1283,6 +1305,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     scolds: () =>
       read((s) => ({
         given: s.scoldsGiven?.length ?? 0,
+        zimmermann: s.zimmermann?.length ?? 0,
         got: s.scoldsGot?.length ?? 0,
         today: (s.scoldsGot ?? []).flatMap((mark) => {
           const [day, id] = mark.split('|');

@@ -9,7 +9,7 @@ import { getBody, getHome, getSpots } from './prefs';
 
 export async function badgeInput(me: Profile) {
   const [log, friends, home, body, spots, scolds, hosted] = await Promise.all([api.history(), api.friends(), getHome(), getBody(), getSpots(), api.scolds(), api.hosted()]);
-  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && f.id !== 'test').length, scoldsGiven: scolds.given, scoldsGot: scolds.got, hosted };
+  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && f.id !== 'test').length, scoldsGiven: scolds.given, scoldsGot: scolds.got, zimmermann: scolds.zimmermann, hosted };
   return { log, home, facts };
 }
 

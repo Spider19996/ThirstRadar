@@ -30,8 +30,9 @@ self.addEventListener('fetch', (event) => {
 async function nameFor(note) {
   try {
     const cached = await (await caches.open('notify')).match('names.json');
-    const { mode, names } = cached ? await cached.json() : {};
-    if (mode !== 'username' && names?.[note.from]) return names[note.from];
+    const { mode, names, own } = cached ? await cached.json() : {};
+    const known = (mode === 'username' ? own : names)?.[note.from];
+    if (known) return known;
   } catch {}
   return note.name;
 }
@@ -73,6 +74,8 @@ function words(note, german) {
     return { title: `${note.drink} ${name}`, body: german ? 'zeigt eine neue Stimmung.' : 'shows a new mood.' };
   if (note.kind === 'scold')
     return { title: german ? `👆 ${name} tadelt dich` : `👆 ${name} tells you off`, body: german ? 'Vergessen, dein Getränk einzutragen?' : 'Forgot to log your drink?' };
+  if (note.kind === 'zimmermann')
+    return { title: german ? `🫥 ${name}: Du hast den Zimmermann gemacht` : `🫥 ${name}: You pulled a Zimmermann`, body: german ? 'Einfach abgehauen, ohne was zu sagen.' : 'Left without saying a word.' };
   if (note.kind === 'ask')
     return { title: german ? `🥲 ${name} fragt: Trinkst du immer alleine?` : `🥲 ${name} asks: Do you always drink alone?`, body: german ? 'Tippe, um zu antworten.' : 'Tap to answer.' };
   if (note.kind === 'accepted')

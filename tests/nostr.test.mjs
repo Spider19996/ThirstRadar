@@ -13,7 +13,7 @@ import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/l
 import { BASE_DRINKS, sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
 import { beerRanking, beersThisMonth, duration, parseWhen, ranking } from '../src/lib/stats.ts';
-import { atOneSpot, linkTogether } from '../src/lib/together.ts';
+import { atOneSpot, linkTogether, withCompany } from '../src/lib/together.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
@@ -65,7 +65,11 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal((await anna.api.friends())[0].name, 'Robin');
   assert.ok(!JSON.stringify(relay.events).includes('Dulli'));
 
-  const [entry] = await robin.api.history();
+  // Being let in is only interest; it counts once Anna logs a drink herself.
+  assert.equal((await robin.api.history())[0].with.length, 0);
+  assert.equal((await anna.api.history()).length, 0);
+  await anna.api.checkIn({ drink: 'Radler' });
+  const entry = (await robin.api.history()).find((e) => e.drink === 'Bier');
   assert.deepEqual([entry.mine, entry.with.length], [true, 1]);
   assert.equal(ranking(await robin.api.history(), await robin.api.friends())[0].together, 1);
   assert.equal((await anna.api.history()).length, 1);
@@ -121,7 +125,8 @@ test('friends, check-in, answer, restore and block without a server', async () =
 
   await robin.api.removeFriend((await robin.api.friends())[0].id);
   assert.equal((await anna.api.friends()).length, 0);
-  assert.equal((await anna.api.activeCheckins()).length, 0);
+  // Only Anna's own round is left.
+  assert.deepEqual((await anna.api.activeCheckins()).map((c) => c.drink), ['Radler']);
 });
 
 test('an old code stops working after renewing it', async () => {
@@ -247,7 +252,7 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= 500);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 1 });
   const drunk = drinking();
   assert.ok(drunk.length <= 500, `${drunk.length}`);
   // Half a year in a row, for the longest streak.
@@ -396,6 +401,15 @@ test('everybody at a spot shows up for mutual friends, and leaves it by reportin
   assert.deepEqual(await where(), { Micha: 50, Robin: 51 });
 });
 
+test('company stays when the next drink is added', () => {
+  const position = { lat: 50, lng: 8 };
+  const old = { userId: 'me', position, responses: [{ userId: 'anna', kind: 'coming' }, { userId: 'ben', kind: 'cheers' }] };
+  const next = { userId: 'me', position, responses: [] };
+  assert.deepEqual(withCompany(next, [next, old]).map((r) => r.userId), ['anna']);
+  const elsewhere = { userId: 'me', position: { lat: 51, lng: 8 }, responses: [] };
+  assert.deepEqual(withCompany(elsewhere, [elsewhere, old]), []);
+});
+
 test('one line for each drink at a spot', () => {
   const at = { lat: 50, lng: 8 };
   const [spot] = groupMarkers([['Micha', 'Bier'], ['Anna', 'Wein'], ['Robin', 'Bier']].map(([name, drink]) => ({ ...at, name, drink })));
@@ -488,6 +502,38 @@ test('two friends: badges, drinking together and held-back notifications', async
   assert.deepEqual(rings, []);
   await a.checkIn({ drink: 'Bier', position });
   assert.equal(rings.filter((n) => n.kind === 'checkin').length, 1);
+});
+
+test('swear words do not travel in a notification', async () => {
+  const rings = [];
+  const make = async (name, push) => {
+    const api = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], push });
+    await api.createAccount();
+    await api.saveProfile(name);
+    let profile;
+    api.watchSession((p) => (profile = p));
+    await new Promise((r) => setTimeout(r, 50));
+    return { api, code: () => profile.friendCode };
+  };
+  const ada = await make('Ada', async (_, note) => void rings.push(note));
+  const bo = await make('Bo');
+  await bo.api.requestFriend(ada.code());
+  await ada.api.acceptFriend((await ada.api.friends())[0].id);
+  await bo.api.registerPushToken('https://fcm.googleapis.com/x');
+  await ada.api.friends();
+  await ada.api.checkIn({ drink: 'Bier', place: 'Arschloch' });
+  assert.equal(rings.at(-1).place, '');
+  assert.equal(rings.at(-1).drink, 'Bier');
+});
+
+test('a friend can award leaving without a word', async () => {
+  const [ada, bo] = [await account('Ada'), await account('Bo')];
+  await bo.api.requestFriend(ada.code());
+  await ada.api.acceptFriend((await ada.api.friends())[0].id);
+  await bo.api.friends();
+  await ada.api.zimmermann((await ada.api.friends())[0].id);
+  await ada.api.zimmermann((await ada.api.friends())[0].id);
+  assert.equal((await bo.api.scolds()).zimmermann, 1);
 });
 
 test('scolding counts once a day however often it is done, and test mode keeps friends out', async () => {

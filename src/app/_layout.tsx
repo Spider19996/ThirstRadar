@@ -16,6 +16,8 @@ import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
 import { SpotWatch } from '@/ui/SpotWatch';
+import { QuickBeer } from '@/ui/QuickBeer';
+import { useOpenOnOverview } from '@/lib/opened';
 
 function Screens() {
   const profile = useSession();
@@ -31,6 +33,8 @@ function Screens() {
     if (!path.startsWith('/add/')) router.push({ pathname: '/add/[code]', params: { code: invite.current } });
     invite.current = undefined;
   }, [ready, landing, path]);
+
+  useOpenOnOverview(ready && !landing);
 
   useEffect(() => {
     if (!ready) return;
@@ -53,6 +57,7 @@ function Screens() {
   return (
     <>
       {ready && <SpotWatch key={userId} />}
+      {ready && <QuickBeer />}
       {ready && <BadgeWatch key={`badges-${userId}`} />}
       <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
         <Stack.Protected guard={!profile}>

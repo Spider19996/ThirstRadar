@@ -34,6 +34,8 @@ In German it is called **DurstRadar**.
 - Check in with drink, place and location; friends answer "I'm in" or "Cheers"
 - Ask a friend to join theirs: "Do you always drink alone?"
 - Notifications that say who, what, where and when
+- Share your round with any other app
+- Android app: a quick settings tile that announces a beer
 - Your own places ask you to check in when you arrive (while the app is open)
 
 ### 👥 Friends

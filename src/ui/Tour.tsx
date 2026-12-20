@@ -21,7 +21,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.', target: 'tour-checkin', look: true },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
     { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
-    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen oder fragen, ob du mitkommen darfst.', target: 'tour-tab-now-now', look: true },
+    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen oder fragen, ob du mitkommen darfst. Deine eigene Runde schickst du mit „Status teilen“ weiter. Für die Abzeichen zählt ihr erst als zusammen, wenn beide ein Getränk eingetragen haben.', target: 'tour-tab-now-now', look: true },
     { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-tab-now-plans' },
   ],
   '/#plans': [
@@ -43,7 +43,7 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/friends': [
     { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.', target: 'tour-tab-friends-list', look: true },
-    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn.', target: 'tour-scold', look: true },
+    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn. Ist er ohne ein Wort abgehauen, verleihst du ihm dort „Den Zimmermann machen“.', target: 'tour-scold', look: true },
     { text: 'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-tab-friends-add' },
   ],
   '/friends#add': [
@@ -76,7 +76,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.', target: 'tour-profile-card', look: true },
     { text: 'Sichere unter „Konto und Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.', target: 'tour-menu-account', look: true },
     { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.', target: 'tour-menu-privacy', look: true },
-    { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob.', target: 'tour-menu-body', look: true },
+    { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob. Tippe auf der Übersicht auf den Wert, um den Verlauf als Kurve zu sehen.', target: 'tour-menu-body', look: true },
     { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.', target: 'tour-menu-look', look: true },
   ],
 };

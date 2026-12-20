@@ -66,7 +66,7 @@ const advent = (d: Date) => {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
@@ -734,6 +734,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '📮', 'Brieffreund', '10 Freunde in deiner Liste', facts?.friends ?? 0, 10],
     ],
     'Tadel': [
+      ['Mittel', '🫥', 'Den Zimmermann machen', 'Ohne ein Wort abgehauen (verleiht dir ein Freund)', facts?.zimmermann ?? 0, 1],
       ['Leicht', '👆', 'Ermahner', '1-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 1],
       ['Mittel', '🧐', 'Oberlehrer', '10-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 10],
       ['Schwer', '👮', 'Sittenwächter', '50-mal getadelt (je Freund zählt einmal am Tag)', facts?.scoldsGiven ?? 0, 50],

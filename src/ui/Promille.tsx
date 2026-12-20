@@ -4,10 +4,11 @@ import { locale, t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { clearSips, getBody, getSips, removeLastSip } from '@/lib/prefs';
 import { promille, soberAt, type Body, type Sip } from '@/lib/promille';
-import { Button, Card, Chip, confirm, T } from '.';
+import { Button, Card, Chip, confirm, T, useColors } from '.';
 
 export function Promille({ changed }: { changed: number }) {
   const [state, setState] = useState<{ sips: Sip[]; body: Body | null; now: number }>({ sips: [], body: null, now: 0 });
@@ -41,6 +42,7 @@ export function Promille({ changed }: { changed: number }) {
       )}
       {open && (
         <>
+      {body && <Curve sips={sips} body={body} now={now} />}
       <T dim>{t('{drinks} in 24 h. Grobe Schätzung, kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.', {
         drinks: sips.length === 1 ? t('1 alkoholisches Getränk') : t('{n} alkoholische Getränke', { n: sips.length }),
       })}</T>
@@ -51,5 +53,61 @@ export function Promille({ changed }: { changed: number }) {
         </>
       )}
     </Card>
+  );
+}
+
+const HEIGHT = 110;
+const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+const permille = (v: number) => `${v.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`;
+
+/** From the first drink until sober: solid up to now, dashed for what is still to come. Touch it to read any time. */
+function Curve({ sips, body, now }: { sips: Sip[]; body: Body; now: number }) {
+  const colors = useColors();
+  const [width, setWidth] = useState(0);
+  const [touched, setTouched] = useState<number>();
+  const start = Math.min(...sips.map((s) => s.at));
+  const end = Math.max(soberAt(sips, body, now) ?? now, now + 60_000);
+  // Evenly spaced, plus the moments just before and after each drink, so that the steps are sharp.
+  const times = [...new Set([...Array.from({ length: 61 }, (_, i) => start + ((end - start) * i) / 60), ...sips.flatMap((s) => [s.at - 1, s.at]), now])]
+    .filter((at) => at >= start && at <= end)
+    .sort((a, b) => a - b);
+  const points = times.map((at) => ({ at, v: promille(sips, body, at) }));
+  const peak = Math.max(0.5, ...points.map((p) => p.v));
+  const x = (at: number) => 5 + ((at - start) / (end - start)) * (width - 10);
+  const y = (v: number) => 5 + (1 - v / peak) * (HEIGHT - 10);
+  const path = (list: typeof points) => list.map((p, i) => `${i ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
+  const at = touched ?? now;
+  const read = (e: { nativeEvent: { locationX: number } }) =>
+    setTouched(Math.min(end, Math.max(start, start + ((e.nativeEvent.locationX - 5) / (width - 10)) * (end - start))));
+  return (
+    <View style={{ gap: 4 }}>
+      <T dim>{`${touched === undefined ? t('Jetzt') : clock(at)}: ${permille(promille(sips, body, at))} · ${t('Höchstwert {value}', { value: permille(Math.max(...points.map((p) => p.v))) })}`}</T>
+      <View
+        accessibilityRole="image"
+        accessibilityLabel={t('Verlauf des geschätzten Promillewerts')}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={read}
+        onResponderMove={read}
+        onResponderRelease={() => setTouched(undefined)}
+        onResponderTerminate={() => setTouched(undefined)}
+        style={{ height: HEIGHT }}>
+        {width > 0 && (
+          <View pointerEvents="none">
+            <Svg width={width} height={HEIGHT}>
+              <Line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke={colors.dim} strokeWidth={1} opacity={0.4} />
+              <Path d={path(points.filter((p) => p.at <= now))} stroke={colors.accent} strokeWidth={2} fill="none" />
+              <Path d={path(points.filter((p) => p.at >= now))} stroke={colors.accent} strokeWidth={2} strokeDasharray="5 5" fill="none" />
+              <Line x1={x(at)} x2={x(at)} y1={0} y2={HEIGHT} stroke={colors.dim} strokeWidth={1} opacity={0.5} />
+              <Circle cx={x(at)} cy={y(promille(sips, body, at))} r={5} fill={colors.accent} stroke={colors.card} strokeWidth={2} />
+            </Svg>
+          </View>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <T dim>{clock(start)}</T>
+        <T dim>{clock(end)}</T>
+      </View>
+    </View>
   );
 }

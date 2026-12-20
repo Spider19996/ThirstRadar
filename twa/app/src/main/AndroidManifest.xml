@@ -24,6 +24,18 @@
       </intent-filter>
     </activity>
 
+    <!-- A quick settings tile: one beer, without looking for the app. -->
+    <service
+      android:name=".BeerTileService"
+      android:label="Bier!"
+      android:icon="@drawable/ic_notification"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+
     <!-- The site's notifications appear as this app's. -->
     <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true">
       <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />

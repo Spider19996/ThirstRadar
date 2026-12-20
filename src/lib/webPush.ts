@@ -25,8 +25,10 @@ export async function subscribe(): Promise<string> {
 /** Leaves the names for the service worker, which builds the notification text and cannot read the app's storage. */
 export async function shareNotifyNames(friends: { id: string; name: string; ownName?: string }[], mode: 'nickname' | 'username') {
   if (typeof caches === 'undefined' || !webPushPossible()) return;
-  const names = Object.fromEntries(friends.filter((f) => f.ownName).map((f) => [f.id, f.name]));
-  await (await caches.open('notify')).put('names.json', new Response(JSON.stringify({ mode, names })));
+  // Every friend, as the app shows them: a name it filtered out must not come back through a notification.
+  const names = Object.fromEntries(friends.map((f) => [f.id, f.name]));
+  const own = Object.fromEntries(friends.map((f) => [f.id, f.ownName ?? f.name]));
+  await (await caches.open('notify')).put('names.json', new Response(JSON.stringify({ mode, names, own })));
 }
 
 /**

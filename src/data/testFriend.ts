@@ -114,6 +114,9 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     scold: async (id) => {
       if (id !== TEST_ID) return real.scold(id);
     },
+    zimmermann: async (id) => {
+      if (id !== TEST_ID) return real.zimmermann(id);
+    },
     friendHistory: async (id) => {
       if (id !== TEST_ID) return real.friendHistory(id);
       return [{ key: 'test:1', mine: true, drink: 'Bier', place: 'Stammkneipe', at: Date.now() - 24 * HOUR, with: [] }];

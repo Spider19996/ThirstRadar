@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
+import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState, useMemo } from 'react';
@@ -11,7 +12,7 @@ import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, lastPosition } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { useEffectsOff } from '@/lib/effects';
-import { atOneSpot } from '@/lib/together';
+import { atOneSpot, withCompany } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { playSound } from '@/lib/sounds';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
@@ -39,6 +40,23 @@ const RED = '#ef4444';
 const JOIN = '🥲 Trinkst du immer alleine?';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+
+/** Your round as text, for any other app. The spot on the map stays out of it. */
+async function shareStatus(c: Checkin, names: string[]) {
+  const text = [
+    t('🍻 Ich trinke gerade {drink}', { drink: t(c.drink) }),
+    c.place ? `📍 ${c.place}` : '',
+    names.length ? t('👥 mit {names}', { names: names.join(', ') }) : '',
+    t('🕒 seit {time} Uhr', { time: time(c.createdAt) }),
+    process.env.EXPO_PUBLIC_WEB_URL ?? '',
+  ].filter(Boolean).join('\n');
+  if (!navigator.share) {
+    await Clipboard.setStringAsync(text);
+    return notice(t('Status kopiert.'));
+  }
+  // Closing the share sheet rejects, which is fine.
+  await navigator.share({ text }).catch(() => {});
+}
 
 export default function Home() {
   const { width } = useWindowDimensions();
@@ -140,9 +158,17 @@ export default function Home() {
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
-        const answer = c.responses.find((r) => r.userId === me.id)?.kind;
+        const responses = withCompany(c, checkins);
+        const answer = responses.find((r) => r.userId === me.id)?.kind;
+        // Still yours from an earlier drink: nothing to take back on this one.
+        const carried = answer === 'coming' && !c.responses.some((r) => r.userId === me.id);
         const phone = friends.find((f) => f.id === c.userId)?.phone;
-        const there = c.responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers');
+        const there = responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers');
+        // Whoever is coming or checked in at the same spot, by the name they chose: nicknames are only for you.
+        const along = [...new Set([...there.filter((r) => r.kind === 'coming').map((r) => r.userId), ...group.map((o) => o.userId)])]
+          .filter((id) => id !== c.userId)
+          .map((id) => friends.find((f) => f.id === id))
+          .flatMap((f) => (f ? [f.ownName ?? f.name] : []));
         const reply = (kind: ResponseKind) => act(api.respond(c.id, answer === kind ? null : kind));
         return (
           <Card key={c.id} effect={wornEffect(c.badges)}>
@@ -181,15 +207,15 @@ export default function Home() {
                 ))}
               </View>
             )}
-            {(!mine || c.position) && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+                {mine && <Chip wide label={`📤 ${t('Status teilen')}`} onPress={() => shareStatus(c, along)} />}
                 {!mine && (
                   <>
                     <Chip
                       wide
                       label={t(answer === 'coming' ? '✓ Du bist dabei' : answer === 'ask' ? '⏳ Angefragt' : answer === 'declined' ? '🔒 Jap, Privatparty' : JOIN)}
                       selected={answer === 'coming' || answer === 'ask'}
-                      onPress={() => (answer === 'declined' ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
+                      onPress={() => (answer === 'declined' || carried ? undefined : act(api.respond(c.id, answer === 'coming' || answer === 'ask' ? null : 'ask')))}
                     />
                     {/* Narrow phones keep just the mug when other buttons share the row. */}
                     <Chip {...(width < 420 && (phone || c.position) ? { icon: '🍺', label: t('Prost') } : { label: `🍺 ${t('Prost')}` })} selected={answer === 'cheers'} onPress={() => reply('cheers')} />
@@ -197,8 +223,7 @@ export default function Home() {
                   </>
                 )}
                 {c.position && <Chip icon="🗺️" label={t('Auf der Karte zeigen')} onPress={() => router.push({ pathname: '/map', params: { focus: c.id } })} />}
-              </View>
-            )}
+            </View>
           </Card>
         );
         });

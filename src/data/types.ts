@@ -21,7 +21,7 @@ export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace
 export const NOTIFY_GROUPS = [
   ['checkin', '🍻', 'Check-ins', ['checkin', 'retract']],
   ['mood', '🙂', 'Stimmung', ['mood']],
-  ['scold', '👆', 'Tadel', ['scold']],
+  ['scold', '👆', 'Tadel', ['scold', 'zimmermann']],
   ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
   ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
   ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEdit', 'meetupEnd', 'rsvp']],
@@ -126,7 +126,9 @@ export interface Api {
   /** Called after news was fetched from the relays. */
   onSynced(cb: () => void): () => void;
   /** How often you scolded and were scolded, and who did today. */
-  scolds(): Promise<{ given: number; got: number; today: string[] }>;
+  scolds(): Promise<{ given: number; got: number; zimmermann: number; today: string[] }>;
+  /** Gives a friend who left without saying anything the badge for it. */
+  zimmermann(id: string): Promise<void>;
   moods(): Promise<Mood[]>;
   /** `null` takes it away. */
   setMood(emoji: string | null, hours: number): Promise<void>;
