@@ -29,6 +29,8 @@ export type TestFriend = {
   /** Your answer to their check-in, and theirs to yours once you decided. */
   answer?: ResponseKind;
   answerEmoji?: string;
+  /** When you said they had left without a word. */
+  gone?: number;
   decided?: boolean;
   /** How many more test people are checked in with them, at the same spot as your own check-in (0 to 2). */
   mates?: number;
@@ -93,6 +95,10 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       const [state, f] = await Promise.all([real.scolds(), on()]);
       return f?.scolds ? { ...state, today: [...state.today, shown(f)] } : state;
     },
+    gone: async () => {
+      const [list, f] = await Promise.all([real.gone(), on()]);
+      return f?.gone && Date.now() - f.gone < 12 * HOUR ? [{ userId: TEST_ID, name: shown(f), at: f.gone }, ...list] : list;
+    },
     respond: async (id, kind, emoji) => {
       if (id !== TEST_ID) return real.respond(id, kind, emoji);
       const f = await setTestFriend({ answer: kind ?? undefined, answerEmoji: emoji });
@@ -117,6 +123,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     },
     zimmermann: async (id) => {
       if (id !== TEST_ID) return real.zimmermann(id);
+      await setTestFriend({ gone: Date.now() });
     },
     friendHistory: async (id) => {
       if (id !== TEST_ID) return real.friendHistory(id);
