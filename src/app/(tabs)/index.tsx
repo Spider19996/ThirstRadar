@@ -68,7 +68,7 @@ export default function Home() {
   const [friends] = useData<Friend[]>(loadFriends, []);
   // The check-in whose emoji menu is open.
   const [cheering, setCheering] = useState<string>();
-  const [gone] = useData<{ userId: string; name: string; at: number }[]>(loadGone, []);
+  const [gone, reloadGone] = useData<{ userId: string; name: string; at: number }[]>(loadGone, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
   const colors = useColors();
@@ -138,6 +138,15 @@ export default function Home() {
           </Pressable>
         </View>
       )}
+      {gone.length > 0 && (
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
+          <Text style={{ fontSize: 28 }}>🫥</Text>
+          <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{goneText(gone, me.id)}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => act(api.dismissGone().then(reloadGone))}>
+            <Text style={{ color: RED, fontSize: 20 }}>✕</Text>
+          </Pressable>
+        </View>
+      )}
       {/* Somebody waiting for your answer belongs at the top, not inside your own card. */}
       {checkins.filter((c) => c.userId === me.id).flatMap((c) => c.responses.filter((r) => r.kind === 'ask').map((r) => (
         <View key={`${c.id}-${r.userId}`} accessibilityRole="alert" style={{ gap: 10, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
@@ -159,14 +168,6 @@ export default function Home() {
           <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>
         </View>
       )}
-      {view === 'now' && gone.map((g) => (
-        <Card key={`gone-${g.userId}`}>
-          <T>
-            {g.userId === me.id ? t('🫥 Du hast den Zimmermann gemacht') : t('🫥 {name} hat den Zimmermann gemacht', { name: g.name })}
-            {` (${time(new Date(g.at).toISOString())})`}
-          </T>
-        </Card>
-      ))}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
@@ -357,6 +358,18 @@ export default function Home() {
 
 const load = () => api.activeCheckins();
 const loadGone = () => api.gone();
+
+/** One sentence for everybody who has left: "A, B und C haben den Zimmermann gemacht". */
+function goneText(gone: { userId: string; name: string }[], me: string) {
+  const mine = gone.some((g) => g.userId === me);
+  if (gone.length === 1) return mine ? t('Du hast den Zimmermann gemacht') : t('{name} hat den Zimmermann gemacht', { name: gone[0].name });
+  // You come first, as in "Du und Lena habt …".
+  const names = gone.filter((g) => g.userId !== me).map((g) => g.name);
+  if (mine) names.unshift(t('Du'));
+  const last = names.pop()!;
+  const list = t('{names} und {last}', { names: names.join(', '), last });
+  return mine ? t('{names} habt den Zimmermann gemacht', { names: list }) : t('{names} haben den Zimmermann gemacht', { names: list });
+}
 
 /** One button in two halves: a tap sends the cheers, the arrow picks another emoji. */
 function CheersChip({ mug, label, compact, selected, open, onPress, onMore }: { mug: string; label: string; compact: boolean; selected: boolean; open: boolean; onPress: () => unknown; onMore: () => unknown }) {

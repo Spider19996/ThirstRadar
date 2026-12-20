@@ -547,6 +547,8 @@ test('a friend can award leaving without a word', async () => {
   await ada.api.zimmermann((await ada.api.friends()).find((f) => f.name === 'Bo').id);
   assert.deepEqual((await cy.api.gone()).map((g) => g.name), ['Bo']);
   assert.equal((await cy.api.scolds()).zimmermann, 0);
+  await cy.api.dismissGone();
+  assert.deepEqual(await cy.api.gone(), []);
 });
 
 test('scolding counts once a day however often it is done, and test mode keeps friends out', async () => {

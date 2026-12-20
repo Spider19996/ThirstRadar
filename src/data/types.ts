@@ -121,6 +121,7 @@ export interface Api {
   scold(id: string): Promise<void>;
   /** Takes note of being told off; the notice goes away until somebody does it again. */
   dismissScolds(): Promise<void>;
+  dismissGone(): Promise<void>;
   /** How often you said "come over". */
   hosted(): Promise<number>;
   /** Called after news was fetched from the relays. */

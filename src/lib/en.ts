@@ -1797,8 +1797,6 @@ export const en: Record<string, string> = {
   'Verlauf des geschätzten Promillewerts': 'Course of the estimated blood alcohol level',
   '🫥 Zimmermann gemacht': '🫥 Pulled a Zimmermann',
   '{name} ist abgehauen, ohne was zu sagen? Alle deine Freunde sehen das, und es zählt für die Zimmermann-Abzeichen.': 'Did {name} leave without saying anything? All your friends see it, and it counts for the Zimmermann badges.',
-  '🫥 Du hast den Zimmermann gemacht': '🫥 You pulled a Zimmermann',
-  '🫥 {name} hat den Zimmermann gemacht': '🫥 {name} pulled a Zimmermann',
   'Emoji zum Prost wählen': 'Pick an emoji for your cheers',
   'Zimmermann-Sockenschleicher': 'Zimmermann sock sneaker',
   'Zimmermann-Schleichschüler': 'Zimmermann sneaking student',
@@ -1814,4 +1812,9 @@ export const en: Record<string, string> = {
   '15-mal ohne ein Wort abgehauen (ein Freund meldet es, zählt einmal am Tag)': 'Left without a word 15 times (a friend reports it, counts once a day)',
   '25-mal ohne ein Wort abgehauen (ein Freund meldet es, zählt einmal am Tag)': 'Left without a word 25 times (a friend reports it, counts once a day)',
   '50-mal ohne ein Wort abgehauen (ein Freund meldet es, zählt einmal am Tag)': 'Left without a word 50 times (a friend reports it, counts once a day)',
+  'Du hast den Zimmermann gemacht': 'You pulled a Zimmermann',
+  '{name} hat den Zimmermann gemacht': '{name} pulled a Zimmermann',
+  '{names} und {last}': '{names} and {last}',
+  '{names} habt den Zimmermann gemacht': '{names} pulled a Zimmermann',
+  '{names} haben den Zimmermann gemacht': '{names} pulled a Zimmermann',
 };

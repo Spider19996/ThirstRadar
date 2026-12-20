@@ -32,6 +32,8 @@ type Body =
   /** `to` is set in the copy for your own devices. */
   | { t: 'scold'; to?: string }
   | { t: 'scoldsSeen' }
+  /** Between your own devices: you have seen who left. */
+  | { t: 'goneSeen' }
   /** A friend says you left without a word. `to` is set in the copy for your own devices. */
   | { t: 'zimmermann'; to?: string }
   /** Tells everybody else that `who` did that. A type of its own: nobody may take it for theirs. */
@@ -71,7 +73,7 @@ type Message = Body & { at: number };
 /** What this version can read. Anything else comes from a newer one and is left unread on the relays
  * for when this device has updated, instead of being thrown away. */
 const KNOWN: Record<Body['t'], true> = {
-  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, zimmermann: true, gone: true,
+  request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, goneSeen: true, zimmermann: true, gone: true,
   meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
   invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
@@ -627,6 +629,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       if (m.mutes && typeof m.mutes === 'object') s.mutes = Object.fromEntries(Object.entries(m.mutes).map(([id, off]) => [id, wishes({ off }).off ?? []]).filter(([, off]) => off.length));
     }
     if (m.t === 'gone') left(s, m.who, m.name, m.at);
+    // Only what was there when it was tapped away: somebody may have left since.
+    if (m.t === 'goneSeen') s.gone = Object.fromEntries(Object.entries(s.gone ?? {}).filter(([, g]) => g.at > m.at));
     if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
     if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
@@ -1326,6 +1330,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
           .filter(([, g]) => g.at > Date.now() - GONE_FOR)
           .map(([userId, g]) => ({ userId, name: s.friends[userId]?.nickname || s.friends[userId]?.name || g.name, at: g.at }))
           .sort((a, b) => b.at - a.at);
+      }),
+    dismissGone: () =>
+      act(async (sk, s) => {
+        s.gone = {};
+        await toMyDevices(sk, s, { t: 'goneSeen' }, 24 * 3600).catch(() => {});
       }),
     dismissScolds: () =>
       act(async (sk, s) => {
