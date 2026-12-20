@@ -170,7 +170,7 @@ export default function Friends() {
               )}
               {menu.state === 'friend' && (
                 <Button
-                  title={t('🫥 Den Zimmermann machen')}
+                  title={t('🫥 Zimmermann gemacht')}
                   secondary
                   onPress={() => {
                     const { id, name } = menu;

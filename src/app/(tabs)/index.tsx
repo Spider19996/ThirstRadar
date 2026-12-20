@@ -293,7 +293,8 @@ export default function Home() {
             )}
           </ScrollView>
         )}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        {/* One button in two halves: announce the usual, or open the arrow for something else. */}
+        <View style={{ flexDirection: 'row', alignItems: 'stretch', borderRadius: 999, backgroundColor: colors.accent }}>
           <View testID="tour-checkin" style={{ flex: 1 }}>
             <Button
               title={`🍻 ${t(drink)} · ${t('Bescheid sagen')}`}
@@ -323,14 +324,15 @@ export default function Home() {
               }}
             />
           </View>
+          <View style={{ width: 1, marginVertical: 10, backgroundColor: colors.onAccent, opacity: 0.35 }} />
           <Pressable
             accessibilityRole="button"
             testID="tour-more"
             accessibilityLabel={t('Mehr Getränke')}
             accessibilityState={{ expanded: more }}
             onPress={() => setMore(!more)}
-            style={({ pressed }) => ({ width: 48, alignSelf: 'stretch', borderRadius: 999, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-            <Chevron dir={more ? 'down' : 'up'} color={colors.text} />
+            style={({ pressed }) => ({ width: 52, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <Chevron dir={more ? 'down' : 'up'} color={colors.onAccent} />
           </Pressable>
         </View>
       </View>
@@ -367,7 +369,7 @@ function CheersChip({ mug, label, compact, selected, open, onPress, onMore }: { 
       </Pressable>
       <View style={{ width: 1, height: 20, backgroundColor: ink, opacity: 0.3 }} />
       <Pressable accessibilityRole="button" accessibilityLabel={t('Emoji zum Prost wählen')} accessibilityState={{ expanded: open }} onPress={onMore} style={({ pressed }) => [half(pressed), { minWidth: 32 }]}>
-        <Text style={text}>{open ? '▴' : '▾'}</Text>
+        <Chevron dir={open ? 'down' : 'up'} color={ink} size={18} />
       </Pressable>
     </View>
   );
