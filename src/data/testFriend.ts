@@ -50,6 +50,8 @@ export async function setTestFriend(change: Partial<TestFriend>) {
 const testing = async () => !!(await AsyncStorage.getItem('devQuiet'));
 const HOUR = 3_600_000;
 
+/** Their check-in runs out like a real one. */
+export const checkedIn = (f: TestFriend) => !!f.since && Date.now() < f.since + 4 * HOUR;
 const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
 const shown = (f: TestFriend) => f.nickname || f.name;
 const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
@@ -81,7 +83,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       if (!f) return list;
       const kind = f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts;
       const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: shown(f), kind }] } : c));
-      if (!(f.since && Date.now() < f.since + 4 * HOUR)) return mine;
+      if (!checkedIn(f)) return mine;
       // Together with you: everybody stands where your own check-in is, so that they show up as one group.
       const spot = f.mates ? (list.find((c) => c.userId === me().id)?.position ?? { lat: 50.1109, lng: 8.6821 }) : undefined;
       const people = [checkin(f, me()), ...MATES.slice(0, f.mates ?? 0).map((name, i) => checkin(f, me(), { id: `${TEST_ID}${i + 2}`, name }))];
