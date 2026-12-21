@@ -1,9 +1,9 @@
 # ThirstRadar roadmap
 
-As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devices.
+As of 2026-12-21. Called DurstRadar on German devices.
 
 ## 1. Frame
-- **A web app for a circle of friends**, on Android, iPhone (added to the home screen) and desktop. No stores.
+- **A web app for a circle of friends**, on Android and iPhone (added to the home screen) and on desktop. **Web app only, no stores and no APK**: the Android shell was dropped on 2026-12-21. A native Android app (own notifications and location) is not planned.
 - **No server of its own**, apart from a tiny push forwarder that sees no content. Messages are end-to-end encrypted (NIP-44, wrapped as in NIP-59) and stored on public Nostr relays.
 - **Account:** a key pair on the device, backed up as a key file or in a password manager. No reset.
 - **GPL-3.0-or-later.** Expo/React Native for web, TypeScript.
@@ -44,12 +44,19 @@ As of 2026-12-13. Package `org.durstradar.app`, called DurstRadar on German devi
 | German and English | 7 | 🟡 |
 | Home, key file backup | 1 | 🟡 |
 | Offline indicator, more languages | 7 | ⬜ |
-| Several accounts on one device | 1 | 🟡 |
+| Several accounts on one device, sign out all other devices | 1 | 🟡 |
+| Guided tutorial that points at the controls, per account | 7 | 🟡 |
+| Notifications per friend and per kind, limit per kind | 2 | 🟡 |
+| Cheers with any emoji, share your round with other apps | 1 | 🟡 |
+| "Pulled a Zimmermann" (left without a word): red notice for everybody for one hour, can be taken back, badges in four levels | 6 | 🟡 |
+| Own sound played when you tell your friends (stays on the device) | 5 | 🟡 |
+| Test friend and test mode (developer menu) | 7 | ✅ |
 
 ## 3. Next
-- Try push on a real Android phone and iPhone.
+- Try push on a real Android phone and iPhone (installed from Chrome or the home screen).
+- Check the new app icon (glasses on a full navy square) on a real Android launcher and an iPhone.
 - A new check-in should end the previous one.
-- Offline indicator, quiet hours, meetups with a time.
+- Offline indicator, quiet hours.
 
 ## 4. Testing
 `npm test`: two-person flows against an in-process relay (also checks that nothing on it is readable),
