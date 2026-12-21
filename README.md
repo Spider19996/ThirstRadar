@@ -95,11 +95,10 @@ npm run testmode    # terminal 2, then open http://localhost:8081 twice (one pri
 
 ## 🤝 Contributing
 
-Contributions are licensed under GPL-3.0-or-later with the additional permission in
-[`STORE-EXCEPTION.md`](STORE-EXCEPTION.md); by opening a pull request you agree to both. Source files
+Contributions are licensed under GPL-3.0-or-later; by opening a pull request you agree to that. Source files
 start with an SPDX header. Never commit keys or tokens. Everything in this repository is written in
 English.
 
 ## 📄 License
 
-[GPL-3.0-or-later](LICENSE) with a [store exception](STORE-EXCEPTION.md).
+[GPL-3.0-or-later](LICENSE)
