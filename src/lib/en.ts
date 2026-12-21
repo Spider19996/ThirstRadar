@@ -1790,8 +1790,6 @@ export const en: Record<string, string> = {
   '🕒 seit {time} Uhr': '🕒 since {time}',
   'Status kopiert.': 'Status copied.',
   'Status teilen': 'Share status',
-  '🍺 Bier gemeldet. Deine Freunde wissen Bescheid.': '🍺 Beer announced. Your friends know.',
-  '🍺 Bier wird in {n} s gemeldet': '🍺 Announcing a beer in {n} s',
   'Jetzt': 'Now',
   'Höchstwert {value}': 'Peak {value}',
   'Verlauf des geschätzten Promillewerts': 'Course of the estimated blood alcohol level',

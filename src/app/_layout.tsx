@@ -16,7 +16,6 @@ import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
 import { SpotWatch } from '@/ui/SpotWatch';
-import { QuickBeer } from '@/ui/QuickBeer';
 import { useOpenOnOverview } from '@/lib/opened';
 
 function Screens() {
@@ -57,7 +56,6 @@ function Screens() {
   return (
     <>
       {ready && <SpotWatch key={userId} />}
-      {ready && <QuickBeer />}
       {ready && <BadgeWatch key={`badges-${userId}`} />}
       <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
         <Stack.Protected guard={!profile}>
