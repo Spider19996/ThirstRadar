@@ -14,7 +14,7 @@ const origin = (url) => {
 };
 const relays = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
 const blossom = ['https://blossom.primal.net', 'https://cdn.nostrcheck.me', 'https://files.sovbit.host'];
-const tiles = ['https://tile.openstreetmap.org', 'https://server.arcgisonline.com', 'https://tile.opentopomap.org'];
+const tiles = ['https://a.basemaps.cartocdn.com', 'https://b.basemaps.cartocdn.com', 'https://c.basemaps.cartocdn.com', 'https://d.basemaps.cartocdn.com', 'https://server.arcgisonline.com', 'https://tile.opentopomap.org'];
 const policy = [
   "default-src 'self'",
   // The page and its chunks are all files of its own; the map page is made on the fly and has its script inline.

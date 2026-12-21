@@ -127,7 +127,7 @@ export const en: Record<string, string> = {
   'Und danke an alle Freunde, die die App ausprobiert und ehrlich gesagt haben, was nervt.': 'And thanks to all the friends who tried the app and honestly said what annoyed them.',
   'Hinweise': 'Notes',
   'Die Promille-Schätzung ist grob und kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.': 'The blood alcohol estimate is rough and can be far off. Never use it to decide whether you may drive.',
-  'Kartenkacheln kommen von OpenStreetMap, OpenTopoMap und Esri. Es gelten deren Nutzungsbedingungen.': 'Map tiles come from OpenStreetMap, OpenTopoMap and Esri. Their terms of use apply.',
+  'Kartenkacheln kommen von CARTO, OpenTopoMap und Esri. Es gelten deren Nutzungsbedingungen.': 'Map tiles come from CARTO, OpenTopoMap and Esri. Their terms of use apply.',
   'Nachrichten sind Ende-zu-Ende verschlüsselt und liegen auf öffentlichen Nostr-Relays. Die Relays garantieren nichts.': 'Messages are end-to-end encrypted and stored on public Nostr relays. The relays guarantee nothing.',
   'Freie Software': 'Free software',
   'Quellcode ansehen': 'View source code',
