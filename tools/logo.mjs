@@ -17,7 +17,7 @@ const art = `<defs>
   <mask id="head" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><circle cx="512" cy="400" r="372" fill="url(#fade)"/></mask>
 </defs>
 <path d="${pin}" fill="${navy}"/>
-<g mask="url(#head)"><image href="${source}" width="1024" height="1024" transform="translate(512 400) scale(${scale}) translate(-512 -450)"/></g>`;
+<g mask="url(#head)"><image href="${source}" width="1024" height="1024" transform="translate(512 400) scale(${scale}) translate(-512 -445)"/></g>`;
 
 // Themed icons get one colour only: the pin with two tilted glasses cut out.
 const glass = 'M-70-190H70L48 40L62 190H-62L-48 40Z';
@@ -37,3 +37,19 @@ png('splash-icon.png', svg(art, null), 512);
 // Android crops adaptive icons to the middle two thirds; this is the largest pin that survives a round mask.
 png('android-icon-foreground.png', svg(art, null, 0.68), 1024);
 png('android-icon-monochrome.png', svg(mono, null, 0.68), 1024);
+
+// Icons of the installed web app: the glasses alone on a full-bleed navy square, so that whatever mask
+// the launcher cuts (circle, squircle, square) leaves nothing but the picture. The maskable one keeps
+// everything inside the central 80 % circle.
+const fill = (s) => `<defs>
+  <radialGradient id="f2"><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <mask id="h2" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><circle cx="512" cy="512" r="${205 * s}" fill="url(#f2)"/></mask>
+</defs>
+<rect width="1024" height="1024" fill="${navy}"/>
+<g mask="url(#h2)"><image href="${source}" width="1024" height="1024" transform="translate(512 512) scale(${s}) translate(-512 -445)"/></g>`;
+const pub = (name, s, size) =>
+  writeFileSync(`${root}/public/${name}`, new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${fill(s)}</svg>`, { fitTo: { mode: 'width', value: size } }).render().asPng());
+pub('icon-maskable.png', 1.8, 512);
+pub('icon-512.png', 2, 512);
+pub('icon-192.png', 2, 192);
+pub('icon.png', 2, 1024);
