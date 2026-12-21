@@ -322,6 +322,16 @@ export function createLink(relays: string[]) {
   return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
 }
 
+/** The public key (hex) of a secret key as `nsec1…`, or null if it is none. */
+export function publicKeyOf(nsec: string): string | null {
+  try {
+    const decoded = nip19.decode(nsec.trim());
+    return decoded.type === 'nsec' ? getPublicKey(decoded.data) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A notification is put into words by the other phone, which cannot filter: swear words stay here. */
 const polite = (note: PushNote): PushNote => ({
   ...note, name: clean(note.name), place: note.place && clean(note.place),

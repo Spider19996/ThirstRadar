@@ -63,6 +63,18 @@ Once a day the app tells the forwarder that it is in use, as a hash of your acco
 back into it. The forwarder keeps that hash 30 days and only ever answers with the number of active users,
 which the app shows in the profile. It sees your IP address while doing so.
 
+## Limits
+- Public relays guarantee nothing and may throttle or delete. The app uses three; the friend list is also
+  stored as an encrypted backup.
+- Relays see IP address, time and recipient, not the content.
+- The encryption is unreviewed and has no forward secrecy: a stolen key can read stored old messages.
+- The key lives in the browser's storage: clearing site data deletes it, so save it (key file or password manager).
+- The estimate of blood alcohol is rough and can be far off. Never use it to decide whether you may drive.
+- Pictures from the feed are kept in the browser's cache. Safari outside the home screen may clear it after a
+  week without use; the servers then still have them for a while.
+- A page security policy limits where the app may send data (relays, the picture servers, the place search,
+  the forwarder); it cannot stop everything if the app's own code were tampered with.
+
 ## Third parties
 - Hosting: the app is served by GitHub Pages; GitHub sees your IP address when it loads.
 - Push forwarder and count of active users: Cloudflare.

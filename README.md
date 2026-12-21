@@ -17,7 +17,7 @@ In German it is called **DurstRadar**.
 </div>
 
 > [!NOTE]
-> Early development. German and English. Nobody has reviewed the encryption yet.
+> Early development. German, English, French, Spanish, Italian and Dutch. Nobody has reviewed the encryption yet.
 > For ages 16 and up (spirits are 18+ in Germany).
 
 ## 📱 Install
@@ -59,7 +59,7 @@ In German it is called **DurstRadar**.
 - There is no server of our own apart from a tiny forwarder for notifications, which cannot read them.
 - Relays see IP address, time and recipient, not the content.
 
-Details: [Privacy policy](PRIVACY.md) · Roadmap and limits: [PLAN.md](PLAN.md)
+Details, limits and risks: [Privacy policy](PRIVACY.md)
 
 ## 🛠️ Development
 

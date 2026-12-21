@@ -15,6 +15,11 @@ import type { Picture } from '../data/types.ts';
 export const SERVERS = ['https://blossom.primal.net', 'https://cdn.nostrcheck.me', 'https://files.sovbit.host'];
 
 const HEX = /^[0-9a-f]{64}$/;
+/** Pictures are fetched from these servers only (the page's content security policy allows nothing else). */
+const trusted = [...SERVERS];
+const known = (url: string) => trusted.some((server) => url.startsWith(`${server}/`));
+/** For tests: more servers whose addresses are believed. */
+export const trustServers = (more: string[]) => void trusted.push(...more);
 
 export async function sha256(bytes: Uint8Array) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
@@ -43,7 +48,7 @@ export async function upload(bytes: Uint8Array, size: { w: number; h: number }, 
       const answer = await res.json().catch(() => ({}));
       // A server that changed the file would serve something else than what friends check for.
       if (answer.sha256 && answer.sha256 !== x) throw new Error(`${server}: changed the file`);
-      return typeof answer.url === 'string' && answer.url.startsWith('https://') ? answer.url : `${server}/${x}`;
+      return typeof answer.url === 'string' && known(answer.url) ? answer.url : `${server}/${x}`;
     }),
   );
   const urls = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value as string] : []));
@@ -69,11 +74,11 @@ export async function download(picture: Picture): Promise<Uint8Array> {
   throw new Error('gone');
 }
 
-/** Checks an address that came from a friend: only https, and only what a picture needs. */
+/** Checks an address that came from a friend: only our picture servers, and only what a picture needs. */
 export function checkPicture(v: unknown): Picture | undefined {
   const p = v as Partial<Picture> | null;
   if (!p || typeof p !== 'object' || typeof p.x !== 'string' || !HEX.test(p.x) || !Array.isArray(p.urls)) return undefined;
-  const urls = p.urls.filter((u): u is string => typeof u === 'string' && u.length <= 300 && u.startsWith('https://')).slice(0, 6);
+  const urls = p.urls.filter((u): u is string => typeof u === 'string' && u.length <= 300 && known(u)).slice(0, 6);
   const w = Number(p.w);
   const h = Number(p.h);
   if (!urls.length || !(w > 0 && w <= 10_000) || !(h > 0 && h <= 10_000)) return undefined;

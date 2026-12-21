@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { createLink, createNostrApi, type Store } from './nostr';
+import { createLink, createNostrApi, publicKeyOf, type Store } from './nostr';
 import { loadTour, onTourChange } from '@/lib/tour';
 import { sendPush } from './push';
 import { withTestFriend } from './testFriend';
@@ -33,6 +33,7 @@ const extras: Store = {
 };
 
 export const startLink = () => createLink(DEFAULT_RELAYS);
+export { publicKeyOf };
 
 /** How often open screens refresh. */
 export const refreshMs = testRelay ? 4_000 : 15_000;

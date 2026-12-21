@@ -789,7 +789,8 @@ async function blossomServer(port) {
 
 test('a posted picture reaches friends, can be downloaded there unchanged, and can be taken back', async () => {
   const blossom = await blossomServer(7798);
-  const { upload, download, SERVERS } = await import('../src/lib/blossom.ts');
+  const { upload, download, SERVERS, trustServers } = await import('../src/lib/blossom.ts');
+  trustServers(['https://localhost:7798']);
   const robin = await account('Robin');
   const anna = await account('Anna');
   const eve = await account('Eve');

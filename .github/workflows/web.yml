@@ -33,6 +33,7 @@ jobs:
       # Deep links such as invite links load the app too; relative links must work from any path.
       - run: |
           sed -i -E "s#href=\"(manifest.json|icon.png)\"#href=\"/${{ github.event.repository.name }}/\1\"#g" dist/index.html
+          node tools/csp.mjs dist/index.html "${{ vars.PUSH_URL }}"
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v5

@@ -5,6 +5,15 @@ import { palette } from '@/lib/theme';
 import { groupMarkers, type Marker } from './geo';
 import { leafletCss, leafletJs } from './leaflet.generated';
 
+/** The map view chosen last: kept by the app, because the map page itself may not store anything. */
+export const rememberedLayer = () => {
+  try {
+    return localStorage.getItem('mapLayer') || 'Karte';
+  } catch {
+    return 'Karte';
+  }
+};
+
 /** `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
 export function mapHtml(
   markers: Marker[],
@@ -36,11 +45,11 @@ const layers = {
 };
 // The chosen view is remembered where the page may store something.
 const names = ${JSON.stringify([t('Karte'), t('Satellit'), t('Gelände')])};
-let chosenLayer = 'Karte';
-try { chosenLayer = localStorage.getItem('mapLayer') || chosenLayer; } catch (e) {}
+// The page has no storage of its own (it is sandboxed): the app around it keeps the choice.
+const chosenLayer = ${JSON.stringify(rememberedLayer())};
 (layers[chosenLayer] || layers['Karte']).addTo(map);
 L.control.layers({ [names[0]]: layers['Karte'], [names[1]]: layers['Satellit'], [names[2]]: layers['Gelände'] }).addTo(map);
-map.on('baselayerchange', (e) => { try { localStorage.setItem('mapLayer', Object.keys(layers).find((k) => layers[k] === e.layer)); } catch (err) {} });
+map.on('baselayerchange', (e) => { if (!window.ReactNativeWebView) window.parent.postMessage(JSON.stringify({ layer: Object.keys(layers).find((k) => layers[k] === e.layer) }), '*'); });
 const icon = L.divIcon({ className: 'pin', html: '🍺', iconSize: [36, 36], iconAnchor: [18, 30] });
 const post = (p) => {
   const data = JSON.stringify({ lat: p.lat, lng: p.wrap().lng });
