@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The German text in the code is the key; this is what English readers get instead.
 export const en: Record<string, string> = {
-  'Nur in der Android-App: Sie sucht von selbst nach einer neuen Version. Wenn du sie mit Obtainium oder einem Store aktuell hältst, schalte das dort ab.': 'Android app only: it looks for a new version by itself. If you keep it up to date with Obtainium or a store, switch that off there.',
-  'App-Updates (Android-App)': 'App updates (Android app)',
   'Ton beim Bescheid sagen': 'Sound when you tell them',
   'Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.': 'An audio file from this device, up to 1 MB. It stays on this device and is not sent to friends.',
   'Anderen Ton wählen': 'Choose another sound',

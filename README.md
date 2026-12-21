@@ -24,7 +24,7 @@ In German it is called **DurstRadar**.
 
 | Device | How |
 |---|---|
-| **Android** | Open the app in Chrome and choose "Install app", or take the APK from [Releases](https://github.com/Spider19996/ThirstRadar/releases) if there is one |
+| **Android** | Open the app in Chrome and choose "Install app" |
 | **iPhone** | Open it in Safari, then "Share" → "Add to Home Screen" (notifications need iOS 16.4 or later) |
 | **Desktop** | Just open it in your browser; sign in by scanning the code with your phone |
 
@@ -35,7 +35,6 @@ In German it is called **DurstRadar**.
 - Ask a friend to join theirs: "Do you always drink alone?"
 - Notifications that say who, what, where and when
 - Share your round with any other app
-- Android app: a quick settings tile that announces a beer
 - Your own places ask you to check in when you arrive (while the app is open)
 
 ### 👥 Friends
@@ -91,30 +90,6 @@ npm run testmode    # terminal 2, then open http://localhost:8081 twice (one pri
    everything else works and reminders are simply not sent.
 3. In the GitHub repository set the variables `PUSH_URL` (the worker) and `VAPID_PUBLIC_KEY`, enable
    Pages with "GitHub Actions" as source, and push to `main`; the "Web app" workflow then publishes it.
-
-</details>
-
-<details>
-<summary><b>Build the Android APK</b></summary>
-
-The APK is a shell around the published web app (a Trusted Web Activity), so it only has to be
-rebuilt when the shell changes: icon, name, address or permissions.
-
-1. Create a signing key once, and keep it outside the repository:
-   `keytool -genkeypair -keystore thirstradar.jks -alias thirstradar -keyalg RSA -keysize 4096 -validity 10000`
-2. Add the repository secrets `KEYSTORE_BASE64` (`base64 -w0 thirstradar.jks`), `KEYSTORE_PASSWORD`,
-   `KEY_ALIAS` and `KEY_PASSWORD`.
-3. Run **Actions → Android APK → Run workflow**. A signed build appears under Releases; without the
-   secrets you only get a test build.
-4. To hide the address bar, publish the `assetlinks.json` shown in the run's summary at
-   `https://<user>.github.io/.well-known/assetlinks.json`.
-
-The app checks the repository's latest release for a newer `android-N` tag every 12 hours, downloads
-the APK and asks the user to install it (Android asks once to allow installs from this app). It starts
-switched off when Obtainium, F-Droid or a store installed it; the switch is on the app's update screen
-(Settings → About → App updates, or `durstradar-android://updates`).
-
-A fork also needs its own package name and address in `twa/app/build.gradle`.
 
 </details>
 
