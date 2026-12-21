@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="update_title">App updates</string>
+  <string name="update_auto">Update automatically</string>
+  <string name="update_hint">Looks for a new version of the app on GitHub now and then. Switch it off if you update with Obtainium, F-Droid or a store.</string>
+  <string name="update_idle">Nothing checked yet. Open this screen any time to check by hand.</string>
+  <string name="update_checking">Checking…</string>
+  <string name="update_none">You have the latest version.</string>
+  <string name="update_failed">That did not work. Try again later.</string>
+  <string name="update_ready">A new version is ready to install.</string>
+  <string name="update_check">Check for updates</string>
+  <string name="update_install">Install update</string>
+</resources>

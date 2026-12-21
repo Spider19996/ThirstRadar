@@ -8,7 +8,6 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
 /**
  * The quick settings tile. The account's key lives in the browser, so the tile cannot send anything by
@@ -31,7 +30,7 @@ public class BeerTileService extends TileService {
 
   @SuppressWarnings("deprecation")
   private void open() {
-    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.start_url) + "?quick=bier"), this, LauncherActivity.class)
+    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.start_url) + "?quick=bier"), this, MainActivity.class)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     if (Build.VERSION.SDK_INT >= 34)
       startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));

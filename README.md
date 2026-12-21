@@ -109,6 +109,11 @@ rebuilt when the shell changes: icon, name, address or permissions.
 4. To hide the address bar, publish the `assetlinks.json` shown in the run's summary at
    `https://<user>.github.io/.well-known/assetlinks.json`.
 
+The app checks the repository's latest release for a newer `android-N` tag every 12 hours, downloads
+the APK and asks the user to install it (Android asks once to allow installs from this app). It starts
+switched off when Obtainium, F-Droid or a store installed it; the switch is on the app's update screen
+(Settings → About → App updates, or `durstradar-android://updates`).
+
 A fork also needs its own package name and address in `twa/app/build.gradle`.
 
 </details>

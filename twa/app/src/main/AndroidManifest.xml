@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
   <application android:label="DurstRadar" android:icon="@drawable/ic_launcher">
     <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
-    <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true">
+    <activity android:name=".MainActivity" android:exported="true">
       <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/start_url" />
       <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand" />
       <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/brand" />
@@ -23,6 +24,17 @@
         <data android:scheme="https" android:host="${host}" android:pathPrefix="${path}" />
       </intent-filter>
     </activity>
+
+    <!-- Update screen, opened from the web app's settings (durstradar-android://updates) or the notification. -->
+    <activity android:name=".UpdateActivity" android:exported="true" android:label="DurstRadar">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="durstradar-android" android:host="updates" />
+      </intent-filter>
+    </activity>
+    <receiver android:name=".InstallReceiver" android:exported="false" />
 
     <!-- A quick settings tile: one beer, without looking for the app. -->
     <service

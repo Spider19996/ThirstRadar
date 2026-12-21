@@ -338,6 +338,12 @@ function About() {
           </Pressable>
         ))}
       </View>
+      {/Android/.test(navigator.userAgent) && (
+        <>
+          <T dim>{t('Nur in der Android-App: Sie sucht von selbst nach einer neuen Version. Wenn du sie mit Obtainium oder einem Store aktuell hältst, schalte das dort ab.')}</T>
+          <Button title={t('App-Updates (Android-App)')} secondary onPress={() => Linking.openURL('durstradar-android://updates')} />
+        </>
+      )}
       <T dim>{t('DurstRadar ist freie Software unter der GPL-3.0-or-later, ohne jede Gewährleistung.')}</T>
     </>
   );

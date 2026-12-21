@@ -34,6 +34,7 @@ jobs:
         run: |
           export TWA_HOST="${GITHUB_REPOSITORY_OWNER,,}.github.io"
           export TWA_PATH="/${GITHUB_REPOSITORY#*/}/"
+          export TWA_REPO="$GITHUB_REPOSITORY"
           export VERSION_CODE="$GITHUB_RUN_NUMBER"
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"

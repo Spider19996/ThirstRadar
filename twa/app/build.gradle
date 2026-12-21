@@ -8,6 +8,7 @@ plugins {
 // Where the web app is published, e.g. "someone.github.io" and "/ThirstRadar/".
 def host = System.getenv('TWA_HOST') ?: 'spider19996.github.io'
 def path = System.getenv('TWA_PATH') ?: '/ThirstRadar/'
+def repo = System.getenv('TWA_REPO') ?: 'Spider19996/ThirstRadar'
 def keystore = System.getenv('KEYSTORE_FILE')
 
 android {
@@ -21,6 +22,7 @@ android {
     versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
     versionName "1.0.${versionCode}"
     manifestPlaceholders = [host: host, path: path]
+    resValue 'string', 'update_repo', repo
     resValue 'string', 'start_url', "https://${host}${path}"
     resValue 'string', 'asset_statements', "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\"}}]"
   }
