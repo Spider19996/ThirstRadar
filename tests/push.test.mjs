@@ -68,6 +68,8 @@ test('a reminder is held until it is due, can be withdrawn, and does nothing wit
     list: async ({ prefix }) => ({ keys: [...memory.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
   };
   const env = { VAPID_PRIVATE_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', privateKey)), VAPID_PUBLIC_KEY: 'p', VAPID_SUBJECT: 'https://example.org', REMINDERS: store };
+  // The user count lives in the same store and is written in the first minutes of every hour.
+  const held = () => [...memory.keys()].filter((k) => k.startsWith('i:')).length;
   const calls = [];
   const real = globalThis.fetch;
   globalThis.fetch = async (url) => void calls.push(url);
@@ -78,7 +80,7 @@ test('a reminder is held until it is due, can be withdrawn, and does nothing wit
     const soon = Math.floor(Date.now() / 1000) + 3600;
     await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['plan|me'] });
     assert.deepEqual(calls, [], 'nothing is sent yet');
-    assert.equal(memory.size, 1);
+    assert.equal(held(), 1);
     await worker.scheduled({}, env);
     assert.deepEqual(calls, [], 'not due');
 
@@ -86,17 +88,17 @@ test('a reminder is held until it is due, can be withdrawn, and does nothing wit
     memory.set('i:plan|me', JSON.stringify({ endpoint, text, at: Math.floor(Date.now() / 1000) - 1 }));
     await worker.scheduled({}, env);
     assert.deepEqual(calls, [endpoint]);
-    assert.equal(memory.size, 0);
+    assert.equal(held(), 0);
 
     // Withdrawn.
     await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['plan|me'] });
     await post({ cancel: ['plan|me'] });
-    assert.equal(memory.size, 0);
+    assert.equal(held(), 0);
 
     // Without a store nothing breaks, and an address that is no push service is not kept.
     assert.equal((await post({ endpoints: [endpoint], bodies: [text], at: soon, ids: ['x'] }, { ...env, REMINDERS: undefined })).status, 204);
     await post({ endpoints: ['https://evil.example/x'], bodies: [text], at: soon, ids: ['evil'] });
-    assert.equal(memory.size, 0);
+    assert.equal(held(), 0);
   } finally {
     globalThis.fetch = real;
   }
