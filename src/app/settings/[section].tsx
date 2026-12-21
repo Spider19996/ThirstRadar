@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { t } from '@/lib/i18n';
+import { LANGUAGES, t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -189,7 +189,7 @@ function Look() {
       </Group>
       {theme === 'custom' && <OwnColors />}
       <Group title={t('Sprache')}>
-        <Choices value={lang} options={[['', t('Automatisch')], ['de', 'Deutsch'], ['en', 'English']]} onChange={chooseLang} />
+        <Choices value={lang} options={[['', t('Automatisch')], ...LANGUAGES]} onChange={chooseLang} />
       </Group>
       <Group title={t('Abzeichen')}>
         <Toggle label={t('Effekte anzeigen')} on={!noEffects} onPress={() => setEffectsOff(!noEffects)} />

@@ -3,7 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { deviceLang, setLang, type Lang } from './i18n';
+import { deviceLang, isLang, setLang, type Lang } from './i18n';
 
 export type Choice = Lang | '';
 let choice: Choice = '';
@@ -14,7 +14,7 @@ const apply = (next: Choice) => {
   listeners.forEach((l) => l());
 };
 
-export const languageReady = AsyncStorage.getItem('lang').then((v) => apply(v === 'de' || v === 'en' ? v : ''));
+export const languageReady = AsyncStorage.getItem('lang').then((v) => apply(isLang(v) ? v : ''));
 
 export const chooseLang = (next: Choice) => {
   apply(next);

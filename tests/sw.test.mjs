@@ -16,7 +16,7 @@ test('a notification shows the nickname unless the real name is wanted', async (
 
 test('only a drink emoji is a cheers, anything else is a reaction', () => {
   const words = new Function('self', 'caches', `${readFileSync('public/sw.js', 'utf8')}; return words;`)({ addEventListener() {} }, {});
-  const title = (emoji, drink = 'Bier') => words({ kind: 'cheers', name: 'Robin', drink, emoji, at: 0 }, true).title;
+  const title = (emoji, drink = 'Bier') => words({ kind: 'cheers', name: 'Robin', drink, emoji, at: 0 }, 'de').title;
   assert.equal(title(undefined), '🍻 Robin prostet dir zu');
   assert.equal(title('🥂'), '🥂 Robin prostet dir zu');
   assert.equal(title('🔥'), '🔥 Robin hat auf dein Bier reagiert');
