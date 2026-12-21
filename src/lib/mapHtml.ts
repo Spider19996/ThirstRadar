@@ -37,7 +37,7 @@ const map = L.map('map', { attributionControl: false });
 L.control.attribution({ prefix: false }).addTo(map);
 const focus = ${JSON.stringify(focus ? [focus.lat, focus.lng] : null)};
 const layers = {
-  'Karte': L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap, &copy; CARTO' }),
+  'Karte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
   'Satellit': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { maxZoom: 19, attribution: 'Bilder &copy; Esri, Maxar, Earthstar Geographics' }),
   'Gelände': L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',

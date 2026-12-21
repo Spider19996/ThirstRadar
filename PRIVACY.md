@@ -80,7 +80,7 @@ which the app shows in the profile. It sees your IP address while doing so.
 - Push forwarder and count of active users: Cloudflare.
 - Pictures: blossom.primal.net, cdn.nostrcheck.me, files.sovbit.host.
 - Place search on the map: what you type is sent to OpenStreetMap Nominatim, only when you search.
-- Map tiles: CARTO (OpenStreetMap data), OpenTopoMap, Esri. They see your IP address and the area shown.
+- Map tiles: OpenStreetMap, OpenTopoMap, Esri. They see your IP address and the area shown.
 - Navigation and WhatsApp buttons hand over to those services.
 
 ## Permissions
