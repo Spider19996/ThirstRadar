@@ -321,8 +321,10 @@ test('a second device signs in by code and both stay in step', async () => {
 
   const pc = phone();
   const link = createLink(['ws://localhost:7799']);
-  await robin.api.linkDevice(link.code);
-  await pc.restoreAccount(await link.key);
+  await robin.api.linkDevice(link.code, '123456');
+  const offer = await link.offer;
+  assert.equal(offer.pin, '123456');
+  await pc.restoreAccount(offer.key);
   assert.equal((await pc.friends())[0].name, 'Anna');
   assert.deepEqual((await pc.history()).map((e) => e.drink), ['Wein']);
 

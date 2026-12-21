@@ -53,7 +53,7 @@ type Body =
   /** Only between your own devices: what changed in the diary and the settings. */
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
   /** The secret key, for a device that shows its sign-in code. */
-  | { t: 'link'; key: string }
+  | { t: 'link'; key: string; /** Six digits that the signed-in phone shows and the new device asks for. */ pin?: string }
   /** The full invite code, left where whoever knows the short one finds it. */
   | { t: 'invite'; code: string }
   | { t: 'backup'; data: Backup }
@@ -303,33 +303,23 @@ function unwrap(event: Event, me: Uint8Array): { from: string; message: Message 
 const sameDevice = (a: string, b: string) => a.split('#')[0] === b.split('#')[0];
 const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
-/** For a device that is not signed in yet: show `code`, and `key` resolves once another device answers it. */
+/** For a device that is not signed in yet: show `code`, and `offer` resolves once another device answers it. */
 export function createLink(relays: string[]) {
   const me = generateSecretKey();
   const pool = new SimplePool();
   let stopped = false;
-  const key = (async () => {
+  const offer = (async () => {
     while (!stopped) {
       const events = await pool.querySync(relays, { kinds: [WRAP], '#p': [getPublicKey(me)] }, { maxWait: 3000 });
       for (const e of events) {
         const message = unwrap(e, me)?.message;
-        if (message?.t === 'link') return message.key;
+        if (message?.t === 'link' && typeof message.pin === 'string' && /^\d{6}$/.test(message.pin)) return { key: message.key, pin: message.pin };
       }
       await new Promise((r) => setTimeout(r, 2000));
     }
     return null;
   })();
-  return { code: LINK + nip19.npubEncode(getPublicKey(me)), key, stop: () => void (stopped = true) };
-}
-
-/** The public key (hex) of a secret key as `nsec1…`, or null if it is none. */
-export function publicKeyOf(nsec: string): string | null {
-  try {
-    const decoded = nip19.decode(nsec.trim());
-    return decoded.type === 'nsec' ? getPublicKey(decoded.data) : null;
-  } catch {
-    return null;
-  }
+  return { code: LINK + nip19.npubEncode(getPublicKey(me)), offer, stop: () => void (stopped = true) };
 }
 
 /** A notification is put into words by the other phone, which cannot filter: swear words stay here. */
@@ -1030,7 +1020,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         await backUp(sk, s);
         await toMyDevices(sk, s, { t: 'signout' }, 30 * 24 * 3600);
       }, true),
-    linkDevice: (code) =>
+    linkDevice: (code, pin) =>
       act(async (sk, s) => {
         let to: string;
         try {
@@ -1042,7 +1032,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         }
         await snapshot(sk, s);
         await backUp(sk, s);
-        await send(sk, s, to, { t: 'link', key: nip19.nsecEncode(sk) }, 300);
+        await send(sk, s, to, { t: 'link', key: nip19.nsecEncode(sk), pin }, 300);
       }, true),
     syncSettings: () =>
       act(async (sk, s) => {

@@ -144,7 +144,7 @@ export interface Api {
   report(checkinId: string): Promise<void>;
   registerPushToken(token: string): Promise<void>;
   /** Signs in the device that shows this code with your account. */
-  linkDevice(code: string): Promise<void>;
+  linkDevice(code: string, pin: string): Promise<void>;
   /** Brings home and own drinks to your other devices. */
   syncSettings(): Promise<void>;
 }
