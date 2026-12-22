@@ -1939,8 +1939,6 @@ export const en: Record<string, string> = {
   'Jetzt versuchen': 'Try now',
   'Verwerfen': 'Discard',
   'Änderung gespeichert.': 'Change saved.',
-  '{drink} eingetragen.': '{drink} logged.',
-  '{n}× {drink} eingetragen.': '{n}× {drink} logged.',
   'Was trinkst du? Dann erfahren es deine Freunde.': 'What are you having? Then your friends will know.',
   'Wähle oben ein Getränk.': 'Pick a drink above.',
   'Neueste': 'Newest',

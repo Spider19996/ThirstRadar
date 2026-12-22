@@ -1937,8 +1937,6 @@ export const nl: Record<string, string> = {
   'Jetzt versuchen': 'Nu proberen',
   'Verwerfen': 'Verwijderen',
   'Änderung gespeichert.': 'Wijziging opgeslagen.',
-  '{drink} eingetragen.': '{drink} toegevoegd.',
-  '{n}× {drink} eingetragen.': '{n}× {drink} toegevoegd.',
   'Was trinkst du? Dann erfahren es deine Freunde.': 'Wat drink je? Dan weten je vrienden het.',
   'Wähle oben ein Getränk.': 'Kies hierboven een drankje.',
   'Neueste': 'Nieuwste',

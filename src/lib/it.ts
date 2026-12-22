@@ -1937,8 +1937,6 @@ export const it: Record<string, string> = {
   'Jetzt versuchen': 'Riprova ora',
   'Verwerfen': 'Scarta',
   'Änderung gespeichert.': 'Modifica salvata.',
-  '{drink} eingetragen.': '{drink} registrato.',
-  '{n}× {drink} eingetragen.': '{n}× {drink} registrati.',
   'Was trinkst du? Dann erfahren es deine Freunde.': 'Cosa bevi? Così lo sanno i tuoi amici.',
   'Wähle oben ein Getränk.': 'Scegli una bevanda qui sopra.',
   'Neueste': 'Più recenti',

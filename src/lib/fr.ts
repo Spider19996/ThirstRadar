@@ -1937,8 +1937,6 @@ export const fr: Record<string, string> = {
   'Jetzt versuchen': 'Réessayer',
   'Verwerfen': 'Abandonner',
   'Änderung gespeichert.': 'Modification enregistrée.',
-  '{drink} eingetragen.': '{drink} ajouté.',
-  '{n}× {drink} eingetragen.': '{n}× {drink} ajoutés.',
   'Was trinkst du? Dann erfahren es deine Freunde.': 'Tu bois quoi ? Tes amis le sauront.',
   'Wähle oben ein Getränk.': 'Choisis une boisson ci-dessus.',
   'Neueste': 'Plus récents',

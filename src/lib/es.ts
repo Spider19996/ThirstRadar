@@ -1937,8 +1937,6 @@ export const es: Record<string, string> = {
   'Jetzt versuchen': 'Intentar ahora',
   'Verwerfen': 'Descartar',
   'Änderung gespeichert.': 'Cambio guardado.',
-  '{drink} eingetragen.': '{drink} anotado.',
-  '{n}× {drink} eingetragen.': '{n}× {drink} anotados.',
   'Was trinkst du? Dann erfahren es deine Freunde.': '¿Qué tomas? Así se enteran tus amigos.',
   'Wähle oben ein Getränk.': 'Elige una bebida arriba.',
   'Neueste': 'Más nuevas',
