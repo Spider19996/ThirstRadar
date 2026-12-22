@@ -47,6 +47,9 @@ export default function Friends() {
     await reload();
   };
 
+  const leftWithoutAWord = ({ id, name }: Friend) =>
+    confirm(t('{name} auszeichnen?', { name }), t('{name} ist abgehauen, ohne was zu sagen? Alle deine Freunde sehen das, und es zählt für die Zimmermann-Abzeichen.', { name }), t('Auszeichnen'), async () => { await api.zimmermann(id); notice(t('{name} wurde ausgezeichnet.', { name })); });
+
   if (!loaded || (!friends.length && looking)) return <Screen><Loading text={t('Lädt …')} /></Screen>;
 
   const tabs = (
@@ -142,7 +145,8 @@ export default function Friends() {
           {f.state === 'friend' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
-              {f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+              {/* One button alone looks lost: without a number, this one stands beside it. */}
+              {f.phone ? <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} /> : <Chip wide label={t('🫥 Zimmermann gemacht')} onPress={() => leftWithoutAWord(f)} />}
             </View>
           )}
         </Card>
@@ -163,16 +167,8 @@ export default function Friends() {
                   />
                 </>
               )}
-              {menu.state === 'friend' && (
-                <Button
-                  title={t('🫥 Zimmermann gemacht')}
-                  secondary
-                  onPress={() => {
-                    const { id, name } = menu;
-                    setMenu(undefined);
-                    confirm(t('{name} auszeichnen?', { name }), t('{name} ist abgehauen, ohne was zu sagen? Alle deine Freunde sehen das, und es zählt für die Zimmermann-Abzeichen.', { name }), t('Auszeichnen'), async () => { await api.zimmermann(id); notice(t('{name} wurde ausgezeichnet.', { name })); });
-                  }}
-                />
+              {menu.state === 'friend' && menu.phone && (
+                <Button title={t('🫥 Zimmermann gemacht')} secondary onPress={() => { setMenu(undefined); leftWithoutAWord(menu); }} />
               )}
               <Button
                 title={`✏️ ${t('Umbenennen')}`}
