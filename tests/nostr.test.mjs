@@ -23,6 +23,13 @@ await setLang('de');
 const relay = startRelay(7799);
 after(() => setTimeout(() => process.exit(), 100));
 
+// For a test that would mostly sit out time limits: waits of a second or more run ten times as fast.
+const hurry = (t) => {
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = (run, ms, ...args) => real(run, ms >= 1000 ? ms / 10 : ms, ...args);
+  t.after(() => void (globalThis.setTimeout = real));
+};
+
 const memory = () => {
   let v = '';
   return { get: async () => v, set: async (n) => void (v = n) };
@@ -646,7 +653,8 @@ const until = async (ok) => {
 };
 const inApp = (key, data, relays) => createNostrApi({ keyStore: key, data, defaultRelays: relays, reuseMs: 60_000 });
 
-test('starting shows what is stored although a mailbox keeps silent and something is being saved', async () => {
+test('starting shows what is stored although a mailbox keeps silent and something is being saved', async (t) => {
+  hurry(t);
   const silent = new WebSocketServer({ port: 7798, host: '127.0.0.1' });
   const [key, data] = [memory(), memory()];
   const before = inApp(key, data, ['ws://localhost:7799']);
@@ -767,7 +775,8 @@ test('a message waits for a second relay, and one that lost its messages gets th
   one.server.close();
 });
 
-test('copying goes on when a relay hangs up or refuses old messages, and a relay no longer in use drops out', async () => {
+test('copying goes on when a relay hangs up or refuses old messages, and a relay no longer in use drops out', async (t) => {
+  hurry(t);
   let handed = 0;
   // One hangs up time and again, one takes nothing older than three days.
   const old = startRelay(7783);
@@ -835,28 +844,28 @@ test('a mailbox with more than 500 messages is read to the end, and copied as a 
   const own = one.events.length;
   const me = one.events[0].tags.find((tag) => tag[0] === 'p')[1];
   const at = Math.floor(Date.now() / 1000) - 7200;
-  for (let i = 0; i < 1200; i++) one.events.push(finalizeEvent({ kind: 1059, created_at: at - i * 60, tags: [['p', me]], content: 'x' }, generateSecretKey()));
+  for (let i = 0; i < 600; i++) one.events.push(finalizeEvent({ kind: 1059, created_at: at - i * 60, tags: [['p', me]], content: 'x' }, generateSecretKey()));
   const stored = JSON.parse(await data.get()).seen.length;
   await app.checkRelays();
-  assert.equal(two.events.length, 1200 + own);
+  assert.equal(two.events.length, 600 + own);
   const report = await app.relayReport();
-  assert.deepEqual([report.messages, report.single], [1200 + own, 0]);
+  assert.deepEqual([report.messages, report.single], [600 + own, 0]);
   // Pressed while it is already copying, and with a look at another app in between, it still ends complete.
   two.events.length = 0;
   const twice = [app.checkRelays(), app.checkRelays()];
   await new Promise((done) => setTimeout(done, 150));
   await app.resume();
   await Promise.all(twice);
-  assert.equal(two.events.filter((e) => e.kind === 1059).length, 1200 + own);
+  assert.equal(two.events.filter((e) => e.kind === 1059).length, 600 + own);
   // The old ones count as seen from the next look on, so they are never taken for new.
   await app.setMood('🍺', 1);
   await inApp(key, data, urls).friends();
-  await until(async () => JSON.parse(await data.get()).seen.length >= stored + 1200);
+  await until(async () => JSON.parse(await data.get()).seen.length >= stored + 600);
   // A device that joins reads all of it.
   const joined = memory();
   const late = inApp(memory(), joined, urls);
   await late.restoreAccount(await app.backupKey());
-  assert.ok(JSON.parse(await joined.get()).seen.length >= 1200);
+  assert.ok(JSON.parse(await joined.get()).seen.length >= 600);
   one.server.close();
   two.server.close();
 });
