@@ -775,8 +775,7 @@ test('a message waits for a second relay, and one that lost its messages gets th
   one.server.close();
 });
 
-test('copying goes on when a relay hangs up or refuses old messages, and a relay no longer in use drops out', async (t) => {
-  hurry(t);
+test('copying goes on when a relay hangs up or refuses old messages, and a relay no longer in use drops out', async () => {
   let handed = 0;
   // One hangs up time and again, one takes nothing older than three days.
   const old = startRelay(7783);
