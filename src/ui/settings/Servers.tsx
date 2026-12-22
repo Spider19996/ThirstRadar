@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the pages about relays and picture servers share: a line, and swapping them for everybody.
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { adminKey, changeRelays, keepAdminKey } from '@/data/relayChoice';
 import { MIN_RELAYS, type Change } from '@/data/relays';
@@ -23,13 +23,33 @@ export function Line({ label, value, bad }: { label: string; value: string; bad?
   );
 }
 
+/** One relay or picture server: whether it answers, and the details on tapping. */
+export function Server({ name, about, down, asked, state, first, children }: { name: string; about: string; down: boolean; asked: boolean; state: string; first: boolean; children: ReactNode }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: c.bg }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: down ? RED : asked ? GREEN : c.dim }} />
+        <View style={{ flex: 1 }}>
+          <T>{name}</T>
+          <Text style={{ color: c.dim, fontSize: 13 }}>{about}</Text>
+        </View>
+        <Text style={{ color: down ? RED : c.dim, fontSize: 14 }}>{state}</Text>
+        <Text style={{ color: c.dim, fontSize: 16 }}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open && <View style={{ gap: 6, paddingLeft: 20, paddingBottom: 12 }}>{children}</View>}
+    </View>
+  );
+}
+
 /** Those that are marked to step in, in their order. */
 export const Next = ({ names }: { names: string[] }) => <Line label={t('Vorgemerkt als Ersatz')} value={names.length ? names.join(', ') : '–'} />;
 
 type Chosen = { use: string[]; next: string[] };
 
 /** Changes the servers for everybody who uses the app. Needs the operator's key, which stays on this device. */
-export function Swap({ info, known, places, now, probe, change, add, onKey }: {
+export function Swap({ info, known, places, now, probe, change, add, example, onKey }: {
   info: string[];
   known: string[];
   places: Record<string, string>;
@@ -37,8 +57,10 @@ export function Swap({ info, known, places, now, probe, change, add, onKey }: {
   /** How long it takes to answer, or nothing. */
   probe: (name: string) => Promise<number | undefined>;
   change: (chosen: Chosen) => Change;
-  /** Checks an address typed in and gives the name to list it by. Without it only known ones can be chosen. */
-  add?: (typed: string) => Promise<string>;
+  /** Checks an address typed in and gives the name to list it by. */
+  add: (typed: string) => Promise<string>;
+  /** What to type there. */
+  example: string;
   onKey: (has: boolean) => void;
 }) {
   const c = useColors();
@@ -117,19 +139,15 @@ export function Swap({ info, known, places, now, probe, change, add, onKey }: {
           );
         })}
       </View>
-      {add && (
-        <>
-          <Input value={typed} onChangeText={setTyped} placeholder={t('Eigenes Relay (wss://…)')} autoCapitalize="none" autoCorrect={false} />
-          <Button title={t('Prüfen und hinzufügen')} secondary onPress={async () => {
-            const name = await add(typed);
-            const n = await probe(name);
-            setMs((before) => ({ ...before, [name]: n }));
-            setOwn((before) => [...before, name]);
-            setTyped('');
-            notice(t('Es funktioniert. Wähle oben, ob es benutzt oder vorgemerkt wird.'));
-          }} />
-        </>
-      )}
+      <Input value={typed} onChangeText={setTyped} placeholder={example} autoCapitalize="none" autoCorrect={false} />
+      <Button title={t('Prüfen und hinzufügen')} secondary onPress={async () => {
+        const name = await add(typed);
+        const n = await probe(name);
+        setMs((before) => ({ ...before, [name]: n }));
+        setOwn((before) => [...before, name]);
+        setTyped('');
+        notice(t('Es funktioniert. Wähle oben, ob es benutzt oder vorgemerkt wird.'));
+      }} />
       {changed ? (
         <>
           {summary.map((line) => <T key={line}>{line}</T>)}

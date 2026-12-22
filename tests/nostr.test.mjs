@@ -1073,6 +1073,20 @@ test('pictures are copied to the servers that lack them, and the next in line ta
   b.close();
 });
 
+test('a picture server is tried out before it can be added', async () => {
+  const server = await blossomServer(7788);
+  const { keepsPicture, probeServer } = await import('../src/lib/blossom.ts');
+  const bytes = new Uint8Array(500).fill(3);
+  assert.ok((await probeServer('localhost:7788')) >= 0);
+  assert.equal(await keepsPicture('localhost:7788', bytes), true);
+  // One that takes it but does not keep it.
+  server.files.set = () => server.files;
+  assert.equal(await keepsPicture('localhost:7788', new Uint8Array(500).fill(4)), false);
+  server.close();
+  assert.equal(await probeServer('localhost:7788'), undefined);
+  assert.equal(await keepsPicture('localhost:7788', bytes), false);
+});
+
 test('a picture an older version marked read without showing it is read again once', async () => {
   const robin = await account('Robin');
   const store = memory();

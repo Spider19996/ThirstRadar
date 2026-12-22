@@ -2,9 +2,17 @@
 // Which relays everybody uses. The list can be changed for all without a new version of the app: it is
 // published on the relays themselves, signed with a key only the operator has. Each app checks the signature.
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event } from 'nostr-tools/pure';
-import { SimplePool } from 'nostr-tools/pool';
+import { SimplePool, useWebSocketImplementation as setWebSocket } from 'nostr-tools/pool';
 
 import { BUILT_IN_SERVERS, KNOWN_SERVERS, type Servers } from '../lib/blossom.ts';
+
+/** Sending into a connection that has just closed does nothing but fill the console; the library does it a lot after a hang-up. */
+class QuietSocket extends WebSocket {
+  send(data: Parameters<WebSocket['send']>[0]) {
+    if (this.readyState <= WebSocket.OPEN) super.send(data);
+  }
+}
+setWebSocket(QuietSocket);
 
 /** Public half of the operator's key. A lost key needs a new one here. */
 export const RELAY_ADMIN = 'b03fee600287f8d78a1b8d07a051f4c74a58ba821c07df69268985a5e7175c29';
@@ -65,8 +73,15 @@ export function nameOf(typed: string) {
   return isName(name) ? name : undefined;
 }
 
+/** A picture server: a host and nothing behind it. */
+const isServer = (name: unknown): name is string => isName(name) && !name.includes('/');
+export function serverNameOf(typed: string) {
+  const name = /^(?:https:\/\/)?([^/]*)\/*$/i.exec(typed.trim())?.[1].toLowerCase();
+  return isServer(name) ? name : undefined;
+}
+
 /** The list in a signed message, or nothing when anything about it is not right. */
-export function readList(event: unknown, admin = RELAY_ADMIN, knownServers = Object.keys(KNOWN_SERVERS)): RelayList | undefined {
+export function readList(event: unknown, admin = RELAY_ADMIN): RelayList | undefined {
   try {
     const e = event as Event;
     if (e.kind !== KIND || e.pubkey !== admin || !verifyEvent(e)) return;
@@ -74,9 +89,9 @@ export function readList(event: unknown, admin = RELAY_ADMIN, knownServers = Obj
     const { use, next = [], read, copyAt, pictures } = JSON.parse(e.content) as RelayList;
     const good = [...new Set(use.filter(isName))];
     if (good.length < MIN_RELAYS) return;
-    // An older app may not know a newer picture server; it goes on with the others, if they are enough.
-    const some = (names: unknown) => (Array.isArray(names) ? [...new Set(names.filter((name) => knownServers.includes(name)))] : []);
-    const servers = { use: some(pictures?.use), next: some(pictures?.next).filter((name) => !pictures.use.includes(name)) };
+    const some = (names: unknown) => (Array.isArray(names) ? [...new Set(names.filter(isServer))] : []);
+    const old = some(pictures?.old);
+    const servers: Servers = { use: some(pictures?.use), next: some(pictures?.next).filter((name) => !pictures.use.includes(name)), ...(old.length && { old }) };
     return { use: good, next: [...new Set(next.filter((name) => isName(name) && !good.includes(name)))], pictures: servers.use.length < MIN_RELAYS ? BUILT_IN_SERVERS : servers, read: read.filter((r) => isName(r.name) && !good.includes(r.name) && Number.isFinite(r.until)), at: e.created_at, ...(Number.isFinite(copyAt) && { copyAt }) };
   } catch {
     return;
@@ -90,7 +105,9 @@ export function nextList(now: RelayList, change: Change): RelayList {
   const until = Date.now() + READ_ON;
   const gone = now.use.filter((name) => !use.includes(name)).map((name) => ({ name, until }));
   const kept = now.read.filter((r) => !use.includes(r.name) && r.until > Date.now());
-  return { use, next: next.filter((name) => !use.includes(name)), pictures, read: [...gone, ...kept], at: Math.max(Math.floor(Date.now() / 1000), now.at + 1), ...(copyAt && { copyAt }) };
+  // The known ones are always believed, others only as long as the list names them.
+  const old = [...new Set([...(now.pictures.old ?? []), ...now.pictures.use, ...now.pictures.next])].filter((name) => !pictures.use.includes(name) && !pictures.next.includes(name) && !(name in KNOWN_SERVERS));
+  return { use, next: next.filter((name) => !use.includes(name)), pictures: { use: pictures.use, next: pictures.next, ...(old.length && { old }) }, read: [...gone, ...kept], at: Math.max(Math.floor(Date.now() / 1000), now.at + 1), ...(copyAt && { copyAt }) };
 }
 
 /** Since when each relay has not answered (ms), and which ones stepped in and are read until when. */

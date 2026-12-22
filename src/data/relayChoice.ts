@@ -12,7 +12,7 @@ const names = (urls = '') => urls.split(',').filter(Boolean).map((url) => url.re
 const using = names(testRelay);
 const known = testRelay ? [...using, ...names(process.env.EXPO_PUBLIC_TEST_SPARES)] : Object.keys(KNOWN_RELAYS);
 const testServers = testRelay ? names(process.env.EXPO_PUBLIC_TEST_PICTURES) : [];
-export const knownServers = testServers.length ? testServers : Object.keys(KNOWN_SERVERS);
+const knownServers = testServers.length ? testServers : Object.keys(KNOWN_SERVERS);
 const pictures: Servers = testServers.length ? { use: testServers.slice(0, 3), next: testServers.slice(3, 4) } : BUILT_IN_SERVERS;
 const admin = (testRelay && process.env.EXPO_PUBLIC_TEST_ADMIN) || RELAY_ADMIN;
 const builtIn: RelayList = testRelay ? { use: using, next: [], pictures, read: [], at: 0 } : BUILT_IN;
@@ -30,7 +30,7 @@ function parsed<T>(name: string, otherwise: T): T {
   }
 }
 /** Kept as signed and checked again on every start. */
-const stored = () => readList(parsed(STORE, null), admin, knownServers);
+const stored = () => readList(parsed(STORE, null), admin);
 const latest = () => stored() ?? builtIn;
 const inUse = () => withStandIns(latest(), parsed<Gaps>(GAPS, {}), parsed<RelayList['read']>(STOOD_IN, []));
 
@@ -51,6 +51,12 @@ export const relayChoice = {
 export const allRelays = () => {
   const { use, next, read } = latest();
   return [...new Set([...known, ...use, ...next, ...read.map((r) => r.name)])];
+};
+
+/** The same for the picture servers. */
+export const allServers = () => {
+  const { use, next, old = [] } = latest().pictures;
+  return [...new Set([...knownServers, ...use, ...next, ...old])];
 };
 
 /** Notes which relays have been gone since when. Without any that answers it is the connection, not the relays. */
@@ -94,7 +100,7 @@ export async function lookForRelays(everywhere = false) {
   if (Date.now() - lookedAt < (everywhere ? 60_000 : LOOK_EVERY)) return;
   lookedAt = Date.now();
   const event = await fetchList((everywhere ? allRelays() : relayChoice.use).map(urlOf), admin);
-  const list = event && readList(event, admin, knownServers);
+  const list = event && readList(event, admin);
   if (list && list.at > (stored()?.at ?? 0)) keep(event);
 }
 function keep(event: unknown) {

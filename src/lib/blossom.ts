@@ -12,8 +12,8 @@ import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import type { Picture } from '../data/types.ts';
 
 /**
- * Every picture server the app may ever talk to, tried out beforehand, and where it stands as far as the address tells.
- * Listed in tools/csp.mjs too. A new one needs a new version: addresses from friends are believed only for these.
+ * Picture servers tried out beforehand, and where they stand as far as the address tells. The operator can add others by
+ * their address. Addresses from friends are believed only for these and those in the signed list.
  */
 export const KNOWN_SERVERS: Record<string, string> = {
   'blossom.primal.net': '🇩🇪 Deutschland',
@@ -28,8 +28,8 @@ export const KNOWN_SERVERS: Record<string, string> = {
   'blssm.us': 'Standort unbekannt',
   'blossom.jumble.social': 'Standort unbekannt',
 };
-/** `use`: each picture goes to all of them, so that one that is down or deletes it does not matter. `next` step in, in this order, when fewer than two take it. */
-export type Servers = { use: string[]; next: string[] };
+/** `use`: each picture goes to all of them, so that one that is down or deletes it does not matter. `next` step in, in this order, when fewer than two take it. `old`: added by the operator once and removed again; what lies there can still be fetched. */
+export type Servers = { use: string[]; next: string[]; old?: string[] };
 export const BUILT_IN_SERVERS: Servers = { use: Object.keys(KNOWN_SERVERS).slice(0, 3), next: Object.keys(KNOWN_SERVERS).slice(3) };
 export const serverUrl = (name: string) => (name.startsWith('localhost') ? `http://${name}` : `https://${name}`);
 /** Every picture has to be in two places. */
@@ -39,11 +39,11 @@ export const currentServers = () => servers;
 /** Takes over what the operator chose (see data/relayChoice.ts). */
 export function setServers(chosen: Servers) {
   servers = chosen;
-  for (const url of [...chosen.use, ...chosen.next].map(serverUrl)) if (!trusted.includes(url)) trusted.push(url);
+  for (const url of [...chosen.use, ...chosen.next, ...(chosen.old ?? [])].map(serverUrl)) if (!trusted.includes(url)) trusted.push(url);
 }
 
 const HEX = /^[0-9a-f]{64}$/;
-/** Pictures are fetched from these servers only (the page's content security policy allows nothing else). */
+/** Pictures are fetched from these servers only: a friend's message cannot make the app call anywhere else. */
 const trusted = Object.keys(KNOWN_SERVERS).map(serverUrl);
 const known = (url: string) => trusted.some((server) => url.startsWith(`${server}/`));
 /** For tests: more servers whose addresses are believed. */
@@ -159,14 +159,31 @@ async function holds(server: string, x: string): Promise<boolean | undefined> {
   }
 }
 
+/** Something that is there, for those without a front page: a "not found" would show up as an error in the console. */
+const ALIVE: Record<string, string> = { 'files.sovbit.host': '/.well-known/nostr/nip96.json' };
 /** How long a server takes to answer, in ms, or nothing when it does not. */
 export async function probeServer(name: string): Promise<number | undefined> {
   const from = Date.now();
-  return (await holds(serverUrl(name), '0'.repeat(64))) === undefined ? undefined : Date.now() - from;
+  const ask = (mode: RequestMode) => fetch(`${serverUrl(name)}${ALIVE[name] ?? '/'}`, { method: 'HEAD', mode, cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+  const up = await ask('cors').then((res) => res.status < 500, () => ask('no-cors').then(() => true, () => false));
+  return up ? Date.now() - from : undefined;
+}
+
+/** Tries out a server with a picture: whether it takes it and hands it out unchanged, also to this page. */
+export async function keepsPicture(name: string, bytes: Uint8Array): Promise<boolean> {
+  try {
+    const x = await sha256(bytes);
+    await put(serverUrl(name), bytes, x, 'image/jpeg');
+    const res = await fetch(`${serverUrl(name)}/${x}`, { cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    return res.ok && (await sha256(new Uint8Array(await res.arrayBuffer()))) === x;
+  } catch (e) {
+    console.warn(e);
+    return false;
+  }
 }
 
 /** What came of comparing the servers. */
-export type PictureReport = { at: number; total: number; /** On one server only. */ single: number; /** On none any more, nor on this device. */ gone: number; servers: Record<string, { held: number; refused: number; down: boolean }> };
+export type PictureReport = { at: number; total: number; /** On one server only. */ single: number; /** On none any more, nor on this device. */ gone: number; servers: Record<string, { held: number; refused: number; down: boolean; /** Why it refused the last one. */ reason?: string }> };
 
 /** Looks for each picture on every server in use and brings it to those that lack it. */
 export async function spreadPictures(pictures: Picture[]): Promise<PictureReport> {
@@ -190,7 +207,7 @@ export async function spreadPictures(pictures: Picture[]): Promise<PictureReport
       if (lack.length) {
         const bytes = await pictureBytes(picture).catch(() => undefined);
         if (bytes)
-          await Promise.all(lack.map((name) => put(serverUrl(name), bytes, x, 'image/jpeg').then(() => { copies++; report.servers[name].held++; }, () => { report.servers[name].refused++; })));
+          await Promise.all(lack.map((name) => put(serverUrl(name), bytes, x, 'image/jpeg').then(() => { copies++; report.servers[name].held++; }, (e) => { report.servers[name].refused++; report.servers[name].reason = String(e?.message ?? e).replace(`${serverUrl(name)}: `, '').slice(0, 200); })));
         else if (!copies) report.gone++;
       }
       if (copies === 1) report.single++;

@@ -38,9 +38,9 @@ function worker(net) {
     if (!(name in net)) return new Response('', { status: 404 });
     return new Response(typeof net[name] === 'function' ? await net[name]() : net[name]);
   };
-  const self = { addEventListener() {}, location: { href: 'https://x.test/app/sw.js' } };
+  const self = { addEventListener() {}, registration: { scope: 'https://x.test/app/' }, location: { href: 'https://x.test/app/sw.js' } };
   const made = new Function('self', 'caches', 'fetch', `${readFileSync('public/sw.js', 'utf8')}; return { page, keep };`)(self, { open: async () => cache }, fetch);
-  return { ...made, open: async () => (await made.page({ url: 'https://x.test/app/' })).text(), names: () => [...store.keys()].map((k) => k.slice('https://x.test/app/'.length)).sort() };
+  return { ...made, open: async (path = '') => (await made.page({ url: `https://x.test/app/${path}` })).text(), names: () => [...store.keys()].map((k) => k.slice('https://x.test/app/'.length)).sort() };
 }
 const pageOf = (...files) => `<script type="application/json" id="files">${JSON.stringify(files.map((f) => `/app/${f}`))}</script>`;
 
@@ -49,6 +49,8 @@ test('with a poor network or none the kept version starts, otherwise the publish
   const w = worker(net);
   await w.keep('de');
   assert.equal(await w.open(), 'published');
+  // Also below, where the host has no file of that name.
+  assert.equal(await w.open('settings/relays'), 'published');
   net[''] = () => { throw new Error('offline'); };
   assert.equal(await w.open(), net['index.html']);
   net[''] = () => new Promise((r) => setTimeout(r, 1500, 'late'));

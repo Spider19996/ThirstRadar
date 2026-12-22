@@ -1,44 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The relays at a glance: is everything all right first, one line for each, and the details on tapping.
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api, refreshMs, relayChoice } from '@/data';
 import { adminKey, allRelays } from '@/data/relayChoice';
 import { keeps, KNOWN_RELAYS, nameOf, probe, urlOf } from '@/data/relays';
 import type { RelayReport } from '@/data/types';
 import { t } from '@/lib/i18n';
-import { Button, Group, T, useColors } from '@/ui';
-import { GREEN, Line, Next, RED, Swap, time } from './Servers';
+import { Button, Group } from '@/ui';
+import { Line, Next, Server, Swap, time } from './Servers';
 
 function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; total: number; first: boolean }) {
-  const c = useColors();
-  const [open, setOpen] = useState(false);
   const down = relay.downSince !== undefined;
   const state = down ? t('Nicht erreichbar') : relay.ms === undefined ? t('Noch nicht gefragt') : t('{n} ms', { n: relay.ms });
+  const about = relay.readOnly
+    ? relay.until ? t('alles kopiert, fällt am {date} weg', { date: new Date(relay.until).toLocaleDateString([], { day: '2-digit', month: '2-digit' }) }) : t('nur lesen')
+    : relayChoice.standIns.includes(relay.name) ? t('springt gerade ein') : '';
   return (
-    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: c.bg }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
-        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: down ? RED : relay.ms === undefined ? c.dim : GREEN }} />
-        <View style={{ flex: 1 }}>
-          <T>{relay.name}</T>
-          <Text style={{ color: c.dim, fontSize: 13 }}>{t(KNOWN_RELAYS[relay.name] ?? 'Standort unbekannt')}{relay.readOnly ? ` · ${relay.until ? t('alles kopiert, fällt am {date} weg', { date: new Date(relay.until).toLocaleDateString([], { day: '2-digit', month: '2-digit' }) }) : t('nur lesen')}` : relayChoice.standIns.includes(relay.name) ? ` · ${t('springt gerade ein')}` : ''}</Text>
-        </View>
-        <Text style={{ color: down ? RED : c.dim, fontSize: 14 }}>{state}</Text>
-        <Text style={{ color: c.dim, fontSize: 16 }}>{open ? '▴' : '▾'}</Text>
-      </Pressable>
-      {open && (
-        <View style={{ gap: 6, paddingLeft: 20, paddingBottom: 12 }}>
-          {down && <Line label={t('Antwortet nicht seit')} value={time(relay.downSince!)} bad />}
-          <Line label={t('Live-Verbindung')} value={relay.connected ? t('steht') : t('getrennt')} />
-          <Line label={t('Nachrichten')} value={relay.held === undefined ? '–' : t('{n} von {total}', { n: relay.held, total })} />
-          {!!relay.missing && !relay.readOnly && <Line label={t('Fehlen noch')} value={String(relay.missing)} bad />}
-          {!!relay.refused && <Line label={t('Nimmt es nicht an')} value={String(relay.refused)} />}
-          {!relay.readOnly && !!relay.reason && (!!relay.missing || !!relay.refused) && <Line label={t('Letzter Grund')} value={relay.reason} />}
-          <Line label={t('Zuletzt ganz gelesen')} value={relay.listedAt ? time(relay.listedAt) : '–'} />
-        </View>
-      )}
-    </View>
+    <Server name={relay.name} about={[t(KNOWN_RELAYS[relay.name] ?? 'Standort unbekannt'), about].filter(Boolean).join(' · ')} down={down} asked={relay.ms !== undefined} state={state} first={first}>
+      {down && <Line label={t('Antwortet nicht seit')} value={time(relay.downSince!)} bad />}
+      <Line label={t('Live-Verbindung')} value={relay.connected ? t('steht') : t('getrennt')} />
+      <Line label={t('Nachrichten')} value={relay.held === undefined ? '–' : t('{n} von {total}', { n: relay.held, total })} />
+      {!!relay.missing && !relay.readOnly && <Line label={t('Fehlen noch')} value={String(relay.missing)} bad />}
+      {!!relay.refused && <Line label={t('Nimmt es nicht an')} value={String(relay.refused)} />}
+      {!relay.readOnly && !!relay.reason && (!!relay.missing || !!relay.refused) && <Line label={t('Letzter Grund')} value={relay.reason} />}
+      <Line label={t('Zuletzt ganz gelesen')} value={relay.listedAt ? time(relay.listedAt) : '–'} />
+    </Server>
   );
 }
 
@@ -98,6 +86,7 @@ export function Relays() {
         probe={reach}
         change={(chosen) => chosen}
         add={tryOut}
+        example={t('Eigenes Relay (wss://…)')}
         onKey={setOperator}
       />
     </>

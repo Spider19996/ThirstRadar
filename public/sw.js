@@ -10,7 +10,9 @@ const PAGE = 'page';
 
 /** The published page if it comes in time, or else the kept one. */
 async function page(request) {
-  const fresh = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
+  // Every address of the app is the same page. Asked for as such it is there; under its own address the host says 404.
+  const url = /\.\w+$/.test(new URL(request.url).pathname) ? request.url : self.registration.scope;
+  const fresh = fetch(url, { cache: 'no-cache', credentials: 'same-origin' });
   const answer = await Promise.race([fresh.catch(() => null), new Promise((r) => setTimeout(r, PATIENCE, null))]);
   if (answer && answer.status < 500) return answer;
   return (await (await caches.open('app')).match(PAGE)) ?? fresh.catch(() => fetch(request));
