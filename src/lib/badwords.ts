@@ -7,12 +7,18 @@ const INSIDE = [
   'missgeburt', 'misgeburt', 'schwuchtel', 'stricher', 'scheiss', 'drecksau', 'drecksack', 'dreckschwein', 'pottsau', 'saukerl', 'sauhund',
   'kackbratze', 'idiot', 'depp', 'trottel', 'penner', 'vollpfosten', 'behindert', 'bastard', 'schwanzlutscher', 'pimmel', 'spast',
   'mongo', 'kanake', 'kanacke', 'neger', 'nazi', 'siegheil', 'heilhitler', 'hitler',
+  'pussi', 'megapuss', 'votze', 'kackfresse', 'hackfresse', 'saufresse', 'judensau', 'kacke', 'pisser', 'pissnelke', 'miststuck', 'miststueck',
+  'dreckstuck', 'dreckstueck', 'flittchen', 'bumsen', 'sperma', 'vergewaltig', 'kinderschander', 'kinderschaender', 'padophil', 'paedophil',
+  'spacko', 'spacken', 'vollhorst', 'fettsack', 'fettsau', 'schwachkopf', 'dummkopf', 'hohlkopf', 'sackgesicht', 'kruppel', 'krueppel',
+  'zigeuner', 'riesenschwanz', 'schlappschwanz',
+  'bullshit', 'shithead', 'dipshit', 'shitface', 'dumbass', 'jackass', 'douchebag', 'bollocks', 'scumbag', 'skank', 'pussie', 'pedophil',
   'nigger', 'nigga', 'fuck', 'asshole', 'arsehole', 'bitch', 'faggot', 'dickhead', 'cocksucker', 'cunt', 'slut', 'whore', 'wanker', 'retard',
 ];
 /** Only as a word of their own: they are part of too many names, as in Dessau or Hancock. */
-const WORD = ['sau', 'cock'];
+const WORD = ['sau', 'cock', 'puss', 'mose', 'moese', 'schwanz', 'assi', 'asi', 'tunte', 'tussi', 'luder', 'hirni', 'honk', 'pisse', 'bums',
+  'ass', 'arse', 'shit', 'twat', 'prick', 'wank', 'tosser', 'moron', 'jerk', 'fag', 'tits', 'boobs', 'cum', 'rapist', 'tranny', 'kike', 'spic', 'chink', 'coon'];
 /** Harmless words and names with one of the above inside; they are set aside before looking. */
-const FINE = /scunthorpe|marsch|barsch|harsch|karsch|warsch|arschad|thure|schure|nazim|mongol/g;
+const FINE = /scunthorpe|marsch|barsch|harsch|karsch|warsch|arschad|thure|schure|nazim|mongol|penisola/g;
 
 const LEET: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '€': 'e' };
 

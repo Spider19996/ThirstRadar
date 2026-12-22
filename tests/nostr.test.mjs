@@ -747,8 +747,8 @@ test('a message waits for a second relay, and one that lost its messages gets th
 });
 
 test('swear words are refused as names, and stored ones disappear', async () => {
-  for (const bad of ['Arschloch', 'A r s c h', 'H.u.r.3', 'fuuuuck', 'W1chser', 'Du Depp', 'Scheißkerl', 'xXhurensohnXx', 'MegaPussy', 'Superpusssy', 'Dorfhure', 'Riesenarschgeige', 'Obernazi', 'Vollidiotin', 'Bieridiot']) assert.ok(isRude(bad), bad);
-  for (const fine of ['Robin', 'Nazim', 'Scunthorpe', 'Schwarzenegger', 'Dickmann', 'Marc Unterberg', 'Arschad', 'Saurer', 'Hitzkopf', 'Max Muster', 'Bo', 'Thure', 'Marschall', 'Warschau', 'Dessau', 'Hancock']) assert.ok(!isRude(fine), fine);
+  for (const bad of ['Dumbass', 'Bullshit', 'You shit', 'Pussies', 'A55', 'Pussi', 'Megapuss', 'Möse', 'Kackfresse', 'Du Assi', 'Fettsack', 'Miststück', 'Krüppel', 'Arschloch', 'A r s c h', 'H.u.r.3', 'fuuuuck', 'W1chser', 'Du Depp', 'Scheißkerl', 'xXhurensohnXx', 'MegaPussy', 'Superpusssy', 'Dorfhure', 'Riesenarschgeige', 'Obernazi', 'Vollidiotin', 'Bieridiot']) assert.ok(isRude(bad), bad);
+  for (const fine of ['Cassandra', 'Takeshita', 'Therapist', 'Wanke', 'Van Dyke', 'Moroni', 'Moser', 'Samosa', 'Assisi', 'Kassian', 'Luderer', 'Pusswald', 'Schwanzer', 'Stunter', 'Penisola', 'Robin', 'Nazim', 'Scunthorpe', 'Schwarzenegger', 'Dickmann', 'Marc Unterberg', 'Arschad', 'Saurer', 'Hitzkopf', 'Max Muster', 'Bo', 'Thure', 'Marschall', 'Warschau', 'Dessau', 'Hancock']) assert.ok(!isRude(fine), fine);
   const [key, data] = [memory(), memory()];
   const api = createNostrApi({ keyStore: key, data, defaultRelays: ['ws://localhost:7799'] });
   await api.createAccount();
