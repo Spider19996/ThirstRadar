@@ -69,7 +69,7 @@ export function Meetups() {
                 <Chip
                   wide
                   raised
-                  icon="🗑️"
+                  icon="✕"
                   label={t('Absagen')}
                   onPress={() => confirm(t('Verabredung absagen?'), t('Sie verschwindet bei allen Freunden.'), t('Absagen'), () => act(api.cancelMeetup(m.key)))}
                 />

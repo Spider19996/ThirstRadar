@@ -33,7 +33,7 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/#feed': [
     { text: 'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.', target: 'tour-tab-now-feed', look: true },
-    { text: 'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.', target: 'tour-post', look: true },
+    { text: 'Mit dem ＋ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.', target: 'tour-post', look: true },
     { text: 'Tippe auf „Karte“: Dort siehst du, wo deine Freunde gerade sind.', target: 'tour-page-map' },
   ],
   '/map': [

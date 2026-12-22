@@ -1885,7 +1885,7 @@ export const en: Record<string, string> = {
   'Nur wer es gepostet hat, kann es löschen.': 'Only whoever posted it can delete it.',
   'Tippe auf „Bilder“: Dort teilst du Fotos mit deinen Freunden.': 'Tap “Pictures”: there you share photos with your friends.',
   'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.': 'Here you see your friends’ pictures, the newest on top. Every picture stays on your phone; ⬇️ saves it to your photos.',
-  'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': '“Post a picture” shares a photo in full size with all your friends. You can delete your own pictures again. It uploads in the background.',
+  'Mit dem ＋ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': 'The ＋ shares a photo in full size with all your friends. You can delete your own pictures again. It uploads in the background.',
   'Nur erhaltene Abzeichen anzeigen': 'Show only badges you have',
   'Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.': 'You have no badges yet. They come with your first check-in.',
   'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.': 'Tap the funnel: there you hide every badge you do not have yet, or see the earned ones as a sortable list.',

@@ -1883,7 +1883,7 @@ export const nl: Record<string, string> = {
   'Nur wer es gepostet hat, kann es löschen.': 'Alleen wie hem plaatste, kan hem verwijderen.',
   'Tippe auf „Bilder“: Dort teilst du Fotos mit deinen Freunden.': 'Tik op “Foto’s”: daar deel je foto’s met je vrienden.',
   'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.': 'Hier zie je de foto’s van je vrienden, de nieuwste bovenaan. Elke foto blijft op je telefoon; ⬇️ bewaart hem in je foto’s.',
-  'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': '“Foto plaatsen” deelt een foto op volledige grootte met al je vrienden. Je eigen foto’s kun je weer verwijderen. Het uploaden gebeurt op de achtergrond.',
+  'Mit dem ＋ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': 'Met de ＋ deel je een foto op volledige grootte met al je vrienden. Je eigen foto’s kun je weer verwijderen. Het uploaden gebeurt op de achtergrond.',
   'Nur erhaltene Abzeichen anzeigen': 'Alleen badges tonen die je hebt',
   'Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.': 'Je hebt nog geen badges. Ze komen met je eerste check-in.',
   'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.': 'Tik op de trechter: daar verberg je alle badges die je nog niet hebt. Je kunt de behaalde ook als sorteerbare lijst zien.',

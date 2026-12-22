@@ -1883,7 +1883,7 @@ export const it: Record<string, string> = {
   'Nur wer es gepostet hat, kann es löschen.': 'Solo chi l’ha pubblicata può eliminarla.',
   'Tippe auf „Bilder“: Dort teilst du Fotos mit deinen Freunden.': 'Tocca “Immagini”: lì condividi foto con i tuoi amici.',
   'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.': 'Qui vedi le immagini dei tuoi amici, le più recenti in alto. Ogni immagine resta sul tuo telefono; ⬇️ la salva nelle tue foto.',
-  'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': '“Pubblica un’immagine” condivide una foto a dimensione piena con tutti i tuoi amici. Puoi eliminare di nuovo le tue immagini. Viene caricata in background.',
+  'Mit dem ＋ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': 'Il ＋ condivide una foto a dimensione piena con tutti i tuoi amici. Puoi eliminare di nuovo le tue immagini. Viene caricata in background.',
   'Nur erhaltene Abzeichen anzeigen': 'Mostra solo i badge che hai',
   'Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.': 'Non hai ancora badge. Arrivano con il tuo primo check-in.',
   'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.': 'Tocca l’imbuto: lì nascondi tutti i badge che non hai ancora. Puoi anche vedere quelli ottenuti in un elenco ordinabile.',

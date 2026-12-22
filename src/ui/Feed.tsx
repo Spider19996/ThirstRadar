@@ -167,7 +167,7 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
           {post.mine && (
             <Chip
               raised
-              icon="🗑️"
+              icon="✕"
               label={t('Löschen')}
               onPress={() =>
                 confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {

@@ -1883,7 +1883,7 @@ export const es: Record<string, string> = {
   'Nur wer es gepostet hat, kann es löschen.': 'Solo quien la publicó puede eliminarla.',
   'Tippe auf „Bilder“: Dort teilst du Fotos mit deinen Freunden.': 'Toca “Fotos”: ahí compartes fotos con tus amigos.',
   'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.': 'Aquí ves las fotos de tus amigos, las más nuevas arriba. Cada foto se queda en tu móvil; ⬇️ la guarda en tus fotos.',
-  'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': '“Publicar una foto” comparte una foto en tamaño completo con todos tus amigos. Puedes volver a eliminar tus propias fotos. Se sube en segundo plano.',
+  'Mit dem ＋ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.': 'El ＋ comparte una foto en tamaño completo con todos tus amigos. Puedes volver a eliminar tus propias fotos. Se sube en segundo plano.',
   'Nur erhaltene Abzeichen anzeigen': 'Mostrar solo las insignias que tienes',
   'Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.': 'Aún no tienes insignias. Llegan con tu primer check-in.',
   'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.': 'Toca el embudo: ahí ocultas todas las insignias que aún no tienes. También puedes ver las conseguidas en una lista ordenable.',

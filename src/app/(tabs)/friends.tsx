@@ -175,7 +175,7 @@ export default function Friends() {
                 onPress={() => { setMenu(undefined); setNumber(undefined); setEditing({ id: menu.id, nickname: menu.ownName === undefined ? '' : menu.name }); }}
               />
               <Button
-                title={`🗑️ ${t('Entfernen')}`}
+                title={`✕ ${t('Entfernen')}`}
                 secondary
                 onPress={() => {
                   setMenu(undefined);
