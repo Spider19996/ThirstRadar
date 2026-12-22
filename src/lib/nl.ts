@@ -1882,10 +1882,4 @@ export const nl: Record<string, string> = {
   'erlaubt': 'toegestaan',
   'blockiert': 'geblokkeerd',
   'noch nicht gefragt': 'nog niet gevraagd',
-  'Feste Adresse für dieses Gerät': 'Vast adres voor dit apparaat',
-  'Für PCs, die ihren Standort nicht finden: Dieses Gerät gilt dann immer als dort und meldet keine Ankunft. Die Adresse bleibt nur hier gespeichert; zum Suchen geht sie an OpenStreetMap.': 'Voor pc’s die hun locatie niet vinden: dit apparaat geldt dan altijd als daar en meldt geen aankomst. Het adres wordt alleen hier bewaard; om het te zoeken gaat het naar OpenStreetMap.',
-  'Straße, Hausnummer, Ort': 'Straat, huisnummer, plaats',
-  'Adresse speichern': 'Adres opslaan',
-  'Diese Adresse wurde nicht gefunden.': 'Dit adres is niet gevonden.',
-  'Wieder selbst orten': 'Weer zelf bepalen',
 };

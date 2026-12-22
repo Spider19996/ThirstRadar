@@ -1884,10 +1884,4 @@ export const en: Record<string, string> = {
   'erlaubt': 'allowed',
   'blockiert': 'blocked',
   'noch nicht gefragt': 'not asked yet',
-  'Feste Adresse für dieses Gerät': 'Fixed address for this device',
-  'Für PCs, die ihren Standort nicht finden: Dieses Gerät gilt dann immer als dort und meldet keine Ankunft. Die Adresse bleibt nur hier gespeichert; zum Suchen geht sie an OpenStreetMap.': 'For PCs that cannot find their location: this device then always counts as being there and announces no arrivals. The address is stored only here; to look it up, it is sent to OpenStreetMap.',
-  'Straße, Hausnummer, Ort': 'Street, number, town',
-  'Adresse speichern': 'Save address',
-  'Diese Adresse wurde nicht gefunden.': 'This address was not found.',
-  'Wieder selbst orten': 'Locate automatically again',
 };

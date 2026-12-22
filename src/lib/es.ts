@@ -1882,10 +1882,4 @@ export const es: Record<string, string> = {
   'erlaubt': 'permitidas',
   'blockiert': 'bloqueadas',
   'noch nicht gefragt': 'aún no preguntado',
-  'Feste Adresse für dieses Gerät': 'Dirección fija para este dispositivo',
-  'Für PCs, die ihren Standort nicht finden: Dieses Gerät gilt dann immer als dort und meldet keine Ankunft. Die Adresse bleibt nur hier gespeichert; zum Suchen geht sie an OpenStreetMap.': 'Para PC que no encuentran su ubicación: este dispositivo se considera siempre allí y no anuncia llegadas. La dirección se guarda solo aquí; para buscarla se envía a OpenStreetMap.',
-  'Straße, Hausnummer, Ort': 'Calle, número, localidad',
-  'Adresse speichern': 'Guardar dirección',
-  'Diese Adresse wurde nicht gefunden.': 'No se encontró esta dirección.',
-  'Wieder selbst orten': 'Volver a ubicar automáticamente',
 };

@@ -8,8 +8,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import { NOTIFY_GROUPS, type Friend, type NotifyWishes, type Position } from '@/data/types';
-import { askForNotifications, currentPosition, fixedPosition, setFixedPosition } from '@/lib/device';
-import { findAddress } from '@/lib/address';
+import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { colorSamples } from '@/lib/badges';
 import { BASE_DRINKS } from '@/lib/drinks';
@@ -100,7 +99,6 @@ function SpotsAndHome() {
   return (
     <>
       <Home />
-      <FixedPlace />
       <Spots />
     </>
   );
@@ -133,35 +131,6 @@ function Home() {
         </View>
       )}
       {home && <Button title={t('Zuhause vergessen')} secondary onPress={() => save(null)} />}
-    </Group>
-  );
-}
-
-/** For a PC that cannot find itself: an address that counts as where this device is. */
-function FixedPlace() {
-  const [fixed, setFixed] = useState<Position | null>(null);
-  const [query, setQuery] = useState('');
-  const save = async (p: Position | null) => {
-    await setFixedPosition(p);
-    setFixed(p);
-    setQuery('');
-  };
-  useEffect(() => {
-    fixedPosition().then(setFixed);
-  }, []);
-  return (
-    <Group title={t('Feste Adresse für dieses Gerät')} info={<T dim>{t('Für PCs, die ihren Standort nicht finden: Dieses Gerät gilt dann immer als dort und meldet keine Ankunft. Die Adresse bleibt nur hier gespeichert; zum Suchen geht sie an OpenStreetMap.')}</T>}>
-      {fixed && <Address at={fixed} />}
-      <Input placeholder={t('Straße, Hausnummer, Ort')} value={query} onChangeText={setQuery} maxLength={120} />
-      <Button
-        title={t('Adresse speichern')}
-        onPress={async () => {
-          const found = query.trim() ? await findAddress(query.trim()) : null;
-          if (!found) throw new Error(t('Diese Adresse wurde nicht gefunden.'));
-          await save(found);
-        }}
-      />
-      {fixed && <Button title={t('Wieder selbst orten')} secondary onPress={() => save(null)} />}
     </Group>
   );
 }

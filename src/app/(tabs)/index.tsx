@@ -9,7 +9,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 
 import { api } from '@/data';
 import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
-import { currentPosition, lastPosition } from '@/lib/device';
+import { currentPosition, keepPlace, lastPlace, lastPosition, type Place } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { useEffectsOff } from '@/lib/effects';
 import { atOneSpot, withCompany } from '@/lib/together';
@@ -99,13 +99,23 @@ export default function Home() {
     getSpots().then((spots) => setSaved(spots.map((s) => ({ name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng } }))));
     getHome().then(setHomePos);
   }, [more]);
+  // A device that has never found itself offers no "Auto": the place chosen last stays chosen.
+  const [kept, setKept] = useState<Place | null>(null);
+  const [blind, setBlind] = useState(false);
+  useEffect(() => {
+    if (!more) return;
+    lastPlace().then(setKept);
+    lastPosition().then((seen) => (seen ? setBlind(false) : currentPosition().then(() => setBlind(false), () => setBlind(true))));
+  }, [more]);
   // The tour opens this menu when it points at the arrow; its own buttons close it again.
   useEffect(() => onTourClose(() => setMore(false)), []);
   const choose = (name: string, position: Position) => {
     setPlaceName(name);
     setPicked(position);
+    keepPlace({ name, position }).catch(console.warn);
     setPage(mapHtml([], { ...position, label: '' }, { pick: true, pin: true }));
   };
+  const shownPlace = placeName ?? (blind && !picked && !page ? kept?.name : undefined);
   const openMap = async () => {
     setPlaceName(undefined);
     const start = await currentPosition().catch(() => lastPosition().then((p) => p ?? getHome()));
@@ -284,16 +294,16 @@ export default function Home() {
             <DrinkPicker label={t('Getränk')} compact value={drink} onChange={setDrink} />
             <T dim>{t('Ort')}</T>
             <Grid>
-              <Tile icon="📡" label={t('Auto')} selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />
+              {!blind && <Tile icon="📡" label={t('Auto')} selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />}
               {home ? (
-                <Tile icon="🏠" label={t('Zuhause')} selected={placeName === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
+                <Tile icon="🏠" label={t('Zuhause')} selected={shownPlace === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
               ) : (
                 <Tile icon="＋" label={t('Zuhause')} onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'spots' } })} />
               )}
               {saved.map((s) => (
-                <Tile key={`${s.name}${s.position.lat}`} icon={s.icon} label={s.name} selected={placeName === s.name} onPress={() => choose(s.name, s.position)} />
+                <Tile key={`${s.name}${s.position.lat}`} icon={s.icon} label={s.name} selected={shownPlace === s.name} onPress={() => choose(s.name, s.position)} />
               ))}
-              <Tile icon="🗺️" label={t('Karte')} selected={!!page && !placeName} onPress={() => openMap()} />
+              <Tile icon="🗺️" label={t('Karte')} selected={(!!page && !placeName) || (blind && !picked && !page && !!kept && !kept.name)} onPress={() => openMap()} />
             </Grid>
             {page && (
               <>
@@ -314,10 +324,16 @@ export default function Home() {
                 playSound();
                 // Always with the spot, or friends could not find you; without one nothing is sent.
                 let position = picked;
+                let place = placeName;
+                // Never found itself: the place chosen last counts.
+                const before = !position && !(await lastPosition()) ? await lastPlace() : null;
                 if (!position) {
                   try {
                     position = await currentPosition();
                   } catch {
+                    if (before) ({ position, name: place } = before);
+                  }
+                  if (!position) {
                     // No spot found: show the map to put the pin on.
                     await openMap();
                     notice(t('Standort nicht gefunden. Setze den Pin auf der Karte und sag dann noch einmal Bescheid.'));
@@ -325,7 +341,8 @@ export default function Home() {
                   }
                 }
                 const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
-                await act(api.checkIn({ drink, place: placeName, position, hours }));
+                await act(api.checkIn({ drink, place, position, hours }));
+                await keepPlace({ name: place, position });
                 celebrate(drinkIcon(drink));
                 await addSip(drink);
                 setCounted((n) => n + 1);

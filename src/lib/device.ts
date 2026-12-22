@@ -19,21 +19,7 @@ export async function askForNotifications() {
   await registerForPush();
 }
 
-/**
- * An address this device is fixed to, for a PC whose browser cannot tell where it is. Never synced:
- * the phone keeps finding itself.
- */
-export async function fixedPosition(): Promise<Position | null> {
-  return JSON.parse((await AsyncStorage.getItem('fixedPosition')) || 'null');
-}
-
-export async function setFixedPosition(p: Position | null) {
-  await (p ? AsyncStorage.setItem('fixedPosition', JSON.stringify(p)) : AsyncStorage.removeItem('fixedPosition'));
-}
-
 export async function currentPosition(): Promise<Position> {
-  const fixed = await fixedPosition();
-  if (fixed) return fixed;
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) throw new Error(t('Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen.'));
   try {
@@ -56,3 +42,12 @@ export function navigateTo({ lat, lng }: Position) {
 export async function lastPosition(): Promise<Position | null> {
   return JSON.parse((await AsyncStorage.getItem('lastPosition')) || 'null');
 }
+
+/** The place chosen last, for a device that has never found itself (a PC without location service). */
+export type Place = { name?: string; position: Position };
+
+export async function lastPlace(): Promise<Place | null> {
+  return JSON.parse((await AsyncStorage.getItem('lastPlace')) || 'null');
+}
+
+export const keepPlace = (place: Place) => AsyncStorage.setItem('lastPlace', JSON.stringify(place));
