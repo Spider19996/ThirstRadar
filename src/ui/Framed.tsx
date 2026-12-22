@@ -15,7 +15,7 @@ export function Framed({ tag, effect, children }: { tag: ReactNode; effect: Retu
   const [left, right, far] = [16, 16 + width, 40];
   const clipPath = `polygon(-${far}px -${far}px, ${left}px -${far}px, ${left}px 0, ${right}px 0, ${right}px -${far}px, calc(100% + ${far}px) -${far}px, calc(100% + ${far}px) calc(100% + ${far}px), -${far}px calc(100% + ${far}px))`;
   return (
-    <View style={{ marginTop: 8 }}>
+    <View style={{ marginTop: 4 }}>
       <View style={{ clipPath } as ViewStyle}>{children}</View>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ position: 'absolute', top: -10, left, maxWidth: '80%', paddingHorizontal: 8 }}>
         <View style={{ position: 'absolute', left: 0, right: 0, top: 10, height: 10, backgroundColor: colors.card }}>

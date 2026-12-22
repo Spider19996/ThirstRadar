@@ -80,10 +80,9 @@ export default function Friends() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} big={f.avatarBig} />
             <View style={{ flex: 1, gap: 2 }}>
-              {/* A nickname keeps their own name beside it. */}
-              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
-                {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
-              </Text>
+              <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}</Text>
+              {/* A nickname keeps their own name below it. */}
+              {!!f.ownName && <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{f.ownName}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
             <Chip narrow icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
