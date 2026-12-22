@@ -6,7 +6,7 @@ export type Drink = { name: string; ml: number; abv: number; family?: string };
 // name, ml, percent, icon. The first of each list is the basic one, the rest are its kinds.
 type Row = [string, number, number, string];
 const FAMILIES: Row[][] = [
-  [['Bier', 500, 5, '🍺'], ['Pils', 500, 4.9, '🌼'], ['Helles', 500, 5, '☀️'], ['Export', 500, 5.3, '🚢'], ['Weizen', 500, 5.4, '🌾'], ['Kellerbier', 500, 5.2, '🛢️'], ['Märzen', 500, 5.8, '🎪'], ['Dunkel', 500, 5, '🌙'], ['Schwarzbier', 500, 4.8, '🖤'], ['Bock', 500, 6.8, '🐐'], ['Kölsch / Alt', 200, 4.8, '⛪'], ['IPA', 330, 6.5, '🐘'], ['Radler', 500, 2.5, '🚲']],
+  [['Bier', 500, 5, '🍺'], ['Pils', 500, 4.9, '🍄'], ['Helles', 500, 5, '☀️'], ['Export', 500, 5.3, '🚢'], ['Weizen', 500, 5.4, '🌾'], ['Kellerbier', 500, 5.2, '🛢️'], ['Märzen', 500, 5.8, '🎪'], ['Dunkel', 500, 5, '🌙'], ['Schwarzbier', 500, 4.8, '🖤'], ['Bock', 500, 6.8, '🐐'], ['Kölsch / Alt', 200, 4.8, '⛪'], ['IPA', 330, 6.5, '🐘'], ['Radler', 500, 2.5, '🚲']],
   [['Wein', 200, 12, '🍷'], ['Weißwein', 200, 12, '🍇'], ['Rotwein', 200, 13, '🍒'], ['Rosé', 200, 12, '🌹'], ['Weinschorle', 250, 6, '💦'], ['Glühwein', 200, 10, '🎄'], ['Apfelwein', 250, 6, '🍎'], ['Cider', 330, 4.5, '🍏']],
   [['Sekt', 100, 11, '🥂'], ['Prosecco', 100, 11, '✨'], ['Champagner', 100, 12, '🍾'], ['Hugo', 200, 7, '🌸']],
   [['Cocktail', 300, 12, '🍹'], ['Mojito', 300, 10, '🌱'], ['Caipirinha', 250, 15, '🍈'], ['Aperol Spritz', 200, 9, '🍊'], ['Piña Colada', 300, 13, '🍍'], ['Margarita', 150, 18, '🧂'], ['Sex on the Beach', 300, 11, '🏖️'], ['Long Island Iced Tea', 300, 20, '🗽'], ['Moscow Mule', 250, 10, '🐴']],
