@@ -66,7 +66,7 @@ function Notify() {
 /** A sound from this device for "Bescheid sagen". */
 function OwnSound() {
   const [has, setHas] = useState(false);
-  const [loudness, setLoudness] = useState(1);
+  const [loudness, setLoudness] = useState(0.5);
   const colors = useColors();
   useEffect(() => {
     hasSound().then(setHas);

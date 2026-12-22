@@ -8,12 +8,13 @@ const KEY = 'checkinSound';
 const MAX_BYTES = 1_000_000;
 const VOLUME_KEY = 'checkinVolume';
 let audio: HTMLAudioElement | undefined;
-let volume = 1;
+const DEFAULT_VOLUME = 0.5;
+let volume = DEFAULT_VOLUME;
 
 /** Gets the chosen sound ready, so that `playSound` can start at once. */
 async function loadSound() {
   const data = await AsyncStorage.getItem(KEY);
-  volume = Number((await AsyncStorage.getItem(VOLUME_KEY)) ?? 1);
+  volume = Number((await AsyncStorage.getItem(VOLUME_KEY)) ?? DEFAULT_VOLUME);
   audio = data ? new Audio(data) : undefined;
   if (audio) audio.volume = volume;
   audio?.load();
@@ -25,7 +26,7 @@ void loadSound().catch(() => {});
 
 export const hasSound = () => AsyncStorage.getItem(KEY).then((d) => !!d);
 
-export const getVolume = () => AsyncStorage.getItem(VOLUME_KEY).then((v) => Number(v ?? 1));
+export const getVolume = () => AsyncStorage.getItem(VOLUME_KEY).then((v) => Number(v ?? DEFAULT_VOLUME));
 
 /** From 0 to 1. */
 export async function setVolume(value: number) {
