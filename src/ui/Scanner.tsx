@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reads a QR code with the camera. Not every browser can do that itself, hence jsqr.
-import jsQR from 'jsqr';
 import { useEffect, useRef } from 'react';
 
+import { later } from '@/lib/later';
+
+import { t } from '@/lib/i18n';
 import { showError } from '.';
+
+const reader = later(() => import('jsqr').then((m) => m.default));
 
 export function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -18,7 +22,8 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
     const canvas = document.createElement('canvas');
     const look = () => {
       const v = video.current;
-      if (!v?.videoWidth) return;
+      const jsQR = reader.now();
+      if (!v?.videoWidth || !jsQR) return;
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -28,6 +33,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
       clearInterval(timer);
       found.current(code);
     };
+    reader.get().catch(() => showError(new Error(t('Konnte nicht geladen werden. Bist du online?'))));
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'environment' } })
       .then((s) => {

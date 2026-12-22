@@ -4,11 +4,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { EMOJI_GROUPS, EMOJI_NAMES_DE, EMOJI_NAMES_EN } from '@/lib/emojis';
 import { locale, t } from '@/lib/i18n';
+import { later, useLater } from '@/lib/later';
 import { Chip, Input, showError, T, useColors } from '.';
 
-const search = (query: string) => {
+const all = later(() => import('@/lib/emojis'));
+
+const search = ({ EMOJI_NAMES_DE, EMOJI_NAMES_EN }: typeof import('@/lib/emojis'), query: string) => {
   const names = locale().startsWith('de') ? EMOJI_NAMES_DE : EMOJI_NAMES_EN;
   return names.split('\n').flatMap((line) => {
     const [emoji, words] = line.split('\t');
@@ -27,6 +29,9 @@ type Props = {
 
 function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
   const colors = useColors();
+  // Until the list is there, the favourites are.
+  const [list, failed] = useLater(all);
+  const groups = list?.EMOJI_GROUPS ?? [];
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
@@ -34,7 +39,7 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
   // The order while something is being dragged.
   const [draft, setDraft] = useState<{ order: string[]; lifted: string }>();
   const held = useRef<{ emoji: string; timer?: ReturnType<typeof setTimeout>; dragging: boolean; moved: boolean }>(null);
-  const emojis = needle ? search(needle) : tab ? EMOJI_GROUPS[tab - 1].emojis.split(' ') : (draft?.order ?? first);
+  const emojis = needle ? (list ? search(list, needle) : []) : tab ? groups[tab - 1].emojis.split(' ') : (draft?.order ?? first);
   const pick = (emoji: string) => Promise.resolve(onPick(emoji)).catch(showError);
 
   const cell = (emoji: string) => ({ width: '12.5%', height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: selected(emoji) ? colors.accent : 'transparent' }) as const;
@@ -53,7 +58,7 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
       <Input placeholder={t('🔍 Emoji suchen')} value={query} onChangeText={setQuery} autoCapitalize="none" />
       {!needle && (
         <View style={{ flexDirection: 'row' }}>
-          {[{ icon: '⭐', name: 'Favoriten' }, ...EMOJI_GROUPS].map((group, i) => (
+          {[{ icon: '⭐', name: 'Favoriten' }, ...groups].map((group, i) => (
             <Pressable
               key={group.icon}
               accessibilityRole="tab"
@@ -66,7 +71,8 @@ function EmojiGrid({ first, selected, onPick, onReorder }: Props) {
           ))}
         </View>
       )}
-      {!!needle && emojis.length === 0 && <T dim>{t('Nichts gefunden.')}</T>}
+      {!list && failed && <T dim>{t('Konnte nicht geladen werden. Bist du online?')}</T>}
+      {!!needle && !!list && emojis.length === 0 && <T dim>{t('Nichts gefunden.')}</T>}
       {!needle && emojis.length === 0 && <T dim>{t('Noch keine Favoriten.')}</T>}
       {/* As tall as the emojis are, up to six rows: only a long tab scrolls. Every tab starts at the top. */}
       <ScrollView key={tab} nestedScrollEnabled style={{ flexGrow: 0, maxHeight: 240 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>

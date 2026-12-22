@@ -3,28 +3,68 @@
 // already decrypted it. A push without content (from an older app) gets a general text.
 self.addEventListener('install', () => self.skipWaiting());
 
+// How long the network may take to answer before the kept version starts instead.
+const PATIENCE = 1000;
+/** The kept page, among the files in the cache 'app'. */
+const PAGE = 'page';
+
+/** The published page if it comes in time, or else the kept one. */
+async function page(request) {
+  const fresh = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
+  const answer = await Promise.race([fresh.catch(() => null), new Promise((r) => setTimeout(r, PATIENCE, null))]);
+  if (answer && answer.status < 500) return answer;
+  return (await (await caches.open('app')).match(PAGE)) ?? fresh.catch(() => fetch(request));
+}
+
 // The app's own files carry their content's fingerprint in the name, so a stored one is never stale.
 self.addEventListener('fetch', (event) => {
   // The page itself is always asked for anew, or a phone keeps showing the old version for a while.
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => fetch(event.request)));
+    event.respondWith(page(event.request));
     return;
   }
-  if (event.request.method !== 'GET' || !event.request.url.includes('/_expo/static/')) return;
+  const { method, url } = event.request;
+  if (method !== 'GET' || !['_expo/static/', 'assets/', 'start/'].some((folder) => url.startsWith(self.registration.scope + folder))) return;
   event.respondWith(
     caches.open('app').then(async (cache) => {
-      const stored = await cache.match(event.request);
+      const stored = await cache.match(url);
       if (stored) return stored;
       const fresh = await fetch(event.request);
-      if (fresh.ok) {
-        await cache.put(event.request, fresh.clone());
-        // Old versions go, oldest first.
-        for (const old of (await cache.keys()).slice(0, -60)) await cache.delete(old);
-      }
+      if (fresh.ok) await cache.put(url, fresh.clone());
       return fresh;
     }),
   );
 });
+
+/** The files a page consists of (see tools/files.mjs); with `lang`, without the languages nobody here reads. */
+const filesOf = (html, lang) =>
+  JSON.parse(html.match(/id="files">(.*?)<\/script>/)?.[1] ?? '[]').filter((f) => {
+    const other = f.match(/\/(en|fr|es|it|nl)-\w+\.js$/)?.[1];
+    return !lang || !other || other === lang;
+  });
+
+/** Keeps the published version. Its page comes last: what is kept is always complete. */
+async function keep(lang) {
+  const cache = await caches.open('app');
+  const answer = await fetch('index.html', { cache: 'no-cache' });
+  if (!answer.ok) throw new Error(`The page answers ${answer.status}`);
+  const html = await answer.text();
+  for (const file of filesOf(html, lang)) {
+    if (await cache.match(file)) continue;
+    const fresh = await fetch(file);
+    if (!fresh.ok) throw new Error(`${file} answers ${fresh.status}`);
+    await cache.put(file, fresh);
+  }
+  const before = await (await cache.match(PAGE))?.text();
+  if (before === html) return;
+  await cache.put(PAGE, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  if (!before) return;
+  // The version before may still be open; anything older goes.
+  const wanted = new Set([PAGE, ...filesOf(html), ...filesOf(before)].map((f) => new URL(f, self.location.href).href));
+  for (const old of await cache.keys()) if (!wanted.has(old.url)) await cache.delete(old);
+}
+// One after the other, or two of them would tidy up behind each other's back.
+let keeping = Promise.resolve();
 
 /** The app leaves the nicknames here; a notification may show them instead of the real name. */
 async function nameFor(note) {
@@ -110,6 +150,11 @@ async function show(note, lang) {
 
 // The app itself asks for a notification, for what the local test friend does.
 self.addEventListener('message', (event) => {
+  if (event.data?.keep) {
+    const kept = keeping.then(() => keep(event.data.keep)).then(() => true, () => false);
+    keeping = kept;
+    event.waitUntil(kept.then((ok) => event.ports[0]?.postMessage(ok)));
+  }
   if (event.data?.note) event.waitUntil(show(event.data.note, languageOf()));
 });
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { registerForPush } from '@/lib/device';
 import { useLangChoice, useLangReady } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
-import { keepAppFiles } from '@/lib/webPush';
+import { keepAppFiles, keepVersion } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
 import { confirm, DialogHost } from '@/ui';
 import { watchForUpdate } from '@/lib/update';
@@ -52,6 +52,14 @@ function Screens() {
     [],
   );
 
+  // Once the start is over and the network free.
+  const started = profile !== undefined && speaks;
+  useEffect(() => {
+    if (!started) return;
+    const timer = setTimeout(() => keepVersion().catch(console.warn), 3000);
+    return () => clearTimeout(timer);
+  }, [started]);
+
   if (profile === undefined || !speaks) return null;
   if (landing) return <InviteLanding onStay={() => setLanding(false)} />;
   // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
@@ -89,6 +97,8 @@ export default function Layout() {
   // The browser paints the page behind the app and the bar above it.
   useEffect(() => {
     rememberPalette(colors);
+    // The page itself too: it got its colour before the app was there (public/index.html).
+    document.documentElement.style.backgroundColor = colors.bg;
     document.body.style.backgroundColor = colors.bg;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
   }, [colors]);

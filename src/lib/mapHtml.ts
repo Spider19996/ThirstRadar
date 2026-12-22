@@ -3,7 +3,11 @@
 import { t } from '@/lib/i18n';
 import { palette } from '@/lib/theme';
 import { groupMarkers, type Marker } from './geo';
-import { leafletCss, leafletJs } from './leaflet.generated';
+import { later } from './later';
+
+/** The map program itself; `Map` puts it where the page has this mark. */
+export const leaflet = later(() => import('./leaflet.generated').then(({ leafletCss, leafletJs }) => `<style>${leafletCss}</style>\n<script>${leafletJs}</script>`));
+export const LEAFLET_HERE = '<!--leaflet-->';
 
 /** The map view chosen last: kept by the app, because the map page itself may not store anything. */
 export const rememberedLayer = () => {
@@ -36,8 +40,7 @@ export function mapHtml(
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<style>${leafletCss}</style>
-<script>${leafletJs}</script>
+${LEAFLET_HERE}
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
 <style>#find{position:absolute;bottom:26px;left:8px;right:8px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid ${c.accent};border-radius:12px;font-size:16px;background:${c.card};color:${c.text}}#find button{border:0;border-radius:12px;background:${c.accent};color:${c.onAccent};font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#hits{margin:0 0 4px;padding:0;max-height:40vh;overflow:auto;list-style:none;background:${c.card};color:${c.text};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}.leaflet-bar a,.leaflet-bar a:hover,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip,.leaflet-container .leaflet-control-attribution,.leaflet-control-attribution a{background:${c.card};color:${c.text};border-color:${c.bg}}.leaflet-tooltip-top:before{border-top-color:${c.card}}.leaflet-tooltip-bottom:before{border-bottom-color:${c.card}}.leaflet-bar a.leaflet-disabled,.leaflet-bar a.leaflet-disabled:hover{background:${c.card};color:${c.dim}}.leaflet-bar a.places{font-size:16px}.leaflet-bar a.places.off{filter:grayscale(1);color:${c.dim}}.leaflet-bar a.places.off span{opacity:.4}.nonames .leaflet-tooltip{display:none}.leaflet-left .leaflet-control-scale{margin:0}.leaflet-control-scale-line{box-sizing:border-box;padding:0 5px;border:0;border-bottom:2px solid ${c.accent};background:${c.card};color:${c.text};font:12px/16px sans-serif;text-align:center;text-shadow:none}.leaflet-control-layers label{font:15px/28px sans-serif}.leaflet-control-layers input{accent-color:${c.accent}}</style>
 </head><body><div id="find"><ul id="hits"></ul><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div></div><div id="map"></div><script>

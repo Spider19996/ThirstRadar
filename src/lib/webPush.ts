@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Push for the web app, also on iPhones once it is on the home screen (iOS 16.4 or later).
+import { currentLang } from '@/lib/i18n';
 import { canForward, sendPush, type PushNote } from '@/data/push';
 
 const vapid = process.env.EXPO_PUBLIC_VAPID_KEY;
@@ -53,4 +54,21 @@ export async function ringMyself(note: PushNote, viaServer = false) {
 /** Also without notifications: the service worker keeps the app's files for the next start. */
 export function keepAppFiles() {
   if ('serviceWorker' in navigator && !__DEV__) navigator.serviceWorker.register(`${base}/sw.js`).catch(console.warn);
+}
+
+/** Has the worker keep the published version, all its files included, so that it starts even with a poor network. */
+export async function keepVersion() {
+  if (!('serviceWorker' in navigator) || __DEV__) return;
+  const worker = (await navigator.serviceWorker.ready).active;
+  const { port1, port2 } = new MessageChannel();
+  await new Promise<void>((done, fail) => {
+    const timer = setTimeout(() => fail(new Error('The worker does not answer')), 60_000);
+    port1.onmessage = (e) => {
+      clearTimeout(timer);
+      port1.close();
+      if (e.data) done();
+      else fail(new Error('The version could not be kept'));
+    };
+    worker?.postMessage({ keep: currentLang() }, [port2]);
+  });
 }

@@ -31,6 +31,7 @@ export const setLang = async (next: Lang) => {
   lang = next;
   table = loaded;
 };
+export const currentLang = () => lang;
 export const locale = () => LOCALES[lang];
 
 /** `{name}` in the text is filled from `vars`. Unknown texts, such as own drinks, stay as they are. */

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Notices that a newer version has been published while this one is still open.
+import { keepVersion } from './webPush';
+
 const base = process.env.EXPO_BASE_URL ?? '';
 
 /** Calls `found` once, when the published page asks for scripts this one does not run. */
@@ -13,6 +15,8 @@ export function watchForUpdate(found: () => void) {
     const running = new Set([...document.scripts].map((s) => s.getAttribute('src')));
     if (done || wanted.every((src) => running.has(src))) return;
     done = true;
+    // Fetched beforehand, so that the new version is there at once.
+    if (navigator.serviceWorker?.controller) await keepVersion().catch(console.warn);
     found();
   };
   const quietly = () => void check().catch(console.warn);
