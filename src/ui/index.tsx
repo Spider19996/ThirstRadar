@@ -335,7 +335,7 @@ export function Grid({ children }: { children: ReactNode }) {
 }
 
 /** One choice of a grid: an emoji over its name, drawn like the other chips. */
-export function Tile({ icon, label, selected, onPress, onLongPress }: { icon?: string; label: string; selected?: boolean; onPress: () => unknown; onLongPress?: () => unknown }) {
+export function Tile({ icon, label, selected, dim, onPress, onLongPress }: { icon?: string; label: string; selected?: boolean; dim?: boolean; onPress: () => unknown; onLongPress?: () => unknown }) {
   const c = useColors();
   return (
     <View style={{ width: '25%', paddingHorizontal: 3 }}>
@@ -346,7 +346,7 @@ export function Tile({ icon, label, selected, onPress, onLongPress }: { icon?: s
         onLongPress={onLongPress}
         // A long press on a phone would otherwise select the text instead of opening the kinds.
         {...{ onContextMenu: (e: { preventDefault(): void }) => e.preventDefault() }}
-        style={{ flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg }}>
+        style={{ flexGrow: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: selected ? c.accent : c.bg, opacity: dim ? 0.4 : 1 }}>
         {icon === '＋' ? (
           // As tall as the emojis beside it.
           <View style={{ height: 27, justifyContent: 'center' }}><Plus color={selected ? c.onAccent : c.text} /></View>

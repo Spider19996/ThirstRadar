@@ -1882,4 +1882,5 @@ export const nl: Record<string, string> = {
   'erlaubt': 'toegestaan',
   'blockiert': 'geblokkeerd',
   'noch nicht gefragt': 'nog niet gevraagd',
+  '„Auto“ geht auf diesem Gerät nicht: Es konnte seinen Standort nie bestimmen, am PC ohne GPS ist das normal. Wähle einen Ort, er bleibt ausgewählt.': '‘Auto’ werkt niet op dit apparaat: het heeft zijn locatie nooit kunnen bepalen, normaal op een pc zonder GPS. Kies een plek, die blijft geselecteerd.',
 };

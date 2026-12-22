@@ -99,7 +99,7 @@ export default function Home() {
     getSpots().then((spots) => setSaved(spots.map((s) => ({ name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng } }))));
     getHome().then(setHomePos);
   }, [more]);
-  // A device that has never found itself offers no "Auto": the place chosen last stays chosen.
+  // A device that has never found itself cannot use "Auto": the place chosen last stays chosen.
   const [kept, setKept] = useState<Place | null>(null);
   const [blind, setBlind] = useState(false);
   useEffect(() => {
@@ -294,7 +294,11 @@ export default function Home() {
             <DrinkPicker label={t('Getränk')} compact value={drink} onChange={setDrink} />
             <T dim>{t('Ort')}</T>
             <Grid>
-              {!blind && <Tile icon="📡" label={t('Auto')} selected={!picked && !page} onPress={() => { setPage(undefined); setPicked(undefined); setPlaceName(undefined); }} />}
+              <Tile icon="📡" label={t('Auto')} dim={blind} selected={!blind && !picked && !page} onPress={() => {
+                // Greyed out it only says why.
+                if (blind) return notice(t('„Auto“ geht auf diesem Gerät nicht: Es konnte seinen Standort nie bestimmen, am PC ohne GPS ist das normal. Wähle einen Ort, er bleibt ausgewählt.'));
+                setPage(undefined); setPicked(undefined); setPlaceName(undefined);
+              }} />
               {home ? (
                 <Tile icon="🏠" label={t('Zuhause')} selected={shownPlace === t('Zuhause')} onPress={() => choose(t('Zuhause'), home)} />
               ) : (

@@ -1882,4 +1882,5 @@ export const es: Record<string, string> = {
   'erlaubt': 'permitidas',
   'blockiert': 'bloqueadas',
   'noch nicht gefragt': 'aún no preguntado',
+  '„Auto“ geht auf diesem Gerät nicht: Es konnte seinen Standort nie bestimmen, am PC ohne GPS ist das normal. Wähle einen Ort, er bleibt ausgewählt.': '«Auto» no funciona en este dispositivo: nunca ha podido determinar su ubicación, algo normal en un PC sin GPS. Elige un lugar y quedará seleccionado.',
 };
