@@ -162,24 +162,40 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
             <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600', backgroundColor: '#000a', borderRadius: 16, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4 }}>{post.caption}</Text>
           </View>
         )}
-        <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 6 }}>
-          <Chip raised icon="💾" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`).catch(showError)} />
+        {/* One button in two halves; on a friend's picture there is only the first. */}
+        <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 999, backgroundColor: colors.card }}>
+          <Half icon="💾" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`)} />
           {post.mine && (
-            <Chip
-              raised
-              icon="❌"
-              label={t('Löschen')}
-              onPress={() =>
-                confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
-                  await api.deletePost(post.key);
-                  await forgetPicture(post.picture.x);
-                  await reload();
-                })
-              }
-            />
+            <>
+              <View style={{ width: 1, height: 20, backgroundColor: colors.text, opacity: 0.3 }} />
+              <Half
+                icon="❌"
+                label={t('Löschen')}
+                onPress={() =>
+                  confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
+                    await api.deletePost(post.key);
+                    await forgetPicture(post.picture.x);
+                    await reload();
+                  })
+                }
+              />
+            </>
           )}
         </View>
       </View>
     </Frame>
+  );
+}
+
+function Half({ icon, label, onPress }: { icon: string; label: string; onPress: () => unknown }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => Promise.resolve(onPress()).catch(showError)}
+      style={({ pressed }) => ({ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: colors.text, fontSize: 15 }}>{icon}</Text>
+    </Pressable>
   );
 }
