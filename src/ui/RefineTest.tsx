@@ -1,81 +1,78 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Developer settings: tries out effects, points and age on made-up badges. Nothing is stored or sent.
-import { useState } from 'react';
+// Developer settings: the badge of a test friend, with made-up age and points. It stays on this device.
 import { Text } from 'react-native';
 
-import { badges, wornColor, wornEffect, wornLabel, wornStory, type Badge } from '@/lib/badges';
+import type { TestFriend } from '@/data/testFriend';
+import { badges, wornColor, wornEffect, wornLabel, wornStory } from '@/lib/badges';
 import { t } from '@/lib/i18n';
-import { dress, lastLevel, points, refine, type Refined } from '@/lib/refine';
+import { dress, points, refine, type Refined } from '@/lib/refine';
 import { EffectPicker } from './EffectPicker';
-import { Button, Card, Choices, explain, Group, T, useColors } from '.';
+import { Button, Card, Choices, explain, T, useColors } from '.';
 
-/** One badge of each kind: single white and green, a series ending red, and one ending orange. */
-function samples() {
-  const all = badges([]);
-  const levels = (b: Badge) => all.filter((x) => x.series === b.series).length;
-  const find = (rarity: number, series: boolean) => all.find((b) => b.rarity === rarity && levels(b) > 1 === series && lastLevel(all, b) === b)!;
-  return [find(0, false), find(2, false), find(4, true), find(6, true)];
-}
+type Trial = NonNullable<TestFriend['refine']>;
+const START: Trial = { finished: true, months: 0, bonus: 100, bought: {}, worn: [], unlocked: [] };
 
-export function RefineTest() {
+export function RefineTest({ name, icon, trial = START, onChange }: { name: string; icon: string; trial?: Trial; onChange: (trial?: Trial) => unknown }) {
   const colors = useColors();
-  const [list] = useState(samples);
-  const [icon, setIcon] = useState(list[0].icon);
-  const [finished, setFinished] = useState<'yes' | 'no'>('yes');
-  const [months, setMonths] = useState(0);
-  const [bonus, setBonus] = useState(100);
-  const [bought, setBought] = useState<Refined>({});
-  const [worn, setWorn] = useState<string[]>([]);
+  const known = badges([]);
+  const own = known.find((b) => b.icon === icon);
+  if (!own) return null;
+  const levels = known.filter((b) => b.series === own.series).sort((a, b) => a.need - b.need);
+  const last = levels[levels.length - 1];
 
-  const last = list.find((b) => b.icon === icon)!;
-  const levels = badges([]).filter((b) => b.series === last.series).sort((a, b) => a.need - b.need);
-  const all = badges([]).map((b) => ({ ...b, have: b.series === last.series && (finished === 'yes' || levels.length === 1 || b.icon === levels[0].icon) ? b.need : 0 }));
-  const badge = all.find((b) => b.icon === (finished === 'yes' ? last.icon : levels[0].icon))!;
-  const since = new Date();
-  // One day more, so that the last day of a month cannot fall short.
-  since.setDate(since.getDate() - 1);
-  since.setMonth(since.getMonth() - months);
-  const earned = { [last.icon]: since.getTime() };
-  // Points for trying: an entry of its own that has "cost" less than nothing.
-  const refined: Refined = { ...bought, test: { to: 0, paid: -bonus } };
-  const icons = worn[0] === badge.icon ? worn : dress(all, badge, earned, refined);
-  const reset = () => { setBought({}); setWorn([]); };
+  /** What these settings make of the badge. */
+  const work = ({ finished, months, bonus, bought }: Trial) => {
+    const all = known.map((b) => ({ ...b, have: b.series === own.series && (finished || b.need <= own.need) ? b.need : 0 }));
+    // One day more, so that the last day of a month cannot fall short.
+    const since = new Date();
+    since.setDate(since.getDate() - 1);
+    since.setMonth(since.getMonth() - months);
+    // Points for trying: an entry of its own that has "cost" less than nothing.
+    const refined: Refined = { ...bought, test: { to: 0, paid: -bonus } };
+    return { all, badge: all.find((b) => b.icon === icon)!, earned: { [last.icon]: since.getTime() }, refined };
+  };
+  const { all, badge, earned, refined } = work(trial);
+  /** Other circumstances start again with the finest effect. */
+  const set = (change: Partial<Trial>, choice?: number) => {
+    const next = { ...trial, ...change };
+    const w = work(next);
+    return onChange({ ...next, worn: change.worn ?? dress(w.all, w.badge, w.earned, w.refined, choice), unlocked: w.all.filter((b) => b.have >= b.need).map((b) => b.icon) });
+  };
+  const worn = trial.worn.length ? trial.worn : dress(all, badge, earned, refined);
   const unlocked = all.filter((b) => b.have >= b.need).map((b) => b.icon);
   return (
-    <Group title={t('Abzeichen veredeln testen')} info={<T dim>{t('Zum Ausprobieren mit erfundenen Punkten und erfundenem Alter. Nichts davon wird gespeichert oder gesendet.')}</T>}>
-      <T dim>{t('Abzeichen')}</T>
-      <Choices<string> value={icon} onChange={(v) => { setIcon(v); reset(); }} options={list.map((b) => [b.icon, `${b.icon} ${b.title}`] as const)} />
-      {levels.length > 1 && (
+    <>
+      {last.icon !== icon && (
         <>
           <T dim>{t('Letzte Stufe erreicht?')}</T>
-          <Choices<'yes' | 'no'> value={finished} onChange={(v) => { setFinished(v); reset(); }} options={[['yes', t('Ja')], ['no', t('Nein')]]} />
+          <Choices<'yes' | 'no'> value={trial.finished ? 'yes' : 'no'} onChange={(v) => set({ finished: v === 'yes', bought: {} })} options={[['yes', t('Ja')], ['no', t('Nein')]]} />
         </>
       )}
-      <T dim>{t('Alter')}</T>
-      <Choices<number> value={months} onChange={(v) => { setMonths(v); setWorn([]); }} options={[[0, t('Neu')], [6, t('6 Monate')], [12, t('1 Jahr')], [24, t('2 Jahre')], [36, t('3 Jahre')]]} />
+      <T dim>{t('Alter des Abzeichens')}</T>
+      <Choices<number> value={trial.months} onChange={(months) => set({ months })} options={[[0, t('Neu')], [6, t('6 Monate')], [12, t('1 Jahr')], [24, t('2 Jahre')], [36, t('3 Jahre')]]} />
       <T dim>{t('Testpunkte')}</T>
-      <Choices<number> value={bonus} onChange={(v) => { setBonus(v); reset(); }} options={[[0, '0'], [20, '20'], [100, '100'], [500, '500']]} />
-      <Card effect={wornEffect(icons, unlocked)}>
-        <T>{t('So sehen es deine Freunde')}</T>
-        <Text accessibilityRole="button" onPress={() => { const story = wornStory(icons, unlocked)!; explain(story.title, story.text); }} style={{ color: wornColor(icons, unlocked) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(icons)}</Text>
+      <Choices<number> value={trial.bonus} onChange={(bonus) => set({ bonus, bought: {} })} options={[[0, '0'], [20, '20'], [100, '100'], [500, '500']]} />
+      {/* As their card shows it to you. */}
+      <Card effect={wornEffect(worn, unlocked)}>
+        <T>{name}</T>
+        <Text accessibilityRole="button" onPress={() => { const story = wornStory(worn, unlocked)!; explain(story.title, story.text); }} style={{ color: wornColor(worn, unlocked) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel(worn)}</Text>
         <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, refined) })}</T>
         <EffectPicker
           all={all}
           badge={badge}
-          worn={icons}
+          worn={worn}
           earned={earned}
           refined={refined}
-          onWear={setWorn}
+          onWear={(icons) => set({ worn: icons })}
           onRefine={(rarity) => {
             const next = refine(all, badge, earned, refined, rarity);
             if (!next) return;
-            const { test: _test, ...rest } = next;
-            setBought(rest);
-            setWorn(dress(all, badge, earned, next, rarity));
+            const { test: _test, ...bought } = next;
+            return set({ bought }, rarity);
           }}
         />
       </Card>
-      <Button title={t('Zurücksetzen')} secondary onPress={reset} />
-    </Group>
+      <Button title={t('Veredeln zurücksetzen')} secondary onPress={() => onChange(undefined)} />
+    </>
   );
 }

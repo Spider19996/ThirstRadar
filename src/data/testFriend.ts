@@ -4,6 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ringMyself } from '@/lib/webPush';
+import type { Refined } from '@/lib/refine';
 import type { Api, Checkin, Friend, ResponseKind } from './types';
 
 /** The first one's id; the others are 'test2', 'test3', … */
@@ -21,6 +22,8 @@ export type TestFriend = {
   mood: string;
   /** The badge they wear, by its icon. */
   badge?: string;
+  /** Made-up circumstances of that badge, and what comes of them: how it is worn, and the levels they have. */
+  refine?: { finished: boolean; months: number; bonus: number; bought: Refined; worn: string[]; unlocked: string[] };
   /** Asks to join your check-in. */
   asks: boolean;
   scolds: boolean;
@@ -68,9 +71,9 @@ const HOUR = 3_600_000;
 
 /** Their check-in runs out like a real one. */
 export const checkedIn = (f: TestFriend) => !!f.since && Date.now() < f.since + 4 * HOUR;
-const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
+const worn = (f: TestFriend) => (!f.badge ? [] : f.refine?.worn ?? [f.badge]);
 const shown = (f: TestFriend) => f.nickname || f.name;
-const friend = (f: TestFriend): Friend => ({ id: f.id, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
+const friend = (f: TestFriend): Friend => ({ id: f.id, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: !f.badge ? [] : f.refine?.unlocked ?? [f.badge], state: 'friend' });
 
 const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
   id: f.id,
