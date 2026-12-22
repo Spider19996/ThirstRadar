@@ -1870,7 +1870,7 @@ export const nl: Record<string, string> = {
   'Gin': 'Gin',
   'Ouzo': 'Ouzo',
   'Apfelschorle': 'Appelschorle',
-  'Abgeschickt. In etwa 5 Sekunden sollte es klingeln.': 'Verstuurd. Over ongeveer 5 seconden zou het moeten klinken.',
+  'Abgeschickt. In etwa 5 Sekunden sollte die Benachrichtigung ankommen.': 'Verstuurd. De melding zou over ongeveer 5 seconden moeten aankomen.',
   'Benachrichtigung testen': 'Melding testen',
   '„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.': '„Direct” heeft geen server nodig: komt er niets, dan blokkeert je browser of systeem de meldingen. „Via de pushserver” gaat dezelfde weg als bij vrienden.',
   '🔔 Direkt': '🔔 Direct',

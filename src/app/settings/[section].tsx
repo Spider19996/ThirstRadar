@@ -683,7 +683,7 @@ function Developer() {
 function NotificationTest() {
   const ring = async (viaServer: boolean) => {
     const rang = await ringMyself({ kind: 'checkin', from: 'test', name: 'Max Muster', drink: 'Bier', at: Date.now() }, viaServer);
-    notice(rang ? t('Abgeschickt. In etwa 5 Sekunden sollte es klingeln.') : t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
+    notice(rang ? t('Abgeschickt. In etwa 5 Sekunden sollte die Benachrichtigung ankommen.') : t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
   };
   return (
     <Group title={t('Benachrichtigung testen')} info={<T dim>{t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}</T>}>
