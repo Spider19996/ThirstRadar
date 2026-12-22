@@ -12,7 +12,8 @@ test('the forwarder signs for real push services and calls nothing else', async 
   };
   const calls = [];
   const real = globalThis.fetch;
-  globalThis.fetch = async (url, init) => void calls.push([url, init.headers]);
+  let answer = 201;
+  globalThis.fetch = async (url, init) => (calls.push([url, init.headers]), new Response(null, { status: answer }));
   try {
     const endpoints = ['https://web.push.apple.com/abc', 'https://fcm.googleapis.com/fcm/send/x', 'https://evil.example/x',
       'http://web.push.apple.com/abc', 'https://push.apple.com.evil.example/x'];
@@ -27,6 +28,11 @@ test('the forwarder signs for real push services and calls nothing else', async 
     assert.ok(exp - Date.now() / 1000 <= 24 * 3600, 'Apple rejects longer tokens');
     assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey,
       Buffer.from(signature, 'base64url'), new TextEncoder().encode(`${head}.${claims}`)));
+
+    // A refusal comes back as its status, so the developer test can say why nothing arrived.
+    answer = 403;
+    const refused = await worker.fetch(new Request('https://w.example', { method: 'POST', body: JSON.stringify({ endpoints: endpoints.slice(0, 1) }) }), env);
+    assert.deepEqual(await refused.json(), { failed: [403] });
   } finally {
     globalThis.fetch = real;
   }
