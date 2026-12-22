@@ -336,7 +336,7 @@ export default function Home() {
         // Whoever cheered or is coming, each only once.
         const signs = Object.values(Object.fromEntries(group.flatMap((c) => stillComing(withCompany(c, checkins).filter((r) => r.kind === 'coming' || r.kind === 'cheers'), c, checkins)).map((r) => [`${r.userId}-${r.kind}`, r])));
         return (
-          <View key={key} style={{ gap: 8, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, padding: 4, paddingTop: 12, marginTop: 8 }}>
+          <View key={key} style={{ gap: 6, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, padding: 4, paddingTop: 12, marginTop: 8 }}>
             {/* Sits in the frame and interrupts its line, nothing more; who is meant, the frame shows. */}
             <View style={{ position: 'absolute', top: -11, left: 16, paddingHorizontal: 8 }}>
               <View style={{ position: 'absolute', left: 0, right: 0, top: 8, height: 4, backgroundColor: colors.bg }} />

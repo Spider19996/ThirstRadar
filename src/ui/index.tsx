@@ -285,7 +285,7 @@ export function Input(props: TextInputProps) {
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, width: '100%', alignSelf: 'center' },
-  tightScreen: { padding: 8, gap: 10 },
+  tightScreen: { padding: 8, gap: 6 },
   tightCard: { padding: 10 },
   big: { fontSize: 24, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },

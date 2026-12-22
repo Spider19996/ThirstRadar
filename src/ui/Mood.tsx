@@ -2,7 +2,7 @@
 // How you feel, apart from any drink. It goes away by itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
@@ -18,6 +18,7 @@ const load = () => api.moods();
 
 /** The heading of the list below, with your mood as a small button beside it. */
 export function Mood({ title, children, busy, onOpen }: { title: string; children?: ReactNode; /** Shows beside the heading when the list may be behind. */ busy?: boolean; /** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown }) {
+  const { width } = useWindowDimensions();
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -45,7 +46,8 @@ export function Mood({ title, children, busy, onOpen }: { title: string; childre
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T big>{`🍻 ${title}`}</T>
+          {/* Never breaks: on a narrow phone, or in a language with more letters, it gets smaller. */}
+          <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.text, fontWeight: '700', fontSize: Math.min(24, (width - (mine ? 140 : 100)) / ((title.length + 3) * 0.55)) }}>{`🍻 ${title}`}</Text>
           {busy && <Updating />}
         </View>
         <Pressable

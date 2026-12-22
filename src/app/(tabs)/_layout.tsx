@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
 import { Tabs } from 'expo-router/js-tabs';
 import { Image, Text, View } from 'react-native';
@@ -18,6 +19,7 @@ export default function TabsLayout() {
   const c = useColors();
   const wide = useWide();
   const testing = useTestMode();
+  const insets = useSafeAreaInsets();
   // Wide screens get a sidebar; it says where you are, so the header can go.
   const side = wide ? ({ tabBarPosition: 'left', headerShown: false } as const) : {};
   return (
@@ -28,10 +30,12 @@ export default function TabsLayout() {
     <Tabs tabBar={wide ? (props) => <Sidebar {...props} /> : undefined} screenOptions={{
       tabBarActiveTintColor: c.text,
       headerTitleAlign: 'center',
+      // Lower than the usual bar; the screens below need the room.
+      headerStyle: { height: 46 + insets.top },
       // App icon and name, with the page behind it.
       headerTitle: ({ children }) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 30, height: 30 }} />
+          <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 26, height: 26 }} />
           <Text numberOfLines={1} style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{t('DurstRadar')}</Text>
           <Text numberOfLines={1} style={{ color: c.dim, fontSize: 16 }}>· {children}</Text>
         </View>
