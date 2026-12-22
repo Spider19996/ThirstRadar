@@ -916,7 +916,7 @@ export const it: Record<string, string> = {
   'Entwickler-Menü deaktivieren': 'Disattiva menu sviluppatore',
   'Fehlersuche': 'Ricerca errori',
   'Fehlerprotokoll': 'Registro errori',
-  'Fehler und Warnungen über Tage mitschreiben': 'Annota errori e avvisi per giorni',
+  'Protokoll über Tage und Anzeige auf dem Bildschirm': 'Registro per giorni e visualizzazione sullo schermo',
   'Zeichnet gerade auf': 'Sta registrando',
   'Fehler aufzeichnen': 'Registra errori',
   'Aufgezeichnet seit': 'Registrato da',

@@ -916,7 +916,7 @@ export const fr: Record<string, string> = {
   'Entwickler-Menü deaktivieren': 'Désactiver le menu développeur',
   'Fehlersuche': 'Recherche d’erreurs',
   'Fehlerprotokoll': 'Journal des erreurs',
-  'Fehler und Warnungen über Tage mitschreiben': 'Noter erreurs et avertissements pendant des jours',
+  'Protokoll über Tage und Anzeige auf dem Bildschirm': 'Journal sur plusieurs jours et affichage à l’écran',
   'Zeichnet gerade auf': 'Enregistrement en cours',
   'Fehler aufzeichnen': 'Enregistrer les erreurs',
   'Aufgezeichnet seit': 'Enregistré depuis',

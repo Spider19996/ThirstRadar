@@ -916,7 +916,7 @@ export const nl: Record<string, string> = {
   'Entwickler-Menü deaktivieren': 'Ontwikkelaarsmenu uitschakelen',
   'Fehlersuche': 'Fouten zoeken',
   'Fehlerprotokoll': 'Foutenlogboek',
-  'Fehler und Warnungen über Tage mitschreiben': 'Fouten en waarschuwingen dagenlang noteren',
+  'Protokoll über Tage und Anzeige auf dem Bildschirm': 'Logboek over dagen en weergave op het scherm',
   'Zeichnet gerade auf': 'Neemt nu op',
   'Fehler aufzeichnen': 'Fouten vastleggen',
   'Aufgezeichnet seit': 'Vastgelegd sinds',

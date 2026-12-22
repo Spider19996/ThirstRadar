@@ -168,14 +168,7 @@ export function Developer() {
         ]}
       />
       <MenuGroup heading="Verbindung" entries={[['relays', '🛰️', 'Relays', 'Erreichbarkeit, Tempo und Kopien'], ['pictures', '🖼️', 'Bildserver', 'Wo die großen Bilder liegen']]} />
-      <MenuGroup heading="Fehlersuche" entries={[['errorlog', '📝', 'Fehlerprotokoll', isLogging() ? 'Zeichnet gerade auf' : 'Fehler und Warnungen über Tage mitschreiben']]} />
-      <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
-        <Toggle label={t('Fehler anzeigen')} on={debugView} onPress={() => {
-          if (debugView) localStorage.removeItem(DEBUG_KEY);
-          else localStorage.setItem(DEBUG_KEY, '1');
-          location.reload();
-        }} />
-      </Group>
+      <MenuGroup entries={[['errors', '🐞', 'Fehlersuche', isLogging() ? 'Zeichnet gerade auf' : 'Protokoll über Tage und Anzeige auf dem Bildschirm']]} />
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The log for a long test: what went wrong, how often and when.
+// Looking for errors: the log for a long test (what went wrong, how often and when), and showing them on the screen.
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { clearLog, errorLog, isLogging, logText, setLogging, type Entry, type Kind } from '@/lib/errorLog';
 import { t } from '@/lib/i18n';
+import { DEBUG_KEY } from '@/lib/oldBrowsers';
 import { Button, Choices, confirm, Group, notice, T, Toggle, useColors } from '@/ui';
 import { Line } from './Servers';
 
@@ -37,7 +38,8 @@ function Row({ entry, first }: { entry: Entry; first: boolean }) {
   );
 }
 
-export function ErrorLogPage() {
+export function Errors() {
+  const debugView = !!localStorage.getItem(DEBUG_KEY);
   const [on, setOn] = useState(isLogging);
   const [log, setLog] = useState(errorLog);
   const [kind, setKind] = useState<Kind | ''>('');
@@ -50,6 +52,13 @@ export function ErrorLogPage() {
   const shown = entries.filter((e) => !kind || e.kind === kind);
   return (
     <>
+      <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
+        <Toggle label={t('Fehler anzeigen')} on={debugView} onPress={() => {
+          if (debugView) localStorage.removeItem(DEBUG_KEY);
+          else localStorage.setItem(DEBUG_KEY, '1');
+          location.reload();
+        }} />
+      </Group>
       <Group title={t('Fehlerprotokoll')} info={[t('Schreibt Fehler, Warnungen und fehlgeschlagene Verbindungen mit, auch über Tage und Neustarts hinweg. Gleiche Meldungen werden gezählt. Es läuft nur, solange die App offen ist.'), t('Das Protokoll bleibt auf diesem Gerät. Geheime Schlüssel und Einladungen werden unkenntlich gemacht. Reine Hinweise des Browsers und Fehler aus dem Hintergrunddienst für Benachrichtigungen sieht die App nicht.')]}>
         <Toggle label={t('Fehler aufzeichnen')} on={on} onPress={() => { setLogging(!on); setOn(!on); setLog(errorLog()); }} />
         {log && (
