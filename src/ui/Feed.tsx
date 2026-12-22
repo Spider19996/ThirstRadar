@@ -142,39 +142,41 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
   const colors = useColors();
   const [big, setBig] = useState(false);
   return (
-    // Built like the cards of who is out: the time on the line, the picture in a card, the buttons below it.
+    // Built like the cards of who is out: the time on the line, the picture in a card.
     <Frame title={`🖼️ ${dateTime(post.at)}`}>
     <Card tight>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Avatar data={post.avatar} />
         <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 17, fontWeight: '700' }}>{post.mine ? t('Du') : post.name}</Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Bild vergrößern')} onPress={() => setBig(!big)}>
-        {/* Tall pictures are cut down to a square until tapped. */}
-        <View style={{ maxHeight: big ? undefined : width * 1.25, overflow: 'hidden', borderRadius: 12 }}>
-          <Photo picture={post.picture} width={width} />
+      {/* On the picture, bottom right; beside the pressable, so that a tap on them does not enlarge it. */}
+      <View>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Bild vergrößern')} onPress={() => setBig(!big)}>
+          {/* Tall pictures are cut down to a square until tapped. */}
+          <View style={{ maxHeight: big ? undefined : width * 1.25, overflow: 'hidden', borderRadius: 12 }}>
+            <Photo picture={post.picture} width={width} />
+          </View>
+        </Pressable>
+        <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 6 }}>
+          <Chip raised icon="⬇️" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`).catch(showError)} />
+          {post.mine && (
+            <Chip
+              raised
+              icon="🗑️"
+              label={t('Löschen')}
+              onPress={() =>
+                confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
+                  await api.deletePost(post.key);
+                  await forgetPicture(post.picture.x);
+                  await reload();
+                })
+              }
+            />
+          )}
         </View>
-      </Pressable>
+      </View>
       {post.caption && <Text style={{ color: colors.text, fontSize: 16 }}>{post.caption}</Text>}
     </Card>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        <Chip wide raised icon="⬇️" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`).catch(showError)} />
-        {post.mine && (
-          <Chip
-            wide
-            raised
-            icon="🗑️"
-            label={t('Löschen')}
-            onPress={() =>
-              confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
-                await api.deletePost(post.key);
-                await forgetPicture(post.picture.x);
-                await reload();
-              })
-            }
-          />
-        )}
-      </View>
     </Frame>
   );
 }
