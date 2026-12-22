@@ -7,22 +7,22 @@ const KEY = 'checkinSound';
 /** The browser keeps about 5 MB per site, and the file is stored as text. */
 const MAX_BYTES = 1_000_000;
 let audio: HTMLAudioElement | undefined;
-let loaded = false;
 
 /** Gets the chosen sound ready, so that `playSound` can start at once. */
-export async function loadSound() {
+async function loadSound() {
   const data = await AsyncStorage.getItem(KEY);
   audio = data ? new Audio(data) : undefined;
   audio?.load();
-  loaded = true;
   return !!data;
 }
+
+// Ready from the start, silently: loading it only at the first tap left that tap without a sound.
+void loadSound().catch(() => {});
 
 export const hasSound = () => AsyncStorage.getItem(KEY).then((d) => !!d);
 
 /** Plays it, if there is one. Never gets in the way of what the tap is for. */
 export function playSound() {
-  if (!loaded) void loadSound();
   if (!audio) return;
   try {
     audio.currentTime = 0;
