@@ -163,11 +163,11 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
           </View>
         )}
         <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 6 }}>
-          <Chip raised icon="⬇️" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`).catch(showError)} />
+          <Chip raised icon="💾" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`).catch(showError)} />
           {post.mine && (
             <Chip
               raised
-              icon="✕"
+              icon="❌"
               label={t('Löschen')}
               onPress={() =>
                 confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {

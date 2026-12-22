@@ -210,7 +210,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
                 <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
                 <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
               </View>
-              <Chip icon="✕" label={t('Lösen')} onPress={() => pin(b.icon)} />
+              <Chip icon="❌" label={t('Lösen')} onPress={() => pin(b.icon)} />
             </View>
           ))}
         </Card>

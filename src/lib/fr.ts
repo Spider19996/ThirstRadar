@@ -273,7 +273,7 @@ export const fr: Record<string, string> = {
   'Sie verschwindet bei allen Freunden.': 'Il disparaît pour tous tes amis.',
   '✓ Komme': '✓ Je viens',
   '🤔 Vielleicht': '🤔 Peut-être',
-  '✕ Nein': '✕ Non',
+  '❌ Nein': '❌ Non',
   'Bitte einen Titel und eine Zeit in der Zukunft angeben.': 'Indique un titre et une heure dans le futur.',
   'Nur wer eingeladen hat, kann absagen.': 'Seul l’organisateur peut l’annuler.',
   'Verabredungen': 'Événements',

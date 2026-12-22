@@ -59,7 +59,7 @@ export function Spots() {
               <Address at={s} />
             </View>
             <Chip icon="✏️" label={t('Bearbeiten')} onPress={() => setEdit({ spot: s, name: s.name, icon: s.icon ?? '📍', position: { lat: s.lat, lng: s.lng }, map: false })} />
-            <Chip icon="✕" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
+            <Chip icon="❌" label={t('Entfernen')} onPress={() => save(spots.filter((o) => o !== s))} />
           </View>
           {edit?.spot === s && (
             <>

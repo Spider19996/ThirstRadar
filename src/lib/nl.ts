@@ -273,7 +273,7 @@ export const nl: Record<string, string> = {
   'Sie verschwindet bei allen Freunden.': 'Het verdwijnt voor al je vrienden.',
   '✓ Komme': '✓ Ik kom',
   '🤔 Vielleicht': '🤔 Misschien',
-  '✕ Nein': '✕ Nee',
+  '❌ Nein': '❌ Nee',
   'Bitte einen Titel und eine Zeit in der Zukunft angeben.': 'Geef een titel en een tijdstip in de toekomst op.',
   'Nur wer eingeladen hat, kann absagen.': 'Alleen de organisator kan het afzeggen.',
   'Verabredungen': 'Plannen',

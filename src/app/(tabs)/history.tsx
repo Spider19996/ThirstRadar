@@ -88,7 +88,7 @@ export default function History() {
                 </View>
                 <Chip icon="✏️" label={t('Eintrag bearbeiten')} onPress={() => router.push({ pathname: '/entry', params: { key: e.key } })} />
                 <Chip
-                  icon="✕"
+                  icon="❌"
                   label={t('Eintrag löschen')}
                   onPress={() =>
                     confirm(t('Eintrag löschen?'), t('{what} wird endgültig gelöscht.', { what: `${t(e.drink)}, ${dateTime(e.at)}` }), t('Löschen'), async () => {

@@ -273,7 +273,7 @@ export const es: Record<string, string> = {
   'Sie verschwindet bei allen Freunden.': 'Desaparece para todos tus amigos.',
   '✓ Komme': '✓ Voy',
   '🤔 Vielleicht': '🤔 Quizá',
-  '✕ Nein': '✕ No',
+  '❌ Nein': '❌ No',
   'Bitte einen Titel und eine Zeit in der Zukunft angeben.': 'Indica un título y una hora futura.',
   'Nur wer eingeladen hat, kann absagen.': 'Solo el anfitrión puede cancelarlo.',
   'Verabredungen': 'Planes',

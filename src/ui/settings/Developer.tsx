@@ -137,7 +137,7 @@ export function TestFriendSettings() {
       )}
       {part === 'mood' && (
         <Group title={t('Stimmung')} info={t('Das Emoji an seinem Namen. Ein neues klingelt bei dir.')}>
-          {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
+          {!!friend.mood && <Chip label={`${friend.mood} ❌`} selected onPress={() => change({ mood: '' })} />}
           {/* The same menu as for your own mood. */}
           <EmojiPicker store="moodFavorites" selected={(emoji) => friend.mood === emoji} onPick={async (emoji) => {
             const mood = friend.mood === emoji ? '' : emoji;
@@ -200,7 +200,7 @@ export function NotificationTest() {
     <Group title={t('Benachrichtigung testen')} info={t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}>
       <T dim>{t('Benachrichtigungen: {state} · Push: {push}', {
         state: !('Notification' in window) ? '–' : Notification.permission === 'granted' ? t('erlaubt') : Notification.permission === 'denied' ? t('blockiert') : t('noch nicht gefragt'),
-        push: webPushPossible() ? '✓' : '✕',
+        push: webPushPossible() ? '✓' : '❌',
       })}</T>
       <Button title={t('🔔 Direkt')} onPress={() => ring(false)} />
       <Button title={t('☁️ Über den Push-Server')} secondary onPress={() => ring(true)} />

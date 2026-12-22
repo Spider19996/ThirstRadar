@@ -122,7 +122,7 @@ function FriendWishes() {
               return (
                 <Chip
                   key={g[0]}
-                  label={`${muted ? '✕' : '✓'} ${g[1]} ${t(g[2])}`}
+                  label={`${muted ? '❌' : '✓'} ${g[1]} ${t(g[2])}`}
                   selected={!muted}
                   onPress={async () => {
                     const next = muted ? off[f.id].filter((o) => o !== g[0]) : [...(off[f.id] ?? []), g[0]];
@@ -158,7 +158,7 @@ function Wishes() {
       <T dim>{t('Welche Arten klingeln?')}</T>
       <Choices
         value=""
-        options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '✕' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
+        options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '❌' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
         onChange={(id) => change({ off: wishes.off?.includes(id) ? wishes.off.filter((o) => o !== id) : [...(wishes.off ?? []), id] })}
       />
       <T dim>{t('Pro Freund und Art höchstens eine Benachrichtigung alle …')}</T>

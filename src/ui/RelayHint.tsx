@@ -68,7 +68,7 @@ export function RelayHint() {
       {none && relaysChanged() && <Chip label={t('Neu laden')} onPress={applyRelays} />}
       {!none && (
         <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => { closed = key; setRelays(api.relays()); }}>
-          <Text style={{ color, fontSize: 16 }}>✕</Text>
+          <Text style={{ color, fontSize: 16 }}>❌</Text>
         </Pressable>
       )}
     </View>

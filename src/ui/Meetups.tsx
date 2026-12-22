@@ -15,8 +15,8 @@ import { Frame } from './Frame';
 import { Loading, useLooking } from './Loading';
 
 const load = () => api.meetups();
-const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
-const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '✕' };
+const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Komme'], ['maybe', '🤔 Vielleicht'], ['no', '❌ Nein']];
+const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '❌' };
 export function Meetups() {
   const [list, reload] = useData<Meetup[]>(load, []);
   const looking = useLooking();
@@ -55,7 +55,8 @@ export function Meetups() {
             </Card>
             <View testID="tour-rsvp" style={{ flexDirection: 'row', gap: 6 }}>
               {ANSWERS.map(([kind, label]) => (
-                <Chip key={kind} wide raised label={t(label)} selected={mine === kind} color={mine !== kind ? undefined : kind === 'yes' ? '#15803d' : kind === 'no' ? '#dc2626' : undefined} onPress={() => act(api.rsvp(m.key, mine === kind ? null : kind))} />
+                // A red cross would vanish on the red of a chosen no.
+                <Chip key={kind} wide raised label={mine === 'no' && kind === 'no' ? t(label).replace('❌', '✕') : t(label)} selected={mine === kind} color={mine !== kind ? undefined : kind === 'yes' ? '#15803d' : kind === 'no' ? '#dc2626' : undefined} onPress={() => act(api.rsvp(m.key, mine === kind ? null : kind))} />
               ))}
             </View>
             {/* Short, side by side, and the same height. */}
@@ -69,7 +70,7 @@ export function Meetups() {
                 <Chip
                   wide
                   raised
-                  icon="✕"
+                  icon="❌"
                   label={t('Absagen')}
                   onPress={() => confirm(t('Verabredung absagen?'), t('Sie verschwindet bei allen Freunden.'), t('Absagen'), () => act(api.cancelMeetup(m.key)))}
                 />

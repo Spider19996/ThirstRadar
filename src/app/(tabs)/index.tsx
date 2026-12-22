@@ -172,7 +172,7 @@ export default function Home() {
           <Text style={{ fontSize: 28 }}>👆</Text>
           <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{t('{names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => { setScolded([]); api.dismissScolds().catch(console.warn); }}>
-            <Text style={{ color: RED, fontSize: 20 }}>✕</Text>
+            <Text style={{ color: RED, fontSize: 20 }}>❌</Text>
           </Pressable>
         </View>
       )}
@@ -189,7 +189,7 @@ export default function Home() {
             />
           )}
           <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => act(api.dismissGone().then(reloadGone))}>
-            <Text style={{ color: RED, fontSize: 20 }}>✕</Text>
+            <Text style={{ color: RED, fontSize: 20 }}>❌</Text>
           </Pressable>
         </View>
       )}
@@ -456,7 +456,7 @@ export default function Home() {
                 accessibilityLabel={t('Zurücknehmen')}
                 onPress={() => retract(own)}
                 style={({ pressed }) => ({ width: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-                <Text style={{ color: colors.onAccent, fontSize: 20, fontWeight: '700' }}>✕</Text>
+                <Text style={{ color: colors.onAccent, fontSize: 20, fontWeight: '700' }}>❌</Text>
               </Pressable>
               <View style={{ width: 1, marginVertical: 10, backgroundColor: colors.onAccent, opacity: 0.35 }} />
             </>
