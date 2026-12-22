@@ -56,7 +56,7 @@ function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; 
 }
 
 /** Changes the relays for everybody who uses the app. Needs the operator's key, which stays on this device. */
-function Swap({ down }: { down: string[] }) {
+function Swap({ down, onKey }: { down: string[]; onKey: (has: boolean) => void }) {
   const c = useColors();
   const now = relayChoice.list.use;
   const [key, setKey] = useState(() => adminKey());
@@ -87,6 +87,7 @@ function Swap({ down }: { down: string[] }) {
           keepAdminKey(typed);
           setTyped('');
           setKey(good);
+          onKey(true);
         }} />
       </Group>
     );
@@ -141,13 +142,15 @@ function Swap({ down }: { down: string[] }) {
           })
         } />
       )}
-      <Button title={t('Admin-Schlüssel von diesem Gerät entfernen')} secondary onPress={() => { keepAdminKey(); setKey(undefined); setUse(now); }} />
+      <Button title={t('Admin-Schlüssel von diesem Gerät entfernen')} secondary onPress={() => { keepAdminKey(); setKey(undefined); setUse(now); onKey(false); }} />
     </Group>
   );
 }
 
 export function Relays() {
   const [report, setReport] = useState<RelayReport>();
+  // Everybody may look; to do something takes the operator's key.
+  const [operator, setOperator] = useState(() => !!adminKey());
   const look = () => api.relayReport().then(setReport);
   useEffect(() => {
     look();
@@ -161,11 +164,11 @@ export function Relays() {
   const list = (relays: typeof used) => <View>{relays.map((r, i) => <Relay key={r.name} relay={r} total={report.messages} first={!i} />)}</View>;
   return (
     <>
-      <Group title={t('{n} von {total} erreichbar', { n: up, total: used.length })} info={[t('Relays sind die Briefkästen, über die alles verschlüsselt zu deinen Freunden kommt. Jede Nachricht geht an alle, und gelesen wird zuerst, was am schnellsten antwortet.'), t('„Prüfen und abgleichen“ fragt jedes Relay nach deinem ganzen Postfach und kopiert, was einem fehlt.')]}>
+      <Group title={t('{n} von {total} erreichbar', { n: up, total: used.length })} info={[t('Relays sind die Briefkästen, über die alles verschlüsselt zu deinen Freunden kommt. Jede Nachricht geht an alle, und gelesen wird zuerst, was am schnellsten antwortet.'), ...(operator ? [t('„Prüfen und abgleichen“ fragt jedes Relay nach deinem ganzen Postfach und kopiert, was einem fehlt.')] : [])]}>
         <Line label={t('Nachrichten für dich')} value={String(report.messages)} />
         <Line label={t('Davon nur auf einem Relay')} value={String(report.single)} bad={report.single > 0} />
         <Line label={t('Warten auf den Versand')} value={String(report.waiting)} />
-        <Button title={t('🔄 Prüfen und abgleichen')} onPress={async () => { await api.checkRelays(); await look(); }} />
+        {operator && <Button title={t('🔄 Prüfen und abgleichen')} onPress={async () => { await api.checkRelays(); await look(); }} />}
       </Group>
       <Group title={t('In Benutzung')} info={t('Die Zeit zeigt, wie lange die letzte Antwort gedauert hat. Der Standort ist aus Adresse und Laufzeit geschätzt. Tippe auf ein Relay für Einzelheiten.')}>
         {list(used)}
@@ -175,7 +178,7 @@ export function Relays() {
           {list(old)}
         </Group>
       )}
-      <Swap down={used.filter((r) => r.downSince !== undefined).map((r) => r.name)} />
+      <Swap onKey={setOperator} down={used.filter((r) => r.downSince !== undefined).map((r) => r.name)} />
     </>
   );
 }

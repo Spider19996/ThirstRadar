@@ -6,7 +6,7 @@ export function startRelay(port = 7777) {
   const events = [];
   const server = new WebSocketServer({ port, host: '127.0.0.1' });
   const open = new Set();
-  const wants = (filter, e) => e.created_at >= (filter?.since ?? 0) && (!filter?.ids || filter.ids.includes(e.id)) && ((filter?.ids || filter?.authors?.includes(e.pubkey)) && !filter['#p'] ? true : e.tags.some((t) => t[0] === 'p' && (filter?.['#p'] ?? []).includes(t[1])));
+  const wants = (filter, e) => e.created_at >= (filter?.since ?? 0) && e.created_at <= (filter?.until ?? Infinity) && (!filter?.ids || filter.ids.includes(e.id)) && ((filter?.ids || filter?.authors?.includes(e.pubkey)) && !filter['#p'] ? true : e.tags.some((t) => t[0] === 'p' && (filter?.['#p'] ?? []).includes(t[1])));
   server.on('connection', (socket) => {
     const subscriptions = new Map();
     open.add(subscriptions);
@@ -19,7 +19,9 @@ export function startRelay(port = 7777) {
         socket.send(JSON.stringify(['OK', a.id, true, '']));
         for (const other of open) for (const [id, filter] of other) if (wants(filter, a)) other.send(id, a);
       } else if (type === 'REQ') {
-        for (const e of events) if (filters[0]?.limit !== 0 && wants(filters[0], e)) subscriptions.send(a, e);
+        // Like the real ones: the newest first, and never more than 500.
+        const found = events.filter((e) => wants(filters[0], e)).sort((x, y) => y.created_at - x.created_at);
+        for (const e of found.slice(0, Math.min(filters[0]?.limit ?? 500, 500))) subscriptions.send(a, e);
         socket.send(JSON.stringify(['EOSE', a]));
         subscriptions.set(a, filters[0]);
       } else if (type === 'CLOSE') subscriptions.delete(a);

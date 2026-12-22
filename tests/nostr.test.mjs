@@ -16,6 +16,7 @@ import { promille } from '../src/lib/promille.ts';
 import { beerRanking, beersThisMonth, duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { atOneSpot, linkTogether, withCompany } from '../src/lib/together.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
+import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { startRelay } from '../tools/test-relay.mjs';
 
 await setLang('de');
@@ -764,6 +765,36 @@ test('a message waits for a second relay, and one that lost its messages gets th
   await pause(300);
   assert.ok((await waiting()) > 0);
   one.server.close();
+});
+
+test('a mailbox with more than 500 messages is read to the end, and copied as a whole', async () => {
+  const [one, two] = [startRelay(7790), startRelay(7791)];
+  const urls = ['ws://localhost:7790', 'ws://localhost:7791'];
+  const [key, data] = [memory(), memory()];
+  const app = inApp(key, data, urls);
+  await app.createAccount();
+  await app.saveProfile('Pia');
+  await until(async () => one.events.length > 0 && one.events.length === two.events.length && !JSON.parse(await data.get()).outbox?.length);
+  const own = one.events.length;
+  const me = one.events[0].tags.find((tag) => tag[0] === 'p')[1];
+  const at = Math.floor(Date.now() / 1000) - 7200;
+  for (let i = 0; i < 1200; i++) one.events.push(finalizeEvent({ kind: 1059, created_at: at - i * 60, tags: [['p', me]], content: 'x' }, generateSecretKey()));
+  const stored = JSON.parse(await data.get()).seen.length;
+  await app.checkRelays();
+  assert.equal(two.events.length, 1200 + own);
+  const report = await app.relayReport();
+  assert.deepEqual([report.messages, report.single], [1200 + own, 0]);
+  // The old ones count as seen from the next look on, so they are never taken for new.
+  await app.setMood('🍺', 1);
+  await inApp(key, data, urls).friends();
+  await until(async () => JSON.parse(await data.get()).seen.length >= stored + 1200);
+  // A device that joins reads all of it.
+  const joined = memory();
+  const late = inApp(memory(), joined, urls);
+  await late.restoreAccount(await app.backupKey());
+  assert.ok(JSON.parse(await joined.get()).seen.length >= 1200);
+  one.server.close();
+  two.server.close();
 });
 
 test('swear words are refused as names, and stored ones disappear', async () => {

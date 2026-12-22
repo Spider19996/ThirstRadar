@@ -137,6 +137,10 @@ const OUTBOX = 300;
 const COPIES = 2;
 /** So many messages at most are copied from relay to relay at a time. */
 const SPREAD = 200;
+/** So many times 500 messages are looked through at most. */
+const PAGES = 10;
+/** Must be more than that, or old messages would be taken for new ones. */
+const SEEN = 6000;
 /** What a relay answers when trying again is no use. */
 const FOR_GOOD = /^(blocked|invalid|pow|restricted|auth-required):/;
 const CHUNK = 80;
@@ -880,6 +884,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   /** What each relay holds of your mailbox, as last listed in full. */
   const holds = new Map<string, { ids: Set<string>; at: number; whole: boolean }>();
   let askedAll = false;
+  /** Old messages that were listed but not acted on; from now on they count as seen. */
+  const skipped = new Set<string>();
   let spreading = false;
   /**
    * Copies between the relays what one has and another lacks, so that nothing hangs on a single one.
@@ -959,7 +965,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       // Once after the relays changed all of them are asked, to bring the new ones what they lack.
       const everyone = full && !askedAll && s.spreadOver !== readFrom.join() && Date.now() - (s.spreadTried ?? 0) > 4 * HOUR;
       if (everyone || !(full || since)) askedAll = true;
-      const { events, answered, all } = await fetchMail(me, new Set(s.postsRead ? s.seen : []), since, full, everyone);
+      const { events, answered, all } = await fetchMail(me, new Set(s.postsRead ? s.seen : []), since, full, everyone, !s.seen.length);
       if (!since) all.then(() => spread(me, mine)).catch(console.warn);
       await queued(async () => {
         // Signed out or switched in the meantime: nothing to fetch for.
@@ -1057,7 +1063,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
    * With `since` only what is newer. Takes what the first relay has and what others add shortly after.
    * `again`: the whole mailbox is large, so two relays do for one more look, others the next time.
    */
-  async function fetchMail(me: string, have = new Set<string>(), since?: number, again = false, everyone = false): Promise<{ events: Event[]; answered: boolean; all: Promise<unknown> }> {
+  async function fetchMail(me: string, have = new Set<string>(), since?: number, again = false, everyone = false, first = false): Promise<{ events: Event[]; answered: boolean; all: Promise<unknown> }> {
     const filter = { kinds: [WRAP], '#p': [me], limit: 500, ...(since && { since: since - OVERLAP }) };
     if (!reuseMs) return { events: await pool.querySync(readFrom, filter, { maxWait: 4000 }), answered: true, all: Promise.resolve() };
     const mine = round;
@@ -1070,38 +1076,56 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       let grace: ReturnType<typeof setTimeout> | undefined;
       const ask = async (url: string) => {
         const relay = await pool.ensureRelay(url, { connectionTimeout: 4000 });
-        let any = false;
-        let ok = false;
         const ids = new Set<string>();
         const at = now();
         const asked = Date.now();
-        await new Promise<void>((end) => {
-          const silent = setTimeout(() => sub.close(), 4000);
-          const sub = relay.subscribe([filter], {
-            alreadyHaveEvent: (id) => {
-              any = true;
-              ids.add(id);
-              return have.has(id) || found.has(id);
-            },
-            onevent: (event) => void found.set(event.id, event),
-            oneose: () => {
-              answered = ok = true;
-              speed.set(url, Date.now() - asked);
-              // At the limit older ones are left out, which does not mean they are missing.
-              if (!since && mine === round) holds.set(url, { ids, at, whole: ids.size < filter.limit });
-              // The very first look needs everything there is: one relay alone may have lost or refused some.
-              if (since || (again && any)) grace ??= setTimeout(done, since ? 250 : 500);
-              sub.close();
-            },
-            onclose: () => {
-              clearTimeout(silent);
-              end();
-            },
-            // Longer than `silent`: running out of time is not an answer.
-            eoseTimeout: 10_000,
+        let until: number | undefined;
+        let whole = false;
+        // A relay hands out 500 at most, the newest first. For the whole mailbox the older ones are asked for in turn.
+        for (let page = 0; page < PAGES && !whole; page++) {
+          let ok = false;
+          let count = 0;
+          let news = 0;
+          let oldest = until ?? Infinity;
+          // On a device already in use, what is older than the first page is listed but not acted on:
+          // a "friend removed" from long ago must not undo what came after it.
+          const listOnly = page > 0 && !first;
+          await new Promise<void>((end) => {
+            const silent = setTimeout(() => sub.close(), 4000);
+            const sub = relay.subscribe([{ ...filter, ...(until && { until }) }], {
+              alreadyHaveEvent: (id) => {
+                count++;
+                if (!ids.has(id)) news++;
+                ids.add(id);
+                if (listOnly && !have.has(id) && !found.has(id)) skipped.add(id);
+                // Now and then one is read all the same, to know how far back this page goes.
+                return (listOnly || have.has(id) || found.has(id)) && (!!since || count % 20 > 0);
+              },
+              onevent: (event) => {
+                oldest = Math.min(oldest, event.created_at);
+                if (!listOnly && !have.has(event.id)) found.set(event.id, event);
+              },
+              oneose: () => {
+                ok = true;
+                sub.close();
+              },
+              onclose: () => {
+                clearTimeout(silent);
+                end();
+              },
+              // Longer than `silent`: running out of time is not an answer.
+              eoseTimeout: 10_000,
+            });
           });
-        });
-        if (!ok) throw new Error('no answer');
+          if (!ok) throw new Error('no answer');
+          if (!page) speed.set(url, Date.now() - asked);
+          whole = !!since || count < 100 || !news || oldest === until;
+          until = oldest;
+        }
+        answered = true;
+        if (!since && mine === round) holds.set(url, { ids, at, whole });
+        // The very first look needs everything there is: one relay alone may have lost or refused some.
+        if (since || (again && ids.size)) grace ??= setTimeout(done, since ? 250 : 500);
       };
       all = Promise.all(asked.map((url) =>
         ask(url).then(() => void down.delete(url), () => {
@@ -1123,7 +1147,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     if (!fetched) {
       const stored = await load();
       at = now();
-      const mail = await fetchMail(me, new Set(stored.postsRead ? stored.seen : []));
+      const mail = await fetchMail(me, new Set(stored.postsRead ? stored.seen : []), undefined, false, false, !stored.seen.length);
       fetched = mail.events;
       if (!mail.answered) at = undefined;
     }
@@ -1132,6 +1156,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     if (at) s.mailAt = at;
     const keys = new Map<string, Uint8Array>();
     const seen = new Set(s.seen);
+    // Older than everything else, so they are the first to be forgotten.
+    const old = [...skipped].filter((id) => !seen.has(id));
+    skipped.clear();
+    for (const id of old) seen.add(id);
+    s.seen = [...old, ...s.seen];
     const fresh = events
       .filter((e) => !seen.has(e.id))
       .map((e) => ({ id: e.id, opened: unwrap(e, sk, keys) }))
@@ -1160,7 +1189,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       }
       s.seen.push(id);
     }
-    s.seen = s.seen.slice(-2000);
+    s.seen = s.seen.slice(-SEEN);
     for (const [key, m] of Object.entries(s.meetups ?? {})) if (m.startsAt < Date.now() - 6 * HOUR) delete s.meetups![key];
     for (const [key, c] of Object.entries(s.checkins)) if (Date.parse(c.expiresAt) <= Date.now()) delete s.checkins[key];
     if (contactsChanged) await backUp(sk, s);
@@ -1247,7 +1276,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       }),
     async relayReport() {
       const all = new Set([...holds.values()].flatMap(({ ids }) => [...ids]));
-      const listed = defaultRelays.flatMap((url) => holds.get(url) ?? []);
+      const listed = defaultRelays.flatMap((url) => holds.get(url) ?? []).filter(({ whole }) => whole);
       return {
         messages: all.size,
         single: listed.length < 2 ? 0 : [...all].filter((id) => listed.filter(({ ids }) => ids.has(id)).length < 2).length,
@@ -1287,6 +1316,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       down.clear();
       fullAt = 0;
       holds.clear();
+      skipped.clear();
       askedAll = false;
       // While the app was away its connections died without anybody noticing.
       hangUp();
