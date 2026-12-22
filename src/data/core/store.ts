@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The state and key on this device, one change at a time.
+import { fromHex } from './consts.ts';
+import { codeOf } from './invite.ts';
+import { empty } from './state.ts';
+import type { Store, State } from './types.ts';
+import type { Profile } from '../types.ts';
+import { wornIcons as icons } from '../../lib/badges.ts';
+import { clean, isRude } from '../../lib/badwords.ts';
+import { t } from '../../lib/i18n.ts';
+import { getPublicKey } from 'nostr-tools/pure';
+
+export function createStore({ keyStore, data }: { keyStore: Store; data: Store }) {
+  const listeners = new Set<(p: Profile | null) => void>();
+
+  // One operation at a time, so parallel screens cannot overwrite each other's state.
+  let tail: Promise<unknown> = Promise.resolve();
+  const queued = <T>(fn: () => Promise<T>): Promise<T> => {
+    const result = tail.then(fn);
+    tail = result.catch(() => {});
+    return result;
+  };
+
+  const secretKey = async () => {
+    const hex = await keyStore.get();
+    return hex ? fromHex(hex) : null;
+  };
+  /** Stored names are checked on every read, so that older ones disappear too. */
+  const load = async (): Promise<State> => {
+    const stored = await data.get();
+    const s: State = { ...empty(), ...JSON.parse(stored || '{}') };
+    if (!stored) s.since = Date.now();
+    s.name = clean(s.name);
+    for (const f of Object.values(s.friends)) {
+      f.name = clean(f.name);
+      if (f.nickname && isRude(f.nickname)) delete f.nickname;
+    }
+    for (const c of Object.values(s.checkins)) {
+      c.userName = clean(c.userName) || t('Neuer Kontakt');
+      for (const r of c.responses) r.name = clean(r.name) || t('Neuer Kontakt');
+    }
+    return s;
+  };
+  const save = (s: State) => data.set(JSON.stringify(s));
+
+  const publishProfile = async () => {
+    const sk = await secretKey();
+    let profile: Profile | null = null;
+    if (sk) {
+      const s = await load();
+      if (!(await data.get())) await save(s); // keeps the invite secret stable
+      profile = { id: getPublicKey(sk), name: s.name, ageOk: s.ageOk, friendCode: codeOf(sk, s), avatar: s.avatar, avatarBig: s.avatarBig, shareHistory: !s.hideHistory, badges: icons(s.badges), keepCode: !!s.keepCode };
+    }
+    listeners.forEach((l) => l(profile));
+  };
+  const forget = () =>
+    queued(async () => {
+      await keyStore.set('');
+      await data.set('');
+      await publishProfile();
+    });
+
+  return { listeners, queued, secretKey, load, save, publishProfile, forget };
+}
