@@ -115,6 +115,8 @@ type State = Backup & {
   mailAt?: number;
   /** The relays that between them were last seen to hold the whole mailbox. */
   spreadOver?: string;
+  /** When all of them were last asked for that. */
+  spreadTried?: number;
 };
 
 const HOUR = 3_600_000;
@@ -881,10 +883,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   let spreading = false;
   /**
    * Copies between the relays what one has and another lacks, so that nothing hangs on a single one.
-   * The messages are sealed and signed, so they are passed on as they are.
+   * The messages are sealed and signed, so they are passed on as they are. True when there is more to copy.
    */
-  async function spread(me: string, mine: number) {
-    if (spreading) return;
+  async function spread(me: string, mine: number): Promise<boolean> {
+    if (spreading) return false;
     spreading = true;
     try {
       const lacking = new Map<string, { from: string; to: string[] }>();
@@ -896,6 +898,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         }
       const some = [...lacking].slice(0, SPREAD);
       let complete = some.length === lacking.size;
+      let copied = false;
       const failing = new Set<string>();
       for (let i = 0; i < some.length; i += 50) {
         const part = some.slice(i, i + 50);
@@ -908,7 +911,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         if (events.length < part.length) complete = false;
         for (const event of events) {
           // Signed out or another account: this is no longer ours to do.
-          if (mine !== round) return;
+          if (mine !== round) return false;
           const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
           const to = lacking.get(event.id)?.to ?? [];
           if (event.kind !== WRAP || !event.tags.some((tag) => tag[0] === 'p' && tag[1] === me) || (expires && expires < now() + 60)) {
@@ -919,7 +922,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
             to.map(async (url) => {
               // Newer than the list: it may well be there by now.
               if (failing.has(url) || event.created_at > holds.get(url)!.at - 60) return;
-              if (await hand(url, event)) holds.get(url)?.ids.add(event.id);
+              if (await hand(url, event)) {
+                holds.get(url)?.ids.add(event.id);
+                copied = true;
+              }
               else if (!refused.has(`${url} ${event.id}`)) failing.add(url);
             }),
           );
@@ -932,6 +938,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
           s.spreadOver = readFrom.join();
           await save(s);
         });
+      return copied && some.length < lacking.size;
     } finally {
       spreading = false;
     }
@@ -950,7 +957,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       const since = full ? undefined : s.mailAt;
       const at = now();
       // Once after the relays changed all of them are asked, to bring the new ones what they lack.
-      const everyone = full && !askedAll && s.spreadOver !== readFrom.join();
+      const everyone = full && !askedAll && s.spreadOver !== readFrom.join() && Date.now() - (s.spreadTried ?? 0) > 4 * HOUR;
       if (everyone || !(full || since)) askedAll = true;
       const { events, answered, all } = await fetchMail(me, new Set(s.postsRead ? s.seen : []), since, full, everyone);
       if (!since) all.then(() => spread(me, mine)).catch(console.warn);
@@ -958,6 +965,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         // Signed out or switched in the meantime: nothing to fetch for.
         if ((await keyStore.get()) !== toHex(sk)) return;
         await sync(sk, [...events, ...take()], answered ? at : undefined);
+        if (everyone) {
+          // One that is gone for good must not make every start a long one.
+          const after = await load();
+          after.spreadTried = Date.now();
+          await save(after);
+        }
         if (!since && answered) fullAt = Date.now();
       });
       if (mine === round) looked = true;
@@ -1263,7 +1276,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       const me = getPublicKey(sk);
       const { all } = await fetchMail(me, new Set((await load()).seen), undefined, true, true);
       await all;
-      await spread(me, mine);
+      // In portions, until nothing more moves.
+      for (let i = 0; i < 20 && (await spread(me, mine)); i++);
       // What was new among it is shown the usual way.
       await refresh(sk);
     },

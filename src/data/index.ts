@@ -5,20 +5,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createLink, createNostrApi, type Store } from './nostr';
 import { loadTour, onTourChange } from '@/lib/tour';
 import { sendPush } from './push';
+import { applyRelays, copyWanted, lookForRelays, relayChoice, relaysChanged, testRelay } from './relayChoice';
+import { urlOf } from './relays';
 import { withTestFriend } from './testFriend';
 import type { Api } from './types';
 
-/** Development builds can point at local relays (tools/test-relay.mjs), separated by commas, instead. */
-const testRelay = process.env.EXPO_PUBLIC_TEST_RELAY;
-// Everything goes to all of them, and whoever answers first is read first, so a slow or missing one is no harm.
-// All in the EU, judging by address and distance: four in Germany, freelay.sovbit.host in Finland. Run by different people.
-// nos.lol is what apps from before December 2026 know too. Listed in tools/csp.mjs too.
-const DEFAULT_RELAYS = testRelay ? testRelay.split(',') : ['wss://nos.lol', 'wss://nostr.culturanerd.it', 'wss://relay.angor.io', 'wss://cs-relay.nostrdev.com', 'wss://freelay.sovbit.host'];
-/** Used until December 2026 and only read since. Can go in January 2028: a backup, which lasts longest, is kept for a year. */
-const OLD_RELAYS = testRelay ? [] : ['wss://relay.primal.net'];
-
-/** Where they stand, as far as address and distance tell. */
-export const RELAY_PLACES: Record<string, string> = { 'nos.lol': '🇩🇪 Deutschland', 'nostr.culturanerd.it': '🇩🇪 Deutschland', 'relay.angor.io': '🇩🇪 Deutschland', 'cs-relay.nostrdev.com': '🇩🇪 Deutschland', 'freelay.sovbit.host': '🇫🇮 Finnland' };
+// Which relays are used is decided once, when the app starts. Everything goes to all of them, and whoever
+// answers first is read first, so a slow or missing one is no harm.
+export { relayChoice } from './relayChoice';
 
 const local = (name: string): Store => ({
   get: async () => AsyncStorage.getItem(name),
@@ -43,6 +37,9 @@ const extras: Store = {
     if (values.tour) await loadTour();
   },
 };
+
+const DEFAULT_RELAYS = relayChoice.list.use.map(urlOf);
+const OLD_RELAYS = relayChoice.list.read.map((r) => urlOf(r.name));
 
 export const startLink = () => createLink(DEFAULT_RELAYS);
 
@@ -147,12 +144,32 @@ export const api: Api = new Proxy({} as Api, {
   },
 });
 
+/** A newer list of relays, and what the operator asked everybody to do. */
+async function followOperator() {
+  await lookForRelays();
+  const done = `copied${activeId}`;
+  if (copyWanted() <= Number((await AsyncStorage.getItem(done)) ?? 0)) return;
+  // The changed relays first: after the next start it is copied to those as well.
+  if (relaysChanged()) return;
+  const at = copyWanted();
+  await active.checkRelays();
+  await AsyncStorage.setItem(done, String(at));
+}
+
 // A phone cuts the connections of an app it has put aside, and the app is not told.
 if (typeof document !== 'undefined') {
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > 30_000) active.resume().catch(console.warn);
+    else if (hiddenAt) {
+      const away = Date.now() - hiddenAt;
+      // After a long break nothing is half done, so a changed list of relays can take over.
+      if (away > 10 * 60_000 && applyRelays()) return;
+      if (away > 30_000) active.resume().catch(console.warn);
+      followOperator().catch(console.warn);
+    }
   });
+  // Not while the first screen loads.
+  setTimeout(() => followOperator().catch(console.warn), 8000);
   window.addEventListener('online', () => active.resume().catch(console.warn));
 }
