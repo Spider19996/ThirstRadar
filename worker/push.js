@@ -38,6 +38,15 @@ const allowed = (endpoint) => {
   }
 };
 
+/** The server of an address that is not called, so that a push service moving house does not go unnoticed. */
+const serverOf = (endpoint) => {
+  try {
+    return new URL(endpoint).hostname;
+  } catch {
+    return 'no address';
+  }
+};
+
 /** One push, to a real push service only. */
 async function deliver(endpoint, data, env) {
   const headers = { TTL: '3600', Urgency: 'high', Authorization: await authorization(endpoint, env) };
@@ -99,8 +108,11 @@ export default {
     }
 
     const sent = await Promise.allSettled(pushes.map(([endpoint, data]) => deliver(endpoint, data, env)));
-    // What a push service refused: its status code, nothing about who was rung.
-    const failed = sent.filter((s) => s.status !== 'fulfilled' || !s.value.ok).map((s) => s.value?.status ?? 0);
+    // What a push service refused (its status code) or which server is not known; nothing about who was rung.
+    const failed = [
+      ...sent.filter((s) => s.status !== 'fulfilled' || !s.value.ok).map((s) => s.value?.status ?? 0),
+      ...endpoints.slice(0, 40).filter((endpoint) => !allowed(endpoint)).map(serverOf),
+    ];
     if (!failed.length) return done();
     console.warn('push refused', failed.join(' '));
     return Response.json({ failed }, { headers: CORS });

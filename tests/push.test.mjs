@@ -18,7 +18,7 @@ test('the forwarder signs for real push services and calls nothing else', async 
     const endpoints = ['https://web.push.apple.com/abc', 'https://fcm.googleapis.com/fcm/send/x', 'https://evil.example/x',
       'https://jmt17.google.com/fcm/send/y', 'http://web.push.apple.com/abc', 'https://push.apple.com.evil.example/x'];
     const res = await worker.fetch(new Request('https://w.example', { method: 'POST', body: JSON.stringify({ endpoints }) }), env);
-    assert.equal(res.status, 204);
+    assert.deepEqual(await res.json(), { failed: ['evil.example', 'web.push.apple.com', 'push.apple.com.evil.example'] }, 'what is not called is named');
     assert.deepEqual(calls.map((c) => c[0]).sort(), [...endpoints.slice(0, 2), endpoints[3]].sort());
     assert.ok(calls[0][1].TTL);
     const apple = calls.find((c) => c[0].includes('apple'));

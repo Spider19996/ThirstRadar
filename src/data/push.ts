@@ -76,6 +76,6 @@ export async function sendPush(tokens: string[], note: PushNote) {
     const answer = await post({ endpoints, bodies, ...(note.deliverAt && { at: Math.floor(note.deliverAt / 1000), ids }) });
     if (!answer.ok) throw new Error(`Push: ${answer.status}`);
     // 200 instead of 204: a push service refused some of them.
-    if (answer.status === 200) return ((await answer.json().catch(() => null))?.failed ?? []) as number[];
+    if (answer.status === 200) return ((await answer.json().catch(() => null))?.failed ?? []) as (number | string)[];
   }
 }
