@@ -6,7 +6,7 @@ export function startRelay(port = 7777) {
   const events = [];
   const server = new WebSocketServer({ port, host: '127.0.0.1' });
   const open = new Set();
-  const wants = (filter, e) => e.tags.some((t) => t[0] === 'p' && (filter?.['#p'] ?? []).includes(t[1]));
+  const wants = (filter, e) => e.created_at >= (filter?.since ?? 0) && (!filter?.ids || filter.ids.includes(e.id)) && (filter?.ids && !filter['#p'] ? true : e.tags.some((t) => t[0] === 'p' && (filter?.['#p'] ?? []).includes(t[1])));
   server.on('connection', (socket) => {
     const subscriptions = new Map();
     open.add(subscriptions);

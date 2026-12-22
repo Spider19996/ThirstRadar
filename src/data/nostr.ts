@@ -111,6 +111,10 @@ type State = Backup & {
   rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** The diary as your other devices last got it, to send only what changed. */
   synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
+  /** When a mailbox last answered (seconds): what is newer is asked for first. */
+  mailAt?: number;
+  /** The relays that between them were last seen to hold the whole mailbox. */
+  spreadOver?: string;
 };
 
 const HOUR = 3_600_000;
@@ -118,11 +122,21 @@ const MAX_HOURS = 12;
 const MAX_INCOMING = 50;
 /** The backup expires on the relays after a year, so it is written again long before. */
 const BACKUP_EVERY = 30 * 24 * HOUR;
+/** How often the whole mailbox is looked through, for what a friend wrote offline and sent much later. */
+const FULL_EVERY = HOUR / 6;
+/** Clocks differ, and a message may take a while to be sent. */
+const OVERLAP = 3600;
 /** Changes between your devices only have to outlast the next full copy. */
 const CHANGES_TTL = 60 * 24 * 3600;
 /** Entries per message: one message must stay below 64 KB. */
 /** More than this never waits; the oldest give way. */
 const OUTBOX = 300;
+/** So many relays must have taken a message before it leaves the outbox: one alone may lose it. */
+const COPIES = 2;
+/** So many messages at most are copied from relay to relay at a time. */
+const SPREAD = 200;
+/** What a relay answers when trying again is no use. */
+const FOR_GOOD = /^(blocked|invalid|pow|restricted|auth-required):/;
 const CHUNK = 80;
 const MAX_DEVICES = 5;
 const LINK = 'durstradar-link:';
@@ -282,13 +296,14 @@ function wrap(message: Message, from: Uint8Array, to: string, ttl: number): Even
 }
 
 /** Returns the authenticated sender and message, or null for anything forged or foreign. */
-function unwrap(event: Event, me: Uint8Array): { from: string; message: Message } | null {
+function unwrap(event: Event, me: Uint8Array, keys = new Map<string, Uint8Array>()): { from: string; message: Message } | null {
   try {
-    const open = (e: { content: string; pubkey: string }) =>
-      JSON.parse(nip44.decrypt(e.content, nip44.getConversationKey(me, e.pubkey)));
-    const seal = open(event);
+    const seal = JSON.parse(nip44.decrypt(event.content, nip44.getConversationKey(me, event.pubkey)));
     if (seal.kind !== SEAL || !verifyEvent(seal)) return null;
-    const rumor = open(seal);
+    // Working out the key takes longer than reading the message, and a friend's is always the same.
+    const key = keys.get(seal.pubkey) ?? nip44.getConversationKey(me, seal.pubkey);
+    keys.set(seal.pubkey, key);
+    const rumor = JSON.parse(nip44.decrypt(seal.content, key));
     // Only the seal is signed: without this check anybody could claim to be anybody.
     if (rumor.pubkey !== seal.pubkey) return null;
     const message = JSON.parse(rumor.content) as Message;
@@ -329,8 +344,10 @@ const polite = (note: PushNote): PushNote => ({
 
 const rude = () => t('Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.');
 
-export function createNostrApi({ keyStore, data, defaultRelays, push, extras, quiet, reuseMs }: {
+export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], push, extras, quiet, reuseMs }: {
   keyStore: Store; data: Store; defaultRelays: string[];
+  /** No longer written to, but still read, so that nothing left there is lost. */
+  oldRelays?: string[];
   /** Settings kept outside the account's state that your other devices should have too. */
   extras?: Store;
   /** Test mode: check-ins, moods and entries stay on your own devices. */
@@ -343,6 +360,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   push?: (tokens: string[], note: PushNote) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
+  const readFrom = [...defaultRelays, ...oldRelays];
   const listeners = new Set<(p: Profile | null) => void>();
 
   // One operation at a time, so parallel screens cannot overwrite each other's state.
@@ -387,10 +405,45 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
     listeners.forEach((l) => l(profile));
   };
 
-  const publish = (event: Event) =>
-    Promise.any(pool.publish(defaultRelays, event)).catch(() => {
-      throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
+  /** Who took a message that is still in the outbox, by its id. */
+  const taken = new Map<string, Set<string>>();
+  /** `relay id` for what a relay will never take. */
+  const refused = new Set<string>();
+  const hand = async (url: string, event: Event) => {
+    try {
+      await pool.publish([url], event)[0];
+      return true;
+    } catch (e) {
+      if (FOR_GOOD.test(e instanceof Error ? e.message : String(e))) refused.add(`${url} ${event.id}`);
+      return false;
+    }
+  };
+  /** To every relay that does not have it yet. True once enough have it, false while only one does; fails when none does. */
+  async function publish(event: Event): Promise<boolean> {
+    const have = taken.get(event.id) ?? new Set<string>();
+    taken.set(event.id, have);
+    const enough = () => have.size >= Math.min(COPIES, defaultRelays.length);
+    const open = () => defaultRelays.filter((url) => !have.has(url) && !refused.has(`${url} ${event.id}`));
+    await new Promise<void>((done) => {
+      const urls = open();
+      let left = urls.length;
+      if (!left || enough()) return done();
+      for (const url of urls)
+        hand(url, event).then((ok) => {
+          if (ok) have.add(url);
+          // The second one gets a moment; the others go on by themselves.
+          if (ok && have.size === 1) setTimeout(done, 1500);
+          if (enough() || !--left) done();
+        });
     });
+    if (!have.size) {
+      taken.delete(event.id);
+      throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
+    }
+    const over = enough() || !open().length;
+    if (over) taken.delete(event.id);
+    return over;
+  }
   // In the app messages wait in the outbox, so that nobody waits for a mailbox. What has to have
   // arrived before going on, such as before an account is deleted, is sent at once.
   let atOnce = !reuseMs;
@@ -405,7 +458,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   /** Rings that wait until what they announce is in the mailbox. */
   let rings: (() => unknown)[] = [];
   let pumping = false;
-  /** Empties the outbox, in order. What no mailbox takes stays for the next time. */
+  /** Empties the outbox, in order. What too few mailboxes take stays for the next time. */
   async function pump() {
     if (pumping || !reuseMs) return;
     pumping = true;
@@ -419,10 +472,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
           const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
           // A fractional expiration (older versions sent plans so) is refused by every relay and would block the outbox for good.
           if (expires && (expires < now() || !Number.isInteger(expires))) done.add(event.id);
-          else if (await publish(event).then(() => true, () => false)) {
-            done.add(event.id);
-            failed = 0;
-          } else if (++failed === 3) break;
+          else {
+            const over = await publish(event).catch(() => undefined);
+            if (over) done.add(event.id);
+            if (over !== undefined) failed = 0;
+            else if (++failed === 3) break;
+          }
         }
         if (done.size)
           await queued(async () => {
@@ -430,7 +485,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
             s.outbox = s.outbox?.filter((event) => !done.has(event.id));
             await save(s);
           });
-        if (done.size < waiting.length) return;
+        // One copy is enough for the friend to find it; it stays here only to get a second one.
+        if (waiting.some((event) => !done.has(event.id) && !taken.has(event.id))) return;
+        if (done.size < waiting.length) break;
         if (!waiting.length) break;
       }
       rings.splice(0).forEach((ring) => ring());
@@ -587,7 +644,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   /** The full code behind a short one. */
   async function lookUp(short: string) {
     const key = await mailbox(short);
-    const events = await pool.querySync(defaultRelays, { kinds: [WRAP], '#p': [getPublicKey(key)] }, { maxWait: 4000 });
+    const events = await pool.querySync(readFrom, { kinds: [WRAP], '#p': [getPublicKey(key)] }, { maxWait: 4000 });
     for (const event of events) {
       const opened = unwrap(event, key);
       if (opened?.from === getPublicKey(key) && opened.message.t === 'invite') return text(opened.message.code, 200);
@@ -803,70 +860,268 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
   }
 
   let syncedAt = 0;
-  let refreshing = false;
   const synced = new Set<() => void>();
   let again = false;
-  function refresh(sk: Uint8Array) {
-    if (refreshing) return void (again = true);
-    refreshing = true;
-    // Fetched outside the queue: whatever you do meanwhile does not wait for the mailboxes.
-    fetchMail(getPublicKey(sk)).then((events) => queued(async () => {
-      // Signed out or switched in the meantime: nothing to fetch for.
-      if ((await keyStore.get()) !== toHex(sk)) return;
-      await sync(sk, events);
-      synced.forEach((l) => l());
-    })).then(pump).catch(console.warn).finally(() => {
-      refreshing = false;
-      // News arrived while the answer was on its way.
-      if (again) {
-        again = false;
-        refresh(sk);
+  /** The look into the mailboxes that is under way; settles once its news is in. */
+  let looking: Promise<void> | undefined;
+  /** Whether the mailboxes have been looked into since the app was opened or came back. */
+  let looked = false;
+  /** How long each relay took to answer last time, in ms. */
+  const speed = new Map<string, number>();
+  /** Relays that did not answer the last time they were asked. */
+  const down = new Map<string, { since: number; times: number }>();
+  /** Goes up when the app comes back: what was asked before no longer counts as looked. */
+  let round = 0;
+  let fullAt = 0;
+  /** Whose turn it is for the next whole look. */
+  let turn = Math.floor(Math.random() * readFrom.length);
+  /** What each relay holds of your mailbox, as last listed in full. */
+  const holds = new Map<string, { ids: Set<string>; at: number; whole: boolean }>();
+  let askedAll = false;
+  let spreading = false;
+  /**
+   * Copies between the relays what one has and another lacks, so that nothing hangs on a single one.
+   * The messages are sealed and signed, so they are passed on as they are.
+   */
+  async function spread(me: string, mine: number) {
+    if (spreading) return;
+    spreading = true;
+    try {
+      const lacking = new Map<string, { from: string; to: string[] }>();
+      for (const [from, { ids }] of holds)
+        for (const id of ids) {
+          if (lacking.has(id)) continue;
+          const to = defaultRelays.filter((url) => holds.get(url)?.whole && !holds.get(url)!.ids.has(id) && !refused.has(`${url} ${id}`));
+          if (to.length) lacking.set(id, { from, to });
+        }
+      const some = [...lacking].slice(0, SPREAD);
+      let complete = some.length === lacking.size;
+      const failing = new Set<string>();
+      for (let i = 0; i < some.length; i += 50) {
+        const part = some.slice(i, i + 50);
+        const events = (
+          await Promise.all(
+            [...new Set(part.map(([, { from }]) => from))].map((from) =>
+              pool.querySync([from], { ids: part.filter(([, l]) => l.from === from).map(([id]) => id), limit: 50 }, { maxWait: 8000 })),
+          )
+        ).flat();
+        if (events.length < part.length) complete = false;
+        for (const event of events) {
+          // Signed out or another account: this is no longer ours to do.
+          if (mine !== round) return;
+          const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
+          const to = lacking.get(event.id)?.to ?? [];
+          if (event.kind !== WRAP || !event.tags.some((tag) => tag[0] === 'p' && tag[1] === me) || (expires && expires < now() + 60)) {
+            to.forEach((url) => refused.add(`${url} ${event.id}`));
+            continue;
+          }
+          await Promise.all(
+            to.map(async (url) => {
+              // Newer than the list: it may well be there by now.
+              if (failing.has(url) || event.created_at > holds.get(url)!.at - 60) return;
+              if (await hand(url, event)) holds.get(url)?.ids.add(event.id);
+              else if (!refused.has(`${url} ${event.id}`)) failing.add(url);
+            }),
+          );
+        }
       }
-    });
+      if (complete && !failing.size && mine === round && readFrom.every((url) => holds.has(url)))
+        await queued(async () => {
+          const s = await load();
+          if (mine !== round || s.spreadOver === readFrom.join()) return;
+          s.spreadOver = readFrom.join();
+          await save(s);
+        });
+    } finally {
+      spreading = false;
+    }
+  }
+
+  function refresh(sk: Uint8Array): Promise<void> {
+    if (looking) {
+      again = true;
+      return looking;
+    }
+    const mine = round;
+    const me = getPublicKey(sk);
+    /** Fetched outside the queue: whatever you do meanwhile does not wait for the mailboxes. */
+    const look = async (full: boolean) => {
+      const s = await load();
+      const since = full ? undefined : s.mailAt;
+      const at = now();
+      // Once after the relays changed all of them are asked, to bring the new ones what they lack.
+      const everyone = full && !askedAll && s.spreadOver !== readFrom.join();
+      if (everyone || !(full || since)) askedAll = true;
+      const { events, answered, all } = await fetchMail(me, new Set(s.postsRead ? s.seen : []), since, full, everyone);
+      if (!since) all.then(() => spread(me, mine)).catch(console.warn);
+      await queued(async () => {
+        // Signed out or switched in the meantime: nothing to fetch for.
+        if ((await keyStore.get()) !== toHex(sk)) return;
+        await sync(sk, [...events, ...take()], answered ? at : undefined);
+        if (!since && answered) fullAt = Date.now();
+      });
+      if (mine === round) looked = true;
+      synced.forEach((l) => l());
+    };
+    looking = look(false).catch(console.warn).then(() => void (looking = undefined));
+    const first = looking;
+    first
+      .then(pump)
+      // The rest of the mailbox, once the news is on the screen.
+      .then(() => (Date.now() - fullAt >= FULL_EVERY && !looking ? (looking = look(true).catch(console.warn).then(() => void (looking = undefined))) : undefined))
+      .catch(console.warn)
+      .finally(() => {
+        listen().catch(console.warn);
+        // News arrived while the answer was on its way.
+        if (again) {
+          again = false;
+          refresh(sk);
+        } else deliver(sk);
+      });
+    return first;
   }
 
   // Relays tell at once when something new arrives, so nobody waits for the next look.
-  let live: { close: () => void } | undefined;
+  const live = new Map<string, { close: () => void }>();
+  const arrived = new Map<string, Event>();
   let soon: ReturnType<typeof setTimeout> | undefined;
+  const take = () => {
+    const events = [...arrived.values()];
+    arrived.clear();
+    return events;
+  };
+  let liveFor = '';
+  /** What arrived by itself is there already: no need to ask for it again. */
+  function deliver(sk: Uint8Array) {
+    clearTimeout(soon);
+    // During a look it is taken along at the end, so that everything stays in order.
+    if (!arrived.size || looking) return;
+    soon = setTimeout(() => {
+      if (looking) return;
+      if (!syncedAt) return void refresh(sk);
+      queued(async () => {
+        if ((await keyStore.get()) !== toHex(sk)) return;
+        await sync(sk, take());
+        synced.forEach((l) => l());
+      }).then(pump).catch(console.warn);
+    }, 200);
+  }
+  /** Also called after every look, because a relay that hung up tells nothing any more. */
   async function listen() {
     const sk = await secretKey();
-    if (!sk || !reuseMs || live || !synced.size) return;
-    live = pool.subscribeMany(defaultRelays, { kinds: [WRAP], '#p': [getPublicKey(sk)], limit: 0 }, {
-      onevent: () => {
-        clearTimeout(soon);
-        soon = setTimeout(() => refresh(sk), 200);
-      },
-    });
-  }
-
-  /** The stored mail. Screens that do not wait take what the first relay has and a little more. */
-  async function fetchMail(me: string) {
-    const filter = { kinds: [WRAP], '#p': [me], limit: 500 };
-    if (!reuseMs) return pool.querySync(defaultRelays, filter, { maxWait: 4000 });
-    const found = new Map<string, Awaited<ReturnType<typeof pool.querySync>>[number]>();
-    await new Promise<void>((done) => {
-      let open = defaultRelays.length;
-      let grace: ReturnType<typeof setTimeout> | undefined;
-      for (const relay of defaultRelays)
-        pool.querySync([relay], filter, { maxWait: 4000 }).catch(() => []).then((events) => {
-          for (const e of events) found.set(e.id, e);
-          if (!--open) {
-            clearTimeout(grace);
-            done();
-          } else if (events.length) grace ??= setTimeout(done, 500);
-        });
-    });
-    return [...found.values()];
-  }
-
-  async function sync(sk: Uint8Array, fetched?: Awaited<ReturnType<typeof fetchMail>>) {
+    if (!sk || !reuseMs || !synced.size) return;
     const me = getPublicKey(sk);
-    const events = fetched ?? (await fetchMail(me));
+    if (liveFor !== me) hangUp();
+    liveFor = me;
+    for (const url of readFrom) {
+      if (live.has(url)) continue;
+      let sub: { close: () => void } | undefined;
+      let ended = false;
+      const entry = { close: () => { ended = true; sub?.close(); } };
+      const over = () => { if (live.get(url) === entry) live.delete(url); };
+      live.set(url, entry);
+      pool.ensureRelay(url, { connectionTimeout: 4000 }).then((relay) => {
+        if (ended) return;
+        sub = relay.subscribe([{ kinds: [WRAP], '#p': [me], limit: 0 }], {
+          alreadyHaveEvent: (id) => arrived.has(id),
+          onevent: (event) => {
+            arrived.set(event.id, event);
+            deliver(sk);
+          },
+          onclose: over,
+        });
+      }).catch(over);
+    }
+  }
+  const hangUp = () => {
+    const open = [...live.values()];
+    live.clear();
+    open.forEach((sub) => sub.close());
+  };
+
+  /**
+   * The stored mail that is not in `have`: known messages are neither checked nor read again.
+   * With `since` only what is newer. Takes what the first relay has and what others add shortly after.
+   * `again`: the whole mailbox is large, so two relays do for one more look, others the next time.
+   */
+  async function fetchMail(me: string, have = new Set<string>(), since?: number, again = false, everyone = false): Promise<{ events: Event[]; answered: boolean; all: Promise<unknown> }> {
+    const filter = { kinds: [WRAP], '#p': [me], limit: 500, ...(since && { since: since - OVERLAP }) };
+    if (!reuseMs) return { events: await pool.querySync(readFrom, filter, { maxWait: 4000 }), answered: true, all: Promise.resolve() };
+    const mine = round;
+    let all: Promise<unknown> = Promise.resolve();
+    const found = new Map<string, Event>();
+    let answered = false;
+    const asked = again && !everyone ? [...new Set([0, 1].map(() => readFrom[turn++ % readFrom.length]))] : readFrom;
+    await new Promise<void>((done) => {
+      let open = asked.length;
+      let grace: ReturnType<typeof setTimeout> | undefined;
+      const ask = async (url: string) => {
+        const relay = await pool.ensureRelay(url, { connectionTimeout: 4000 });
+        let any = false;
+        let ok = false;
+        const ids = new Set<string>();
+        const at = now();
+        const asked = Date.now();
+        await new Promise<void>((end) => {
+          const silent = setTimeout(() => sub.close(), 4000);
+          const sub = relay.subscribe([filter], {
+            alreadyHaveEvent: (id) => {
+              any = true;
+              ids.add(id);
+              return have.has(id) || found.has(id);
+            },
+            onevent: (event) => void found.set(event.id, event),
+            oneose: () => {
+              answered = ok = true;
+              speed.set(url, Date.now() - asked);
+              // At the limit older ones are left out, which does not mean they are missing.
+              if (!since && mine === round) holds.set(url, { ids, at, whole: ids.size < filter.limit });
+              // The very first look needs everything there is: one relay alone may have lost or refused some.
+              if (since || (again && any)) grace ??= setTimeout(done, since ? 250 : 500);
+              sub.close();
+            },
+            onclose: () => {
+              clearTimeout(silent);
+              end();
+            },
+            // Longer than `silent`: running out of time is not an answer.
+            eoseTimeout: 10_000,
+          });
+        });
+        if (!ok) throw new Error('no answer');
+      };
+      all = Promise.all(asked.map((url) =>
+        ask(url).then(() => void down.delete(url), () => {
+          // Counted from the first failure on; the interval between looks makes several of them.
+          const before = down.get(url);
+          down.set(url, { since: before?.since ?? Date.now(), times: (before?.times ?? 0) + 1 });
+        }).then(() => {
+          if (--open) return;
+          clearTimeout(grace);
+          done();
+        })));
+    });
+    return { events: [...found.values()], answered, all };
+  }
+
+  /** `at`: when the mailboxes were asked for all this, if one answered. */
+  async function sync(sk: Uint8Array, fetched?: Event[], at?: number) {
+    const me = getPublicKey(sk);
+    if (!fetched) {
+      const stored = await load();
+      at = now();
+      const mail = await fetchMail(me, new Set(stored.postsRead ? stored.seen : []));
+      fetched = mail.events;
+      if (!mail.answered) at = undefined;
+    }
+    const events = fetched;
     const s = await load();
+    if (at) s.mailAt = at;
+    const keys = new Map<string, Uint8Array>();
     const seen = new Set(s.seen);
     const fresh = events
       .filter((e) => !seen.has(e.id))
-      .map((e) => ({ id: e.id, opened: unwrap(e, sk) }))
+      .map((e) => ({ id: e.id, opened: unwrap(e, sk, keys) }))
       // Backups first (they bring the friend list), then in the order of sending.
       .sort((a, b) =>
         Number(b.opened?.message.t === 'backup') - Number(a.opened?.message.t === 'backup') ||
@@ -921,6 +1176,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
    * been fetched and sent when it returns.
    */
   const act = async (fn: (sk: Uint8Array, s: State) => Promise<void> | void, direct = false) => {
+    if (reuseMs && !direct && !syncedAt) {
+      // Waited for here and not in the queue: the screens show what is stored in the meantime.
+      const sk = await secretKey();
+      if (sk) await refresh(sk);
+    }
     await queued(async () => {
       const sk = await secretKey();
       if (!sk) throw new Error(t('Nicht angemeldet'));
@@ -963,10 +1223,63 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       listen().catch(console.warn);
       return () => {
         synced.delete(cb);
-        if (synced.size) return;
-        live?.close();
-        live = undefined;
+        if (!synced.size) hangUp();
       };
+    },
+    looked: () => looked || !reuseMs,
+    relays: () =>
+      defaultRelays.map((url) => {
+        const failing = down.get(url);
+        return { name: url.replace(/^wss?:\/\//, ''), downFor: failing && failing.times > 1 ? Date.now() - failing.since : 0 };
+      }),
+    async relayReport() {
+      const all = new Set([...holds.values()].flatMap(({ ids }) => [...ids]));
+      const listed = defaultRelays.flatMap((url) => holds.get(url) ?? []);
+      return {
+        messages: all.size,
+        single: listed.length < 2 ? 0 : [...all].filter((id) => listed.filter(({ ids }) => ids.has(id)).length < 2).length,
+        waiting: (await load()).outbox?.length ?? 0,
+        relays: readFrom.map((url) => {
+          const list = holds.get(url);
+          const no = [...refused].filter((r) => r.startsWith(`${url} `)).map((r) => r.slice(url.length + 1));
+          return {
+            name: url.replace(/^wss?:\/\//, ''),
+            readOnly: !defaultRelays.includes(url),
+            connected: !!live.get(url) && !down.has(url),
+            ms: speed.get(url),
+            downSince: down.get(url)?.since,
+            held: list?.ids.size,
+            missing: list && [...all].filter((id) => !list.ids.has(id) && !no.includes(id)).length,
+            listedAt: list && list.at * 1000,
+            refused: no.length,
+          };
+        }),
+      };
+    },
+    async checkRelays() {
+      const sk = await secretKey();
+      if (!sk) return;
+      const mine = round;
+      const me = getPublicKey(sk);
+      const { all } = await fetchMail(me, new Set((await load()).seen), undefined, true, true);
+      await all;
+      await spread(me, mine);
+      // What was new among it is shown the usual way.
+      await refresh(sk);
+    },
+    async resume() {
+      round++;
+      looked = false;
+      down.clear();
+      fullAt = 0;
+      holds.clear();
+      askedAll = false;
+      // While the app was away its connections died without anybody noticing.
+      hangUp();
+      pool.close(readFrom);
+      synced.forEach((l) => l());
+      const sk = await secretKey();
+      if (sk) await refresh(sk);
     },
     watchSession(cb) {
       listeners.add(cb);
@@ -977,6 +1290,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
       queued(async () => {
         await data.set('');
         await keyStore.set(toHex(generateSecretKey()));
+        // A new key has no mail to wait for.
+        syncedAt = Date.now();
+        looked = true;
         await publishProfile();
       }),
     restoreAccount: (key, keepData) =>
@@ -993,6 +1309,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, push, extras, qu
         if (!keepData) await data.set('');
         await keyStore.set(toHex(sk));
         await sync(sk);
+        looked = true;
         await publishProfile();
       }),
     async backupKey() {

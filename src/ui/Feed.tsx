@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session';
 import { discardUpload, queueUpload, retryUpload, uploadBytes, useUploads, type Upload } from '@/lib/uploads';
 import { useData } from '@/lib/useData';
 import { Avatar } from './Avatar';
+import { Loading, useLooking } from './Loading';
 import { Photo, savePicture } from './Photo';
 import { Button, Card, Chip, confirm, Input, showError, T, useColors } from '.';
 
@@ -40,6 +41,7 @@ async function shrink(uri: string) {
 
 export function Feed() {
   const [posts, reload] = useData<Post[]>(load, []);
+  const looking = useLooking();
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof shrink>>>();
   const [caption, setCaption] = useState('');
   const [width, setWidth] = useState(0);
@@ -79,7 +81,7 @@ export function Feed() {
           <Button title={t('Abbrechen')} secondary onPress={() => (URL.revokeObjectURL(draft.preview), setDraft(undefined))} />
         </Card>
       )}
-      {posts.length === 0 && !draft && waiting.length === 0 && <T dim>{t('Noch keine Bilder. Zeig deinen Freunden, wo du gerade bist!')}</T>}
+      {posts.length === 0 && !draft && waiting.length === 0 && (looking ? <Loading text={t('Lädt …')} /> : <T dim>{t('Noch keine Bilder. Zeig deinen Freunden, wo du gerade bist!')}</T>)}
       {waiting.map((u) => <Waiting key={u.id} job={u} />)}
       {width > 0 && posts.map((p) => <Entry key={p.key} post={p} width={width - 28} reload={reload} />)}
     </View>

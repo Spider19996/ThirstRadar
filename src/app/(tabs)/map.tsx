@@ -11,11 +11,13 @@ import { whereabouts } from '@/lib/geo';
 import { mapHtml } from '@/lib/mapHtml';
 import { getHome, getSpots } from '@/lib/prefs';
 import { useData } from '@/lib/useData';
+import { Updating, useLooking } from '@/ui/Loading';
 import { T, useColors } from '@/ui';
 import { Map } from '@/ui/Map';
 
 export default function MapScreen() {
   const [checkins] = useData<Checkin[]>(load, []);
+  const looking = useLooking();
   const colors = useColors();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   // One pin per person: where they had their latest drink.
@@ -45,7 +47,7 @@ export default function MapScreen() {
     <View testID="tour-map" style={{ flex: 1, backgroundColor: colors.bg }}>
       {markers.length === 0 && (
         <View style={{ padding: 12 }}>
-          <T dim>{t('Gerade teilt niemand seinen Standort.')}</T>
+          {looking ? <Updating /> : <T dim>{t('Gerade teilt niemand seinen Standort.')}</T>}
         </View>
       )}
       <Map key={visit} html={html} onPick={navigateTo} />

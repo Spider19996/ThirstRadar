@@ -15,6 +15,7 @@ import { setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
 import { useContentWidth } from '@/ui/layout';
 import { useData } from '@/lib/useData';
+import { Loading, useLooking } from '@/ui/Loading';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, explain, Input, notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
@@ -25,6 +26,7 @@ export default function Friends() {
   // Undefined until read, so that an empty list is not mistaken for one that is still coming.
   const [loaded, reload] = useData<Friend[] | undefined>(load, undefined);
   const friends = loaded ?? [];
+  const looking = useLooking();
   const [number, setNumber] = useState<{ id: string; phone: string }>();
   const [menu, setMenu] = useState<Friend>();
   const colors = useColors();
@@ -44,7 +46,7 @@ export default function Friends() {
     await reload();
   };
 
-  if (!loaded) return <Screen><T dim>{t('Lädt …')}</T></Screen>;
+  if (!loaded || (!friends.length && looking)) return <Screen><Loading text={t('Lädt …')} /></Screen>;
 
   const tabs = (
     <BottomTabs testID="tour-friend-tabs" tabID="tour-tab-friends" tabs={[['list', '👥', 'Freunde'], ['add', '＋', 'Freund hinzufügen']]} value={view} onChange={setView} />

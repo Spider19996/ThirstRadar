@@ -166,6 +166,7 @@ export function Developer() {
           ['testlocation', '📡', 'Standort testen', 'Position, Entfernung und Ankunft'],
         ]}
       />
+      <MenuGroup heading="Verbindung" entries={[['relays', '🛰️', 'Relays', 'Erreichbarkeit, Tempo und Kopien']]} />
       <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
         <Toggle label={t('Fehler anzeigen')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);

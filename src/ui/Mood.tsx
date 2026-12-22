@@ -11,12 +11,13 @@ import { clock } from '@/lib/dates';
 import { useData } from '@/lib/useData';
 import { Card, Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
+import { Updating } from './Loading';
 
 const load = () => api.moods();
 
 
 /** The heading of the list below, with your mood as a small button beside it. */
-export function Mood({ title, children, onOpen }: { title: string; children?: ReactNode; /** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown }) {
+export function Mood({ title, children, busy, onOpen }: { title: string; children?: ReactNode; /** Shows beside the heading when the list may be behind. */ busy?: boolean; /** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown }) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -42,8 +43,9 @@ export function Mood({ title, children, onOpen }: { title: string; children?: Re
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T big>{title}</T>
+          {busy && <Updating />}
         </View>
         <Pressable
           testID="tour-mood"

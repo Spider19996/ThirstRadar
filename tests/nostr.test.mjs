@@ -7,6 +7,7 @@ import { icsFor } from '../src/lib/calendar.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { readFileSync, readdirSync } from 'node:fs';
 import ts from 'typescript';
+import { WebSocketServer } from 'ws';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
 import { enterSpots, groupMarkers, latestPerPerson, whereabouts } from '../src/lib/geo.ts';
@@ -116,7 +117,8 @@ test('friends, check-in, answer, restore and block without a server', async () =
   assert.equal(duration(0, 8_100_000), '2 h 15 min');
 
   const wire = JSON.stringify(relay.events);
-  for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!wire.includes(secret), `${secret} readable on relay`);
+  // As a word: four letters in a row also turn up by chance inside sealed text.
+  for (const secret of ['Robin', 'Anna', 'Zum Anker', '53.5']) assert.ok(!new RegExp(`(?<![A-Za-z0-9+/])${secret.replace('.', '\\.')}(?![A-Za-z0-9+/])`).test(wire), `${secret} readable on relay`);
 
   const again = phone();
   await again.restoreAccount(await robin.api.backupKey());
@@ -634,6 +636,134 @@ test('the app does not wait for a mailbox and delivers later', async () => {
   await online.setMood('🥳', 1);
   for (let i = 0; i < 100 && JSON.parse(await data.get()).outbox?.length; i++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(JSON.parse(await data.get()).outbox, []);
+});
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (ok) => {
+  for (let i = 0; i < 80 && !(await ok()); i++) await pause(50);
+  assert.ok(await ok());
+};
+const inApp = (key, data, relays) => createNostrApi({ keyStore: key, data, defaultRelays: relays, reuseMs: 60_000 });
+
+test('starting shows what is stored although a mailbox keeps silent and something is being saved', async () => {
+  const silent = new WebSocketServer({ port: 7798, host: '127.0.0.1' });
+  const [key, data] = [memory(), memory()];
+  const before = inApp(key, data, ['ws://localhost:7799']);
+  await before.createAccount();
+  await before.saveProfile('Ida');
+  await before.setMood('😎', 1);
+  const app = inApp(key, data, ['ws://localhost:7798']);
+  const saving = app.setMood('🥳', 1);
+  const start = Date.now();
+  assert.equal((await app.moods())[0].emoji, '😎');
+  assert.ok(Date.now() - start < 1000);
+  // Not asked yet, so "nobody" would be a guess.
+  assert.equal(app.looked(), false);
+  await saving;
+  assert.equal(app.looked(), true);
+  // Said only once it missed more than one look.
+  assert.equal(app.relays()[0].downFor, 0);
+  await app.resume();
+  await app.resume();
+  assert.equal(app.relays()[0].downFor, 0);
+  silent.close();
+});
+
+test('only news is fetched, what was sent late is still found, and coming back looks at once', async () => {
+  const [key, data] = [memory(), memory()];
+  const sender = await account('Liv');
+  const app = inApp(key, data, ['ws://localhost:7799']);
+  await app.createAccount();
+  await app.saveProfile('Kim');
+  let profile;
+  app.watchSession((p) => (profile = p));
+  await pause(50);
+  await sender.api.requestFriend(profile.friendCode);
+  const [asked] = relay.events.slice(-1);
+  // As if it had been written yesterday without a network and reached the mailbox just now.
+  const stored = JSON.parse(await data.get());
+  await data.set(JSON.stringify({ ...stored, mailAt: asked.created_at + 24 * 3600 }));
+  const later = inApp(key, data, ['ws://localhost:7799']);
+  await later.friends();
+  await until(async () => (await later.friends()).length === 1);
+  assert.ok(JSON.parse(await data.get()).mailAt > 0);
+
+  await later.acceptFriend((await later.friends())[0].id);
+  await until(async () => (await sender.api.friends())[0].state === 'friend');
+  await sender.api.checkIn({ drink: 'Bier' });
+  assert.equal((await later.activeCheckins()).length, 0);
+  await later.resume();
+  assert.equal((await later.activeCheckins()).length, 1);
+});
+
+test('a retired mailbox is still read, but nothing is left to it alone', async () => {
+  const old = startRelay(7797);
+  const [key, data] = [memory(), memory()];
+  const before = inApp(key, data, ['ws://localhost:7797']);
+  await before.createAccount();
+  await before.saveProfile('Pia');
+  await until(async () => JSON.parse(await data.get()).outbox?.length === 0);
+  const stored = old.events.length;
+  assert.ok(stored > 0);
+  const secret = await before.backupKey();
+  // The backup is only in the retired one; the new one has never heard of the account.
+  const real = Date.now;
+  Date.now = () => real() + 3_600_000; // what is newer than the look is left alone
+  const fresh = createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], oldRelays: ['ws://localhost:7797'], reuseMs: 60_000 });
+  await fresh.restoreAccount(secret);
+  let profile;
+  fresh.watchSession((p) => (profile = p));
+  await pause(50);
+  assert.equal(profile.name, 'Pia');
+  const count = relay.events.length;
+  await fresh.setMood('🍺', 1);
+  await until(async () => relay.events.length > count);
+  assert.equal(old.events.length, stored);
+  // What only the retired one had is copied, as it is, to the one in use.
+  await fresh.resume();
+  const has = (id) => relay.events.some((e) => e.id === id);
+  await until(async () => old.events.every((e) => has(e.id)));
+  Date.now = real;
+  assert.ok(old.events.every((e) => has(e.id)));
+  old.server.close();
+});
+
+test('a message waits for a second relay, and one that lost its messages gets them back', async () => {
+  const [one, two] = [startRelay(7795), startRelay(7796)];
+  const urls = ['ws://localhost:7795', 'ws://localhost:7796'];
+  const [key, data] = [memory(), memory()];
+  const waiting = async () => JSON.parse(await data.get()).outbox?.length ?? 0;
+  const app = inApp(key, data, urls);
+  await app.createAccount();
+  await app.saveProfile('Pia');
+  await until(async () => two.events.length > 0 && (await waiting()) === 0);
+  assert.deepEqual(one.events.map((e) => e.id).sort(), two.events.map((e) => e.id).sort());
+  assert.ok(two.events.length);
+  // A relay that says it took them and then has nothing, older than the list by a while.
+  const lost = two.events.splice(0);
+  const real = Date.now;
+  Date.now = () => real() + 3_600_000;
+  try {
+    await inApp(key, data, urls).friends();
+    await until(async () => lost.every((e) => two.events.some((x) => x.id === e.id)));
+  } finally {
+    Date.now = real;
+  }
+  assert.ok(lost.every((e) => two.events.some((x) => x.id === e.id)));
+  await app.checkRelays();
+  const report = await app.relayReport();
+  assert.equal(report.single, 0);
+  assert.deepEqual(report.relays.map((r) => r.held), [report.messages, report.messages]);
+  // With one relay gone the message is out, but is kept until a second one has it.
+  for (const socket of two.server.clients) socket.terminate();
+  two.server.close();
+  const before = one.events.length;
+  await app.setMood('🍺', 1);
+  await until(async () => one.events.length > before);
+  assert.ok(one.events.length > before);
+  await pause(300);
+  assert.ok((await waiting()) > 0);
+  one.server.close();
 });
 
 test('swear words are refused as names, and stored ones disappear', async () => {

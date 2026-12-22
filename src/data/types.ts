@@ -52,6 +52,30 @@ export type Checkin = {
   responses: { userId: string; name: string; kind: ResponseKind; at?: number; emoji?: string }[];
 };
 
+export interface RelayReport {
+  /** Messages addressed to you that the relays hold between them. */
+  messages: number;
+  /** Of those, how many only one of the relays in use has. */
+  single: number;
+  /** Your own messages that still wait for enough relays to take them. */
+  waiting: number;
+  relays: {
+    name: string;
+    /** No longer written to. */
+    readOnly: boolean;
+    /** The live connection stands. */
+    connected: boolean;
+    /** How long the last answer took. */
+    ms?: number;
+    /** Since when it has not answered. */
+    downSince?: number;
+    /** How many messages it held when last asked for all of them, and when that was. */
+    held?: number; missing?: number; listedAt?: number;
+    /** Messages it does not take, for example because they are too old. */
+    refused: number;
+  }[];
+}
+
 export interface Api {
   /** Calls back with the signed-in user's profile, or null. */
   watchSession(cb: (p: Profile | null) => void): () => void;
@@ -126,6 +150,16 @@ export interface Api {
   hosted(): Promise<number>;
   /** Called after news was fetched from the relays. */
   onSynced(cb: () => void): () => void;
+  /** Whether the relays have been asked since the app was opened or came back; until then "nobody" may be wrong. */
+  looked(): boolean;
+  /** The relays in use and for how long (ms) each has not answered; 0 when it does. A single miss does not count. */
+  relays(): { name: string; downFor: number }[];
+  /** Everything known about the relays, for the developer settings. */
+  relayReport(): Promise<RelayReport>;
+  /** Asks every relay for the whole mailbox and copies what one lacks. */
+  checkRelays(): Promise<void>;
+  /** The app is back from the background or online again: connects anew and looks at once. */
+  resume(): Promise<void>;
   /** How often you scolded and were scolded, and who did today. */
   scolds(): Promise<{ given: number; got: number; zimmermann: number; today: string[] }>;
   /** Gives a friend who left without saying anything the badge for it. */

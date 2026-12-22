@@ -11,12 +11,14 @@ import { t } from '@/lib/i18n';
 import { dateTime } from '@/lib/dates';
 import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, T, useColors } from '.';
+import { Loading, useLooking } from './Loading';
 
 const load = () => api.meetups();
 const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
 const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '✕' };
 export function Meetups() {
   const [list, reload] = useData<Meetup[]>(load, []);
+  const looking = useLooking();
   const colors = useColors();
   const act = async (p: Promise<void>) => {
     await p;
@@ -30,7 +32,7 @@ export function Meetups() {
         </View>
         <Chip testID="tour-plan-add" icon="＋" label={t('Verabreden')} onPress={() => router.push('/meetup' as Href)} />
       </View>
-      {list.length === 0 && <T dim>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</T>}
+      {list.length === 0 && (looking ? <Loading text={t('Lädt …')} /> : <T dim>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</T>)}
       {list.map((m) => {
         const mine = m.rsvps.find((r) => r.mine)?.kind;
         return (

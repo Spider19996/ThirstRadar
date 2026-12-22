@@ -8,9 +8,17 @@ import { sendPush } from './push';
 import { withTestFriend } from './testFriend';
 import type { Api } from './types';
 
-/** Development builds can point at a local relay (tools/test-relay.mjs) instead. */
+/** Development builds can point at local relays (tools/test-relay.mjs), separated by commas, instead. */
 const testRelay = process.env.EXPO_PUBLIC_TEST_RELAY;
-const DEFAULT_RELAYS = testRelay ? [testRelay] : ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
+// Everything goes to all of them, and whoever answers first is read first, so a slow or missing one is no harm.
+// All in the EU, judging by address and distance: four in Germany, freelay.sovbit.host in Finland. Run by different people.
+// nos.lol is what apps from before December 2026 know too. Listed in tools/csp.mjs too.
+const DEFAULT_RELAYS = testRelay ? testRelay.split(',') : ['wss://nos.lol', 'wss://nostr.culturanerd.it', 'wss://relay.angor.io', 'wss://cs-relay.nostrdev.com', 'wss://freelay.sovbit.host'];
+/** Used until December 2026 and only read since. Can go in January 2028: a backup, which lasts longest, is kept for a year. */
+const OLD_RELAYS = testRelay ? [] : ['wss://relay.primal.net'];
+
+/** Where they stand, as far as address and distance tell. */
+export const RELAY_PLACES: Record<string, string> = { 'nos.lol': '🇩🇪 Deutschland', 'nostr.culturanerd.it': '🇩🇪 Deutschland', 'relay.angor.io': '🇩🇪 Deutschland', 'cs-relay.nostrdev.com': '🇩🇪 Deutschland', 'freelay.sovbit.host': '🇫🇮 Finnland' };
 
 const local = (name: string): Store => ({
   get: async () => AsyncStorage.getItem(name),
@@ -45,7 +53,7 @@ export const refreshMs = testRelay ? 4_000 : 15_000;
 const accounts = new Map<string, Api>();
 const account = (id: string) => {
   let a = accounts.get(id);
-  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, reuseMs: testRelay ? 2_000 : 5_000, quiet: async () => !!(await AsyncStorage.getItem('devQuiet')), // The developer setting keeps friends' phones quiet while testing.
+  if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, oldRelays: OLD_RELAYS, reuseMs: testRelay ? 2_000 : 5_000, quiet: async () => !!(await AsyncStorage.getItem('devQuiet')), // The developer setting keeps friends' phones quiet while testing.
     push: async (tokens, note) => { if (!(await AsyncStorage.getItem('devQuiet'))) await sendPush(tokens, note); }, extras })));
   return a;
 };
@@ -138,3 +146,13 @@ export const api: Api = new Proxy({} as Api, {
     return typeof value === 'function' ? value.bind(active) : value;
   },
 });
+
+// A phone cuts the connections of an app it has put aside, and the app is not told.
+if (typeof document !== 'undefined') {
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > 30_000) active.resume().catch(console.warn);
+  });
+  window.addEventListener('online', () => active.resume().catch(console.warn));
+}

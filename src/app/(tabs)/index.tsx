@@ -29,12 +29,14 @@ import { EmojiPicker } from '@/ui/EmojiPicker';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
+import { RelayHint } from '@/ui/RelayHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, celebrate, Chip, confirm, explain, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
+import { Loading, useLooking } from '@/ui/Loading';
 import { Nobody } from '@/ui/Nobody';
 import { onTourClose, setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
@@ -68,6 +70,7 @@ export default function Home() {
   const [earned, setEarned] = useState<string[]>([]);
   const [loaded, reload] = useData<Checkin[] | undefined>(load, undefined);
   const checkins = useMemo(() => loaded ?? [], [loaded]);
+  const looking = useLooking();
   const [friends] = useData<Friend[]>(loadFriends, []);
   // The check-in whose emoji menu is open.
   const [cheering, setCheering] = useState<string>();
@@ -145,6 +148,7 @@ export default function Home() {
         <Screen>
       <Promille changed={counted} />
       <InstallHint />
+      <RelayHint />
       {scolded.length > 0 && (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
           <Text style={{ fontSize: 28 }}>👆</Text>
@@ -189,7 +193,7 @@ export default function Home() {
       {view === 'feed' && <Feed />}
       {view === 'now' && (
         <View testID="tour-feed">
-          <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <Nobody />}</Mood>
+          <Mood title={t('Gerade unterwegs')} busy={checkins.length > 0} onOpen={() => setMore(false)}>{!checkins.length && (looking || !loaded ? <Loading text={t('Schaue nach, wer unterwegs ist …')} /> : <Nobody />)}</Mood>
         </View>
       )}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {

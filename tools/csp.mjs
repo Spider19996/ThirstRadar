@@ -12,7 +12,7 @@ const origin = (url) => {
     return '';
   }
 };
-const relays = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
+const relays = ['wss://nos.lol', 'wss://nostr.culturanerd.it', 'wss://relay.angor.io', 'wss://cs-relay.nostrdev.com', 'wss://freelay.sovbit.host', 'wss://relay.primal.net'];
 const blossom = ['https://blossom.primal.net', 'https://cdn.nostrcheck.me', 'https://files.sovbit.host'];
 const tiles = ['https://tile.openstreetmap.org', 'https://server.arcgisonline.com', 'https://tile.opentopomap.org'];
 const policy = [
