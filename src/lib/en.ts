@@ -1872,4 +1872,9 @@ export const en: Record<string, string> = {
   'Gin': 'Gin',
   'Ouzo': 'Ouzo',
   'Apfelschorle': 'Apple spritzer',
+  'Abgeschickt. In etwa 5 Sekunden sollte es klingeln.': 'Sent. It should ring in about 5 seconds.',
+  'Benachrichtigung testen': 'Test a notification',
+  '„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.': '“Direct” needs no server: if nothing arrives, your browser or system blocks notifications. “Via the push server” takes the same way as for friends.',
+  '🔔 Direkt': '🔔 Direct',
+  '☁️ Über den Push-Server': '☁️ Via the push server',
 };

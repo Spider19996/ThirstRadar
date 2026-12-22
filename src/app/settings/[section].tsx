@@ -650,6 +650,7 @@ function Developer() {
         <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
       </Group>
       {quiet && <TestFriendSettings />}
+      <NotificationTest />
       <LocationTest />
       <Group title={t('Fehleranzeige')} info={<T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>}>
         <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
@@ -675,6 +676,21 @@ function Developer() {
         }
       />
     </>
+  );
+}
+
+/** Rings this device, without and with the push server, to see which part fails. */
+function NotificationTest() {
+  const ring = async (viaServer: boolean) => {
+    const rang = await ringMyself({ kind: 'checkin', from: 'test', name: 'Max Muster', drink: 'Bier', at: Date.now() }, viaServer);
+    notice(rang ? t('Abgeschickt. In etwa 5 Sekunden sollte es klingeln.') : t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
+  };
+  return (
+    <Group title={t('Benachrichtigung testen')} info={<T dim>{t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}</T>}>
+      <T dim>{`Notification: ${'Notification' in window ? Notification.permission : '–'} · Push: ${webPushPossible() ? '✓' : '✕'}`}</T>
+      <Button title={t('🔔 Direkt')} onPress={() => ring(false)} />
+      <Button title={t('☁️ Über den Push-Server')} secondary onPress={() => ring(true)} />
+    </Group>
   );
 }
 

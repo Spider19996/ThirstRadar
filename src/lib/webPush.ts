@@ -32,15 +32,20 @@ export async function shareNotifyNames(friends: { id: string; name: string; ownN
 }
 
 /**
- * Rings this device itself after 5 s, the way a friend's push would arrive. The service worker does
- * the waiting, as a phone pauses an app that is left. False without permission.
+ * Rings this device itself after 5 s. Directly, the app hands the note to its service worker, which
+ * needs no server; `viaServer` sends it the way a friend's push arrives. False without permission.
  */
-export async function ringMyself(note: PushNote) {
-  if (!webPushPossible() || (await Notification.requestPermission()) !== 'granted') return false;
-  const token = await subscribe();
+export async function ringMyself(note: PushNote, viaServer = false) {
+  if (!('serviceWorker' in navigator && 'Notification' in window) || (await Notification.requestPermission()) !== 'granted') return false;
+  // The service worker does the waiting, as a phone pauses an app that is left.
   const later = { ...note, delay: 5 };
-  if (canForward) await sendPush([token], later);
-  else (await navigator.serviceWorker.ready).active?.postMessage({ note: later });
+  if (viaServer) {
+    if (!canForward || !webPushPossible()) return false;
+    await sendPush([await subscribe()], later);
+  } else {
+    await navigator.serviceWorker.register(`${base}/sw.js`);
+    (await navigator.serviceWorker.ready).active?.postMessage({ note: later });
+  }
   return true;
 }
 

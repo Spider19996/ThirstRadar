@@ -1870,4 +1870,9 @@ export const fr: Record<string, string> = {
   'Gin': 'Gin',
   'Ouzo': 'Ouzo',
   'Apfelschorle': 'Jus de pomme pétillant',
+  'Abgeschickt. In etwa 5 Sekunden sollte es klingeln.': 'Envoyé. Ça devrait sonner dans environ 5 secondes.',
+  'Benachrichtigung testen': 'Tester une notification',
+  '„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.': '« Direct » n’a pas besoin de serveur : si rien n’arrive, ton navigateur ou ton système bloque les notifications. « Via le serveur push » suit le même chemin qu’avec les amis.',
+  '🔔 Direkt': '🔔 Direct',
+  '☁️ Über den Push-Server': '☁️ Via le serveur push',
 };

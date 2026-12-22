@@ -72,5 +72,8 @@ export async function sendPush(tokens: string[], note: PushNote) {
   const ids = note.key ? endpoints.map((endpoint) => `${note.key}|${endpoint.slice(-24)}`) : undefined;
   const post = (data: object) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   if (note.cancel) await post({ cancel: ids });
-  else await post({ endpoints, bodies, ...(note.deliverAt && { at: Math.floor(note.deliverAt / 1000), ids }) });
+  else {
+    const answer = await post({ endpoints, bodies, ...(note.deliverAt && { at: Math.floor(note.deliverAt / 1000), ids }) });
+    if (!answer.ok) throw new Error(`Push: ${answer.status}`);
+  }
 }
