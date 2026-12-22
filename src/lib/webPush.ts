@@ -41,7 +41,8 @@ export async function ringMyself(note: PushNote, viaServer = false) {
   const later = { ...note, delay: 5 };
   if (viaServer) {
     if (!canForward || !webPushPossible()) return false;
-    await sendPush([await subscribe()], later);
+    const failed = await sendPush([await subscribe()], later);
+    if (failed?.length) throw new Error(`Push: ${failed.join(', ')}`);
   } else {
     await navigator.serviceWorker.register(`${base}/sw.js`);
     (await navigator.serviceWorker.ready).active?.postMessage({ note: later });

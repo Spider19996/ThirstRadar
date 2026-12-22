@@ -98,8 +98,12 @@ export default {
       return done();
     }
 
-    await Promise.allSettled(pushes.map(([endpoint, data]) => deliver(endpoint, data, env)));
-    return done();
+    const sent = await Promise.allSettled(pushes.map(([endpoint, data]) => deliver(endpoint, data, env)));
+    // What a push service refused: its status code, nothing about who was rung.
+    const failed = sent.filter((s) => s.status !== 'fulfilled' || !s.value.ok).map((s) => s.value?.status ?? 0);
+    if (!failed.length) return done();
+    console.warn('push refused', failed.join(' '));
+    return Response.json({ failed }, { headers: CORS });
   },
 
   /** Every few minutes: sends what has come due. */
