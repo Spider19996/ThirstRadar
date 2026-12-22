@@ -258,7 +258,7 @@ export default function Home() {
                       {actions.map((x) => <Chip key={x.name} icon={x.icon} label={x.name} onPress={x.run} />)}
                     </View>
                   ) : (
-                    <Chip icon="⋯" label={t('Mehr')} selected={menu === c.id} onPress={() => setMenu(menu === c.id ? undefined : c.id)} />
+                    <Chip narrow icon="⋯" label={t('Mehr')} selected={menu === c.id} onPress={() => setMenu(menu === c.id ? undefined : c.id)} />
                   )}
                 </View>
               )}
@@ -381,7 +381,7 @@ export default function Home() {
                           {actions.map((x) => <Chip raised key={x.name} icon={x.icon} label={x.name} onPress={x.run} />)}
                         </View>
                       ) : (
-                        <Chip raised icon="⋯" label={t('Mehr')} selected={menu === key} onPress={() => setMenu(menu === key ? undefined : key)} />
+                        <Chip raised narrow icon="⋯" label={t('Mehr')} selected={menu === key} onPress={() => setMenu(menu === key ? undefined : key)} />
                       )}
                     </View>
                   )}
