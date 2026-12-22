@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import { t } from '@/lib/i18n';
-import { T, useColors } from '.';
+import { Card, useColors } from '.';
 
 /** True until the relays have been asked, after opening the app and after coming back to it. */
 export function useLooking() {
@@ -17,13 +17,30 @@ export function useLooking() {
   return looking;
 }
 
-/** In place of "nothing here", as long as that is not certain. */
+/** In place of "nothing here", as long as that is not certain. Drawn like the cards that are on their way. */
 export function Loading({ text }: { text: string }) {
   const colors = useColors();
+  const title = t('Lädt …');
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={text} style={{ alignItems: 'center', gap: 12, paddingVertical: 28 }}>
-      <ActivityIndicator size="large" color={colors.accent} />
-      <T dim>{text}</T>
+    <View accessibilityRole="progressbar" accessibilityLabel={text} style={{ marginTop: 10, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, padding: 4, paddingTop: 12 }}>
+      <View style={{ position: 'absolute', top: -11, left: 14, paddingHorizontal: 6, backgroundColor: colors.bg }}>
+        <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{`🍻 ${title}`}</Text>
+      </View>
+      <Card tight>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator color={colors.accent} />
+          </View>
+          {/* Where there is nothing more to say, grey bars stand for the name and the line below it. */}
+          <View style={{ flex: 1, gap: 8 }}>
+            {text !== title ? (
+              <Text style={{ color: colors.text, fontSize: 14 }}>{text}</Text>
+            ) : (
+              ['55%', '80%'].map((width) => <View key={width} style={{ width: width as `${number}%`, height: 10, borderRadius: 5, backgroundColor: colors.dim, opacity: 0.3 }} />)
+            )}
+          </View>
+        </View>
+      </Card>
     </View>
   );
 }
