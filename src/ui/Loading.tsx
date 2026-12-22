@@ -53,6 +53,8 @@ function Mug() {
     return () => loop.stop();
   }, [fill]);
   const beer = fill.interpolate({ inputRange: [0, 1], outputRange: [6, 54] });
+  // Sunk into the beer, so no gap shows below the round bubbles.
+  const foam = fill.interpolate({ inputRange: [0, 1], outputRange: [3, 51] });
   return (
     <View style={{ width: 62, height: 76 }}>
       <View style={{ position: 'absolute', right: 0, top: 26, width: 24, height: 34, borderWidth: 5, borderColor: colors.text, borderRadius: 12 }} />
@@ -60,7 +62,8 @@ function Mug() {
         <Animated.View style={{ height: beer, backgroundColor: colors.accent }} />
       </View>
       {/* The foam rides on the beer and spills over the rim at the top. */}
-      <Animated.View style={{ position: 'absolute', left: 0, bottom: beer, flexDirection: 'row' }}>
+      <Animated.View style={{ position: 'absolute', left: 0, bottom: foam, flexDirection: 'row' }}>
+        <View style={{ position: 'absolute', left: 3, width: 40, bottom: 0, height: 8, backgroundColor: '#fff8e7' }} />
         {[14, 18, 16].map((size, i) => (
           <View key={i} style={{ width: size, height: size, borderRadius: size / 2, marginLeft: i ? -2 : 1, marginBottom: i === 1 ? 0 : -2, backgroundColor: '#fff8e7' }} />
         ))}
