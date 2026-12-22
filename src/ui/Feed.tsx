@@ -158,8 +158,8 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
         </Pressable>
         {!!post.caption && (
           // At the top of the picture, on a dark ground that reads on any of them; a tap goes through to the picture.
-          <View pointerEvents="none" style={{ position: 'absolute', left: 6, right: 6, top: 6, alignItems: 'center' }}>
-            <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center', backgroundColor: '#000a', borderRadius: 16, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4 }}>{post.caption}</Text>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 6, right: 6, top: 6, alignItems: 'flex-start' }}>
+            <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600', backgroundColor: '#000a', borderRadius: 16, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 4 }}>{post.caption}</Text>
           </View>
         )}
         <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 6 }}>
