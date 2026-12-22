@@ -46,3 +46,9 @@ export function useAddress(p: Position | null | undefined) {
   }, [p?.lat, p?.lng]);
   return text;
 }
+
+/** Where an address is (OpenStreetMap Nominatim); null when the map does not know it. */
+export async function findAddress(query: string): Promise<Position | null> {
+  const [row] = await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`)).json();
+  return row ? { lat: Number(row.lat), lng: Number(row.lon) } : null;
+}

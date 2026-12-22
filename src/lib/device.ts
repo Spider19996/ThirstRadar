@@ -19,7 +19,21 @@ export async function askForNotifications() {
   await registerForPush();
 }
 
+/**
+ * An address this device is fixed to, for a PC whose browser cannot tell where it is. Never synced:
+ * the phone keeps finding itself.
+ */
+export async function fixedPosition(): Promise<Position | null> {
+  return JSON.parse((await AsyncStorage.getItem('fixedPosition')) || 'null');
+}
+
+export async function setFixedPosition(p: Position | null) {
+  await (p ? AsyncStorage.setItem('fixedPosition', JSON.stringify(p)) : AsyncStorage.removeItem('fixedPosition'));
+}
+
 export async function currentPosition(): Promise<Position> {
+  const fixed = await fixedPosition();
+  if (fixed) return fixed;
   const { granted } = await Location.requestForegroundPermissionsAsync();
   if (!granted) throw new Error(t('Die Berechtigung für den Standort fehlt. Erlaube sie in den Einstellungen.'));
   try {

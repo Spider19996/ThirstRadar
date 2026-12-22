@@ -8,6 +8,7 @@ import { Modal, ScrollView, View } from 'react-native';
 import { api } from '@/data';
 import { drinkIcon } from '@/lib/drinks';
 import { enterSpots, meters, SPOT_RADIUS, type Spot } from '@/lib/geo';
+import { fixedPosition } from '@/lib/device';
 import { t } from '@/lib/i18n';
 import { addSip, getHome, getInside, getSpots, setInside } from '@/lib/prefs';
 import { playSound } from '@/lib/sounds';
@@ -75,7 +76,8 @@ export function SpotWatch() {
   useEffect(() => {
     const look = async () => {
       const spots = await getSpots();
-      if (document.hidden || !spots.length) return;
+      // A device with a fixed address never arrives anywhere.
+      if (document.hidden || !spots.length || (await fixedPosition())) return;
       navigator.geolocation.getCurrentPosition(
         async ({ coords }) => {
           // Too vague to tell whether you are there.
