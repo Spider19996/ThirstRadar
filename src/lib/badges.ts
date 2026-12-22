@@ -812,17 +812,34 @@ const known = badges([]);
 export const colorSamples = () => [...new Map(badges([]).map((b) => [b.rarity, b])).values()].sort((a, b) => a.rarity - b.rarity);
 /** Only these may appear next to a name, whatever a friend's app sends. */
 export const BADGE_ICONS = new Set(known.map((b) => b.icon));
-export const MAX_WORN = 1;
+// The badge whose name is worn and, if chosen, the one the effect comes from.
+export const MAX_WORN = 2;
 /** The worn badge with its name, e.g. "🤝 Angestoßen". */
 export const wornLabel = (icons?: string[]) => {
   const badge = icons?.[0] ? badges([]).find((b) => b.icon === icons[0]) : undefined;
   return badge ? `${badge.icon} ${badge.title}` : '';
 };
+/**
+ * The badge the looks come from: the one chosen for the effect, else the rarest of the worn one's series
+ * that the wearer has reached. So an older name can be worn with a finer effect.
+ */
+export const finest = (icons?: string[], unlocked: string[] = []) => {
+  const worn = icons?.[0] ? known.find((b) => b.icon === icons[0]) : undefined;
+  const chosen = icons?.[1] ? known.find((b) => b.icon === icons[1]) : undefined;
+  return worn && (chosen ?? known.filter((b) => b.series === worn.series && unlocked.includes(b.icon)).reduce((best, b) => (b.rarity > best.rarity ? b : best), worn));
+};
 /** The colour of the worn badge, so that others see how rare it is. White takes the text colour: on a light theme it could not be read. */
-export const wornColor = (icons?: string[]) => (icons?.[0] ? known.find((b) => b.icon === icons[0] && b.rarity > 0)?.color : undefined);
+export const wornColor = (icons?: string[], unlocked?: string[]) => {
+  const badge = finest(icons, unlocked);
+  return badge && badge.rarity > 0 ? badge.color : undefined;
+};
 /** A worn badge also dresses up the whole card of its wearer. */
-export const wornEffect = (icons?: string[]) => {
-  const badge = icons?.[0] ? known.find((b) => b.icon === icons[0]) : undefined;
+export const wornEffect = (icons?: string[], unlocked?: string[]) => {
+  const badge = finest(icons, unlocked);
   return badge ? { rarity: badge.rarity, color: badge.color } : undefined;
 };
-
+/** What the wearer did for it. */
+export const wornStory = (icons?: string[]) => {
+  const badge = icons?.[0] ? badges([]).find((b) => b.icon === icons[0]) : undefined;
+  return badge ? { title: `${badge.icon} ${badge.title}`, text: `${badge.goal}\n${badge.level} · ${badge.category}` } : undefined;
+};

@@ -222,7 +222,7 @@ const emojiOf = (m: { emoji?: unknown }) => (text(m.emoji, 16) ? { emoji: text(m
 
 const lifetime = (hours: unknown) => (Math.min(Math.max(Number(hours) || 0, 0), MAX_HOURS) || 4) * HOUR;
 const every = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))] : []) as string[];
-const icons = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i) => BADGE_ICONS.has(i)))].slice(0, MAX_WORN) : []) as string[];
+const icons = (v: unknown) => (Array.isArray(v) ? v.filter((i) => BADGE_ICONS.has(i)).slice(0, MAX_WORN) : []) as string[];
 const picture = (v: unknown) => (typeof v === 'string' && v.length <= 28_000 && /^[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
 /** At most this many posts are kept; the oldest give way. */
 const MAX_POSTS = 1000;

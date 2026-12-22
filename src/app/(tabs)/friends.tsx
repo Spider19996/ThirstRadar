@@ -7,7 +7,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
-import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
+import { wornColor, wornEffect, wornLabel, wornStory } from '@/lib/badges';
 import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
@@ -16,7 +16,7 @@ import { useView } from '@/lib/views';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, Chip, confirm, Input, notice, Plus, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, explain, Input, notice, Plus, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { Invite } from '@/ui/Invite';
 
@@ -80,7 +80,7 @@ export default function Friends() {
       {friends.length === 0 && <T dim>{t('Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.')}</T>}
 
       {sorted(friends).map((f) => (
-        <Card key={f.id} effect={wornEffect(f.badges)}>
+        <Card key={f.id} effect={wornEffect(f.badges, f.unlocked)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} big={f.avatarBig} />
             <View style={{ flex: 1 }}>
@@ -88,7 +88,7 @@ export default function Friends() {
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
                 {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
               </Text>
-              {!!wornLabel(f.badges) && <Text numberOfLines={1} style={{ color: wornColor(f.badges) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges), textShadowRadius: !noEffects && (wornEffect(f.badges)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
+              {!!wornLabel(f.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(f.badges)!; explain(story.title, story.text); }} style={{ color: wornColor(f.badges, f.unlocked) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges, f.unlocked), textShadowRadius: !noEffects && (wornEffect(f.badges, f.unlocked)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
           </View>

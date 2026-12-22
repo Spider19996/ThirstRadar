@@ -78,6 +78,11 @@ export function confirm(title: string, message: string, label: string, action: (
   openDialog({ title, message, confirmLabel: label, action });
 }
 
+/** Something to read and close again. */
+export function explain(title: string, message: string) {
+  openDialog({ title, message });
+}
+
 /** Our own popups instead of the system dialogs; mounted once in the root layout. */
 export function DialogHost() {
   const c = useColors();

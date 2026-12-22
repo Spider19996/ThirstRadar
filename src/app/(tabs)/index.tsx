@@ -17,7 +17,8 @@ import { mapHtml } from '@/lib/mapHtml';
 import { playSound } from '@/lib/sounds';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
-import { wornColor, wornEffect, wornLabel } from '@/lib/badges';
+import { wornColor, wornEffect, wornLabel, wornStory } from '@/lib/badges';
+import { getEarned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { shareNotifyNames } from '@/lib/webPush';
 import { useData } from '@/lib/useData';
@@ -29,7 +30,7 @@ import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, celebrate, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
+import { Button, Card, celebrate, Chip, confirm, explain, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
@@ -64,6 +65,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const noEffects = useEffectsOff();
   const me = useSession()!;
+  const [earned, setEarned] = useState<string[]>([]);
   const [loaded, reload] = useData<Checkin[] | undefined>(load, undefined);
   const checkins = useMemo(() => loaded ?? [], [loaded]);
   const [friends] = useData<Friend[]>(loadFriends, []);
@@ -107,6 +109,9 @@ export default function Home() {
     lastPlace().then(setKept);
     lastPosition().then((seen) => (seen ? setBlind(false) : currentPosition().then(() => setBlind(false), () => setBlind(true))));
   }, [more]);
+  useEffect(() => {
+    getEarned().then((e) => setEarned(Object.keys(e ?? {})));
+  }, [loaded]);
   // The tour opens this menu when it points at the arrow; its own buttons close it again.
   useEffect(() => onTourClose(() => setMore(false)), []);
   const choose = (name: string, position: Position) => {
@@ -190,6 +195,8 @@ export default function Home() {
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
         const cards = group.map((c) => {
         const mine = c.userId === me.id;
+        // What its wearer has reached: the finest level of the worn badge's series dresses it.
+        const have = mine ? earned : friends.find((f) => f.id === c.userId)?.unlocked;
         const responses = withCompany(c, checkins);
         const answer = responses.find((r) => r.userId === me.id)?.kind;
         // Still yours from an earlier drink: nothing to take back on this one.
@@ -209,7 +216,7 @@ export default function Home() {
           return act(api.respond(c.id, answer === 'cheers' && sent === emoji ? null : 'cheers', emoji));
         };
         return (
-          <Card key={c.id} effect={wornEffect(c.badges)}>
+          <Card key={c.id} effect={wornEffect(c.badges, have)}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Avatar data={c.avatar} big={c.avatarBig} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -217,7 +224,7 @@ export default function Home() {
                   {mine ? t('Du') : c.userName}
                   <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${time(c.createdAt)})`}</Text>
                 </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} style={{ color: wornColor(c.badges) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges), textShadowRadius: !noEffects && ['#ef4444', '#a855f7', '#f97316'].includes(wornColor(c.badges) ?? '') ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(c.badges)!; explain(story.title, story.text); }} style={{ color: wornColor(c.badges, have) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges, have), textShadowRadius: !noEffects && (wornEffect(c.badges, have)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>
               </View>
               <Pressable

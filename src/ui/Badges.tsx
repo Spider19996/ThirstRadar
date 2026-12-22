@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
-import { badges, type Facts } from '@/lib/badges';
+import { badges, finest, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Funnel } from './Chevron';
@@ -45,6 +45,9 @@ const byDifficulty = (a: { rarity: number; need: number }, b: { rarity: number; 
 
 type Sort = 'new' | 'old' | 'hard' | 'easy' | 'name' | 'category';
 
+// The colours of the effects, as in the legend.
+const DOTS = ['⚪', '🟡', '🟢', '🔵', '🔴', '🟣', '🟠'];
+
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
   const worn = useSession()?.badges ?? [];
@@ -78,6 +81,10 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
   const wearing = all.find((b) => b.icon === worn[0]);
+  const looks = finest(worn, all.filter((b) => b.have >= b.need).map((b) => b.icon));
+  // One badge of every colour you have reached, to take the effect from.
+  const effects = [...new Map(all.filter((b) => b.have >= b.need).map((b) => [b.rarity, b])).values()].sort((a, b) => a.rarity - b.rarity);
+  const chosen = all.find((b) => b.icon === worn[1])?.rarity;
   const goals = all.filter((b) => pinned.includes(b.icon) && b.have < b.need);
   const icons = Object.fromEntries(Object.entries(CATEGORY_ICONS).map(([name, icon]) => [t(name), icon]));
   const place = (category: string) => Object.keys(icons).indexOf(category);
@@ -115,7 +122,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
               {/* Pushed to the bottom, so that the buttons of two neighbours line up. */}
               <View style={{ marginTop: 'auto', alignSelf: 'stretch', gap: 6, paddingTop: 4 }}>
                 {!unlocked && !on && <Chip label={pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')} selected={pinned.includes(b.icon)} onPress={() => pin(b.icon)} />}
-                {(unlocked || on) && <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />}
+                {(unlocked || on) && <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon, ...worn.slice(1)])} />}
                 {tier && tier.length > 1 && (
                   <Pressable
                     accessibilityRole="button"
@@ -172,15 +179,22 @@ export function Badges({ log }: { log: LogEntry[] }) {
       </View>
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
-        <Card effect={{ rarity: wearing.rarity, color: wearing.color }}>
+        <Card effect={looks && { rarity: looks.rarity, color: looks.color }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 30 }}>{wearing.icon}</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Am Namen getragen')}</Text>
-              <Text style={{ color: wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
+              <Text style={{ color: looks?.color ?? wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
               <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
             </View>
             <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
+          </View>
+          <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Effekt')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            <Chip label={t('Automatisch')} selected={chosen === undefined} onPress={() => api.setBadges([wearing.icon])} />
+            {effects.map((b) => (
+              <Chip key={b.rarity} label={DOTS[b.rarity]} selected={chosen === b.rarity} onPress={() => api.setBadges([wearing.icon, b.icon])} />
+            ))}
           </View>
         </Card>
       )}
@@ -245,7 +259,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
                 <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
                 <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
               </View>
-              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
+              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon, ...worn.slice(1)])} />
             </View>
           );
         })}
