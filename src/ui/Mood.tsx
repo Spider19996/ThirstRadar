@@ -8,6 +8,7 @@ import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { t } from '@/lib/i18n';
 import { clock } from '@/lib/dates';
+import { useContentWidth } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
@@ -19,6 +20,7 @@ const load = () => api.moods();
 export function useMood(/** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown) {
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
+  const maxWidth = useContentWidth();
   const [open, setOpen] = useState(false);
   // Shown at once; sending it to your friends takes a moment.
   const [chosen, setChosen] = useState<{ emoji: string; until: number } | null>();
@@ -51,7 +53,8 @@ export function useMood(/** Called when the mood menu opens, so that the page ca
     ),
     // Takes no room itself: it hangs above whatever comes below it.
     floating: (
-      <View style={{ height: 0, zIndex: 1 }}>
+      // As wide as the content, so that on a wide screen the button stays by it and not by the window's edge.
+      <View style={{ height: 0, zIndex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, bottom: 6, alignItems: 'flex-end', gap: 8 }}>
           {open && (
             <View style={{ alignSelf: 'stretch', gap: 8, borderRadius: 12, backgroundColor: colors.card, padding: 10, boxShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
