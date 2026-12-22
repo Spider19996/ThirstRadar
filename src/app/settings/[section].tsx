@@ -545,6 +545,24 @@ async function testRing(kind: PushNote['kind'], friend: TestFriend) {
   if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
 }
 
+/** A tab with its own minus for removing: two buttons side by side in one box. */
+function FriendTab({ name, selected, onPress, onRemove }: { name: string; selected: boolean; onPress: () => void; onRemove?: () => unknown }) {
+  const c = useColors();
+  const text = { color: selected ? c.onAccent : c.text, fontSize: 15, fontWeight: '600' as const };
+  return (
+    <View style={{ flexDirection: 'row', borderRadius: 10, backgroundColor: selected ? c.accent : c.bg }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 36, justifyContent: 'center', paddingLeft: 10, paddingRight: onRemove ? 4 : 10 }}>
+        <Text style={text}>{name}</Text>
+      </Pressable>
+      {onRemove && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t('Test-Freund entfernen')}: ${name}`} onPress={onRemove} style={{ minWidth: 32, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={[text, { fontSize: 20 }]}>−</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 function TestFriendSettings() {
   const [friends, setFriends] = useState<TestFriend[]>([]);
   const [tab, setTab] = useState('test');
@@ -560,8 +578,15 @@ function TestFriendSettings() {
   return (
     <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {friends.map((f) => (
-          <Chip key={f.id} label={f.name || '…'} selected={f.id === friend.id} onPress={() => setTab(f.id)} />
+        {friends.map((f, i) => (
+          <FriendTab
+            key={f.id}
+            name={f.name || '…'}
+            selected={f.id === friend.id}
+            onPress={() => setTab(f.id)}
+            // The first one stays.
+            onRemove={i ? async () => { setFriends(await removeTestFriend(f.id)); if (f.id === friend.id) setTab(friends[0].id); } : undefined}
+          />
         ))}
         <Chip
           label="＋"
@@ -611,7 +636,6 @@ function TestFriendSettings() {
         await change({ mood });
         if (mood) await testRing('mood', { ...friend, mood });
       }} />
-      {friend.id !== friends[0].id && <Button title={t('Test-Freund entfernen')} secondary onPress={async () => { setFriends(await removeTestFriend(friend.id)); setTab(friends[0].id); }} />}
     </Group>
   );
 }
