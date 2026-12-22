@@ -12,7 +12,7 @@ import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { colorSamples } from '@/lib/badges';
 import { BASE_DRINKS } from '@/lib/drinks';
-import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome } from '@/lib/prefs';
+import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome, getSpots } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
 import type { PushNote } from '@/data/push';
 import { checkedIn, getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
@@ -37,6 +37,8 @@ import { downloadBackup, pickBackup, restoreBackup } from '@/lib/backup';
 import { MenuGroup } from '@/ui/Menu';
 import { LinkDevice } from '@/ui/Devices';
 import { Address, Spots } from '@/ui/Spots';
+import { testArrival } from '@/ui/SpotWatch';
+import { meters, SPOT_RADIUS, spotKey, type Spot } from '@/lib/geo';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
@@ -609,6 +611,7 @@ function Developer() {
         <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
       </Group>
       {quiet && <TestFriendSettings />}
+      <LocationTest />
       <Group title={t('Fehleranzeige')} info={<T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>}>
         <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);
@@ -633,6 +636,48 @@ function Developer() {
         }
       />
     </>
+  );
+}
+
+/** What the app sees of where you are, and the question it asks on arriving at one of your places. */
+function LocationTest() {
+  const [spots, setSpots] = useState<Spot[]>([]);
+  const [here, setHere] = useState<Position & { accuracy: number }>();
+  useEffect(() => {
+    getSpots().then(setSpots);
+  }, []);
+  const locate = () =>
+    new Promise<void>((done, fail) =>
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          setHere({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy });
+          done();
+        },
+        (error) => fail(new Error(t('Standort nicht gefunden: {reason}', { reason: error.message }))),
+        { enableHighAccuracy: true, timeout: 20_000 },
+      ),
+    );
+  return (
+    <Group title={t('Standort testen')} info={<T dim>{t('Zeigt, wo dich die App gerade sieht und wie weit deine Orte entfernt sind. „Ankunft testen“ öffnet die Frage wie beim Ankommen, ohne etwas zu senden.')}</T>}>
+      <Button title={t('📡 Standort abfragen')} onPress={locate} />
+      {here && (
+        <>
+          <T>{`${here.lat.toFixed(5)}, ${here.lng.toFixed(5)} · ± ${Math.round(here.accuracy)} m`}</T>
+          <Address at={here} />
+          {here.accuracy > 200 && <T dim>{t('Zu ungenau: Bei mehr als 200 m meldet die App keine Ankunft.')}</T>}
+        </>
+      )}
+      {spots.length === 0 && <T dim>{t('Noch keine Orte gespeichert.')}</T>}
+      {spots.map((s) => (
+        <View key={spotKey(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <T>{`${s.icon ?? '📍'} ${s.name}`}</T>
+            {here && <T dim>{t(meters(s, here) <= SPOT_RADIUS ? '{n} m entfernt · du bist dort' : '{n} m entfernt', { n: Math.round(meters(s, here)) })}</T>}
+          </View>
+          <Chip label={t('Ankunft testen')} onPress={() => testArrival(s)} />
+        </View>
+      ))}
+    </Group>
   );
 }
 

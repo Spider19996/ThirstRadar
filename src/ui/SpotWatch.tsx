@@ -20,10 +20,13 @@ async function announce(spot: Spot) {
   arrive(spot);
 }
 
-let arrive: (spot: Spot) => void = () => {};
+let arrive: (spot: Spot, test?: boolean) => void = () => {};
+
+/** For the developer menu: the question as on arriving, but nothing is sent or counted. */
+export const testArrival = (spot: Spot) => arrive(spot, true);
 
 /** Asks what you are having: nothing is chosen for you, the last drink is often not the first of an evening. */
-function Arrived({ spot, close }: { spot: Spot; close: () => void }) {
+function Arrived({ spot, test, close }: { spot: Spot; test: boolean; close: () => void }) {
   const colors = useColors();
   const [drink, setDrink] = useState('');
   return (
@@ -31,7 +34,7 @@ function Arrived({ spot, close }: { spot: Spot; close: () => void }) {
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: '#0009' }}>
         <View style={{ width: '100%', maxWidth: 420, maxHeight: '100%', borderRadius: 20, backgroundColor: colors.card, padding: 16, gap: 10 }}>
           <T big>{t('Du bist bei {name}', { name: spot.name })}</T>
-          <T dim>{t('Was trinkst du? Dann erfahren es deine Freunde.')}</T>
+          <T dim>{test ? t('Nur ein Test: Es wird nichts gesendet oder gespeichert.') : t('Was trinkst du? Dann erfahren es deine Freunde.')}</T>
           <ScrollView style={{ flexShrink: 1, flexGrow: 0, backgroundColor: colors.bg, borderRadius: 14 }} contentContainerStyle={{ gap: 8, padding: 8 }}>
             <DrinkPicker compact value={drink} onChange={setDrink} />
           </ScrollView>
@@ -40,6 +43,11 @@ function Arrived({ spot, close }: { spot: Spot; close: () => void }) {
               title={`${drinkIcon(drink)} ${t(drink)} · ${t('Bescheid sagen')}`}
               onPress={async () => {
                 playSound();
+                if (test) {
+                  celebrate(drinkIcon(drink), t('Test: Hier würden deine Freunde Bescheid bekommen.'));
+                  close();
+                  return;
+                }
                 const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
                 await api.checkIn({ drink, place: spot.name, position: { lat: spot.lat, lng: spot.lng }, hours });
                 celebrate(drinkIcon(drink), t('Prost! Deine Freunde wissen Bescheid.'));
@@ -59,9 +67,9 @@ function Arrived({ spot, close }: { spot: Spot; close: () => void }) {
 }
 
 export function SpotWatch() {
-  const [spot, setSpot] = useState<Spot>();
+  const [asked, setAsked] = useState<{ spot: Spot; test: boolean }>();
   useEffect(() => {
-    arrive = setSpot;
+    arrive = (spot, test = false) => setAsked({ spot, test });
     return () => void (arrive = () => {});
   }, []);
   useEffect(() => {
@@ -88,5 +96,5 @@ export function SpotWatch() {
       document.removeEventListener('visibilitychange', look);
     };
   }, []);
-  return spot ? <Arrived spot={spot} close={() => setSpot(undefined)} /> : null;
+  return asked ? <Arrived spot={asked.spot} test={asked.test} close={() => setAsked(undefined)} /> : null;
 }
