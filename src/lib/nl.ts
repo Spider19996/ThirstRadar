@@ -1965,6 +1965,8 @@ export const nl: Record<string, string> = {
   'Egal, wie spät es in Deutschland ist,': 'Hoe laat het in Duitsland ook is,',
   'irgendwo ist’s immer schon vier.': 'ergens is het altijd al vier uur.',
   'Mach den Anfang!': 'Trap af!',
+  'Wird gezapft …': 'Er wordt getapt …',
+  'Gutes Bier braucht seine Zeit.': 'Goed bier heeft tijd nodig.',
   'Worauf wartest du noch?': 'Waar wacht je nog op?',
   'Export': 'Export',
   'Kellerbier': 'Kelderbier',

@@ -1965,6 +1965,8 @@ export const it: Record<string, string> = {
   'Egal, wie spät es in Deutschland ist,': 'Non importa che ore siano in Germania,',
   'irgendwo ist’s immer schon vier.': 'da qualche parte sono sempre già le quattro.',
   'Mach den Anfang!': 'Comincia tu!',
+  'Wird gezapft …': 'Si spilla …',
+  'Gutes Bier braucht seine Zeit.': 'Una buona birra richiede il suo tempo.',
   'Worauf wartest du noch?': 'Cosa aspetti?',
   'Export': 'Export',
   'Kellerbier': 'Birra di cantina',

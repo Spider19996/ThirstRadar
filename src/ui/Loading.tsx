@@ -26,13 +26,18 @@ export function Loading({ text }: { text: string }) {
       <View style={{ position: 'absolute', top: -11, left: 14, paddingHorizontal: 6, backgroundColor: colors.bg }}>
         <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{`🍻 ${title}`}</Text>
       </View>
+      {/* Laid out like a friend's card, the mug standing for the friend. */}
       <Card tight>
-        <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 4 }}>
           <Mug />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{t('Wird gezapft …')}</Text>
+            {text !== title && <Text style={{ color: colors.text, fontSize: 14 }}>{text}</Text>}
+          </View>
         </View>
       </Card>
-      {/* The line stands where the call does when nobody is out. */}
-      {text !== title && <Text style={{ color: colors.accent, fontSize: 17, lineHeight: 24, paddingVertical: 6, fontWeight: '800', textAlign: 'center' }}>{text}</Text>}
+      {/* Stands where the call does when nobody is out. */}
+      <Text style={{ color: colors.accent, fontSize: 17, lineHeight: 24, paddingVertical: 6, fontWeight: '800', textAlign: 'center' }}>{t('Gutes Bier braucht seine Zeit.')}</Text>
     </View>
   );
 }

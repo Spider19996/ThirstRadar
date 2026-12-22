@@ -1967,6 +1967,8 @@ export const en: Record<string, string> = {
   'Egal, wie spät es in Deutschland ist,': 'No matter what time it is in Germany,',
   'irgendwo ist’s immer schon vier.': 'it’s always four somewhere.',
   'Mach den Anfang!': 'Get things started!',
+  'Wird gezapft …': 'Pouring …',
+  'Gutes Bier braucht seine Zeit.': 'Good beer takes its time.',
   'Worauf wartest du noch?': 'What are you waiting for?',
   'Export': 'Export lager',
   'Kellerbier': 'Cellar beer',
