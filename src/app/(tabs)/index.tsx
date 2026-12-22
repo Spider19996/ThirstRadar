@@ -3,9 +3,9 @@ import { t } from '@/lib/i18n';
 import { clock } from '@/lib/dates';
 import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
@@ -31,6 +31,7 @@ import { DrinkPicker } from '@/ui/DrinkPicker';
 import { useMood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { RelayHint } from '@/ui/RelayHint';
+import { Floating } from '@/ui/Floating';
 import { Promille, usePromilleText } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, celebrate, Chip, confirm, explain, notice, Screen, showError, Grid, Tile, T, useColors } from '@/ui';
@@ -85,6 +86,8 @@ export default function Home() {
   const mood = useMood(() => setMore(false));
   const colors = useColors();
   const maxWidth = useContentWidth();
+  const choosePicture = useRef<() => void>(null);
+  const [drafting, setDrafting] = useState(false);
   const wide = useWide();
   const [counted, setCounted] = useState(0);
   // Who is out, and the plans: two views of their own, as in the log, so that a phone screen is not crowded.
@@ -206,7 +209,7 @@ export default function Home() {
       )))}
       {view === 'level' && <Promille changed={counted} />}
       {view === 'plans' && <Meetups />}
-      {view === 'feed' && <Feed />}
+      {view === 'feed' && <Feed ref={choosePicture} onDraft={setDrafting} />}
       {view === 'now' && (
         <View testID="tour-feed">
           {mood.others}
@@ -404,11 +407,13 @@ export default function Home() {
         {/* The bar below reaches up over the list, so its round corners show the list and not a black gap. */}
         {wide && view === 'now' && <View style={{ height: 20 }} />}
         {/* Room to scroll the last card out from under the floating button. */}
-        {view === 'now' && <View style={{ height: 48 }} />}
+        {view !== 'level' && <View style={{ height: 48 }} />}
         </Screen>
       </View>
 
       {view === 'now' && !more && mood.floating}
+      {view === 'plans' && <Floating testID="tour-plan-add" label={t('Verabreden')} onPress={() => router.push('/meetup' as Href)} />}
+      {view === 'feed' && !drafting && <Floating testID="tour-post" label={t('Bild posten')} onPress={() => choosePicture.current?.()} />}
       {view === 'now' && (
       <View style={{ backgroundColor: more ? colors.card : colors.bg, padding: 6, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginTop: wide ? -20 : 0, marginBottom: wide ? 16 : 0 }}>
         {/* As tall as its content; it only scrolls when even the whole screen is too small. */}
