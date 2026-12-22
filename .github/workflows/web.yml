@@ -25,7 +25,8 @@ jobs:
               gh api --silent -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" || true
             done
 
-  build:
+  # Checks and build run side by side; only what passed all of them is published.
+  typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +36,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # The network tests take most of the time. They are skipped when nothing they look at has changed
       # since a build in which they passed.
       - id: tested
@@ -45,6 +56,16 @@ jobs:
       - run: node --test $(ls tests/*.test.mjs | grep -v nostr)
       - if: steps.tested.outputs.cache-hit != 'true'
         run: node --test tests/nostr.test.mjs && mkdir -p .tested && date > .tested/passed
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: npx expo export -p web
         env:
           WEB_BASE: /${{ github.event.repository.name }}
@@ -63,7 +84,7 @@ jobs:
           path: dist
   # A job of its own, so that a failed publication can be repeated without building again.
   deploy:
-    needs: build
+    needs: [typecheck, test, build]
     # One publication at a time.
     concurrency:
       group: pages
