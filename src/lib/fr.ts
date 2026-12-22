@@ -1883,4 +1883,5 @@ export const fr: Record<string, string> = {
   'blockiert': 'bloquées',
   'noch nicht gefragt': 'pas encore demandé',
   '„Auto“ geht auf diesem Gerät nicht: Es konnte seinen Standort nie bestimmen, am PC ohne GPS ist das normal. Wähle einen Ort, er bleibt ausgewählt.': '« Auto » ne fonctionne pas sur cet appareil : il n’a jamais pu déterminer sa position, ce qui est normal sur un PC sans GPS. Choisis un lieu, il reste sélectionné.',
+  'Nie': 'Jamais',
 };

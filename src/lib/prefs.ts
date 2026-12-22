@@ -19,9 +19,13 @@ export const setSpots = (spots: Spot[]) => write('spots', spots);
 /** A visit is over when the app has not seen you there for this long: closed, it cannot see you leave. */
 export const getVisitHours = () => read<number>('visitHours', 8);
 export const setVisitHours = (hours: number) => write('visitHours', hours);
-export const getInside = async () => (Date.now() - (await read('spotsSeen', 0)) < (await getVisitHours()) * 3_600_000 ? read<string[]>('spotsInside', []) : []);
+// 0 is "never ask again": what you have been asked about once stays noted.
+export const getInside = async () => {
+  const hours = await getVisitHours();
+  return !hours || Date.now() - (await read('spotsSeen', 0)) < hours * 3_600_000 ? read<string[]>('spotsInside', []) : [];
+};
 export async function setInside(keys: string[]) {
-  await write('spotsInside', keys);
+  await write('spotsInside', (await getVisitHours()) ? keys : [...new Set([...(await read<string[]>('spotsInside', [])), ...keys])]);
   await write('spotsSeen', Date.now());
 }
 

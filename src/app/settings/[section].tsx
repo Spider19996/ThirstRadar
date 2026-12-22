@@ -10,7 +10,7 @@ import { addAccount, api, listAccounts, switchAccount } from '@/data';
 import { NOTIFY_GROUPS, type Friend, type NotifyWishes, type Position } from '@/data/types';
 import { askForNotifications, currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
-import { colorSamples } from '@/lib/badges';
+import { colorSamples, wornColor, wornEffect, wornLabel } from '@/lib/badges';
 import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome, getSpots } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
@@ -29,7 +29,7 @@ import { chooseLang, useLangChoice } from '@/lib/language';
 import { ringMyself, shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
 import { chooseColors, chooseTheme, DEFAULT_CUSTOM, derive, getCustom, useThemeChoice } from '@/lib/theme';
 import { useSession } from '@/lib/session';
-import { Button, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
+import { Button, Card, Chip, Choices, confirm, Group, Input, notice, Screen, T, Toggle, useColors } from '@/ui';
 import { downloadKey } from '@/lib/passwords';
 import { setView } from '@/lib/views';
 import { resetTour, setTourOff, useTour } from '@/lib/tour';
@@ -564,6 +564,7 @@ function FriendTab({ name, selected, onPress, onRemove }: { name: string; select
 }
 
 function TestFriendSettings() {
+  const colors = useColors();
   const [friends, setFriends] = useState<TestFriend[]>([]);
   const [tab, setTab] = useState('test');
   useEffect(() => {
@@ -628,6 +629,13 @@ function TestFriendSettings() {
           <Chip key={b.icon} label={`${b.icon} ${b.title}`} color={b.color} selected={friend.badge === b.icon} onPress={() => change({ badge: b.icon })} />
         ))}
       </View>
+      {/* As their card shows it to you. */}
+      {!!friend.badge && (
+        <Card effect={wornEffect([friend.badge])}>
+          <T>{friend.nickname || friend.name}</T>
+          <Text style={{ color: wornColor([friend.badge]) ?? colors.text, fontSize: 13, fontWeight: '700' }}>{wornLabel([friend.badge])}</Text>
+        </Card>
+      )}
       <T dim>{t('Stimmung')}</T>
       {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
       {/* The same menu as for your own mood. */}
