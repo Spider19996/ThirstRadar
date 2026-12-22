@@ -73,6 +73,10 @@ export interface RelayReport {
     held?: number; missing?: number; listedAt?: number;
     /** Messages it does not take, for example because they are too old. */
     refused: number;
+    /** What it last said, or what went wrong, when it did not take one. */
+    reason?: string;
+    /** No longer in use, and everything on it was copied: it is read until then (ms). */
+    until?: number;
   }[];
 }
 

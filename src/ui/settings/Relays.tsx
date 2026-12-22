@@ -22,7 +22,7 @@ function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; 
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: down ? RED : relay.ms === undefined ? c.dim : GREEN }} />
         <View style={{ flex: 1 }}>
           <T>{relay.name}</T>
-          <Text style={{ color: c.dim, fontSize: 13 }}>{t(KNOWN_RELAYS[relay.name] ?? 'Standort unbekannt')}{relay.readOnly ? ` · ${t('nur lesen')}` : relayChoice.standIns.includes(relay.name) ? ` · ${t('springt gerade ein')}` : ''}</Text>
+          <Text style={{ color: c.dim, fontSize: 13 }}>{t(KNOWN_RELAYS[relay.name] ?? 'Standort unbekannt')}{relay.readOnly ? ` · ${relay.until ? t('alles kopiert, fällt am {date} weg', { date: new Date(relay.until).toLocaleDateString([], { day: '2-digit', month: '2-digit' }) }) : t('nur lesen')}` : relayChoice.standIns.includes(relay.name) ? ` · ${t('springt gerade ein')}` : ''}</Text>
         </View>
         <Text style={{ color: down ? RED : c.dim, fontSize: 14 }}>{state}</Text>
         <Text style={{ color: c.dim, fontSize: 16 }}>{open ? '▴' : '▾'}</Text>
@@ -34,6 +34,7 @@ function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; 
           <Line label={t('Nachrichten')} value={relay.held === undefined ? '–' : t('{n} von {total}', { n: relay.held, total })} />
           {!!relay.missing && !relay.readOnly && <Line label={t('Fehlen noch')} value={String(relay.missing)} bad />}
           {!!relay.refused && <Line label={t('Nimmt es nicht an')} value={String(relay.refused)} />}
+          {!relay.readOnly && !!relay.reason && (!!relay.missing || !!relay.refused) && <Line label={t('Letzter Grund')} value={relay.reason} />}
           <Line label={t('Zuletzt ganz gelesen')} value={relay.listedAt ? time(relay.listedAt) : '–'} />
         </View>
       )}
@@ -85,12 +86,12 @@ export function Relays() {
         <Next names={relayChoice.list.next} />
       </Group>
       {old.length > 0 && (
-        <Group title={t('Wird abgelöst')} info={t('Hierhin schreibt die App nichts mehr. Sie liest es noch mit, damit keine alte Nachricht verloren geht.')}>
+        <Group title={t('Wird abgelöst')} info={t('Hierhin schreibt die App nichts mehr. Sie liest es noch, bis alles von dort auf den anderen liegt, und zwei Wochen darüber hinaus. Dann fällt es von selbst weg.')}>
           {list(old)}
         </Group>
       )}
       <Swap
-        info={[t('Hier tauschst du Relays für alle aus, die die App benutzen. Die neue Liste wird mit dem Admin-Schlüssel unterschrieben, und jede App übernimmt sie beim nächsten Start.'), t('Ein entferntes Relay bekommt nichts Neues mehr, wird aber noch gut ein Jahr mitgelesen. Was nur dort liegt, kopieren die Apps auf die anderen. Zwei müssen immer bleiben.')]}
+        info={[t('Hier tauschst du Relays für alle aus, die die App benutzen. Die neue Liste wird mit dem Admin-Schlüssel unterschrieben, und jede App übernimmt sie beim nächsten Start.'), t('Ein entferntes Relay bekommt nichts Neues mehr. Was nur dort liegt, kopieren die Apps auf die anderen. Zwei Wochen danach lesen sie es nicht mehr. Zwei müssen immer bleiben.')]}
         known={allRelays().filter((name) => name !== 'relay.primal.net')}
         places={KNOWN_RELAYS}
         now={relayChoice.list}

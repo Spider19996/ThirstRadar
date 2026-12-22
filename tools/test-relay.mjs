@@ -2,7 +2,8 @@
 // Tiny in-memory Nostr relay for tests. Listens on this computer only, checks nothing.
 import { WebSocketServer } from 'ws';
 
-export function startRelay(port = 7777) {
+/** `judge` may say why an event is not taken, or hang up (false). */
+export function startRelay(port = 7777, judge = () => undefined) {
   const events = [];
   const server = new WebSocketServer({ port, host: '127.0.0.1' });
   const open = new Set();
@@ -15,6 +16,9 @@ export function startRelay(port = 7777) {
     socket.on('message', (raw) => {
       const [type, a, ...filters] = JSON.parse(raw);
       if (type === 'EVENT') {
+        const no = judge(a);
+        if (no === false) return socket.terminate();
+        if (no) return socket.send(JSON.stringify(['OK', a.id, false, no]));
         events.push(a);
         socket.send(JSON.stringify(['OK', a.id, true, '']));
         for (const other of open) for (const [id, filter] of other) if (wants(filter, a)) other.send(id, a);

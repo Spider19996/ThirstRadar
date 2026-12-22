@@ -117,6 +117,8 @@ type State = Backup & {
   spreadOver?: string;
   /** When all of them were last asked for that. */
   spreadTried?: number;
+  /** Since when nothing is left on a relay no longer in use that the others lack (ms). */
+  readOut?: Record<string, number>;
 };
 
 const HOUR = 3_600_000;
@@ -142,7 +144,13 @@ const PAGES = 10;
 /** Must be more than that, or old messages would be taken for new ones. */
 const SEEN = 6000;
 /** What a relay answers when trying again is no use. */
-const FOR_GOOD = /^(blocked|invalid|pow|restricted|auth-required):/;
+const FOR_GOOD = /^(blocked|invalid|pow|restricted|auth-required):|too (old|early)/i;
+/** What it answers when a message is too old for it: then all older ones are as well. */
+const TOO_OLD = /too (old|early)/i;
+/** So long a relay no longer in use is still read after everything on it was copied: a friend's app may be late to notice. */
+const READ_OUT = 14 * 24 * HOUR;
+/** So many times in a row a relay may hang up or keep silent while copying, before it is left alone until the next time. */
+const STRIKES = 4;
 const CHUNK = 80;
 const MAX_DEVICES = 5;
 const LINK = 'durstradar-link:';
@@ -366,7 +374,9 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   push?: (tokens: string[], note: PushNote) => Promise<void>;
 }): Api {
   const pool = new SimplePool();
-  const readFrom = [...defaultRelays, ...oldRelays];
+  let readFrom = [...defaultRelays, ...oldRelays];
+  /** Those no longer in use drop out once everything on them has been on the others for a while. */
+  const stillRead = (s: State) => [...defaultRelays, ...oldRelays.filter((url) => !s.readOut?.[url] || Date.now() - s.readOut[url] < READ_OUT)];
   const listeners = new Set<(p: Profile | null) => void>();
 
   // One operation at a time, so parallel screens cannot overwrite each other's state.
@@ -415,12 +425,19 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   const taken = new Map<string, Set<string>>();
   /** `relay id` for what a relay will never take. */
   const refused = new Set<string>();
+  /** What each relay last gave as the reason for not taking one. */
+  const reasons = new Map<string, string>();
+  /** From when on back a relay finds messages too old (seconds). */
+  const tooOld = new Map<string, number>();
   const hand = async (url: string, event: Event) => {
     try {
       await pool.publish([url], event)[0];
       return true;
     } catch (e) {
-      if (FOR_GOOD.test(e instanceof Error ? e.message : String(e))) refused.add(`${url} ${event.id}`);
+      const reason = e instanceof Error ? e.message : String(e);
+      reasons.set(url, reason.slice(0, 120));
+      if (FOR_GOOD.test(reason)) refused.add(`${url} ${event.id}`);
+      if (TOO_OLD.test(reason)) tooOld.set(url, Math.max(tooOld.get(url) ?? 0, event.created_at));
       return false;
     }
   };
@@ -890,70 +907,100 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   const skipped = new Set<string>();
   /** The copying that is under way. */
   let spreading: Promise<unknown> | undefined;
+  /** Messages that need no copying: run out, or not for you. */
+  const spent = new Set<string>();
+  /** Too fresh when last seen to say that a relay lacks them. */
+  const young = new Set<string>();
+  /** Which relays in use lack a message that some relay has, and who has it. */
+  function lacking() {
+    const found = new Map<string, { from: string[]; to: string[] }>();
+    for (const { ids } of holds.values())
+      for (const id of ids) {
+        if (found.has(id) || spent.has(id)) continue;
+        const to = defaultRelays.filter((url) => holds.get(url)?.whole && !holds.get(url)!.ids.has(id) && !refused.has(`${url} ${id}`));
+        if (to.length) found.set(id, { from: [...holds].filter(([, held]) => held.ids.has(id)).map(([url]) => url), to });
+      }
+    return found;
+  }
+  /** The messages themselves. A relay that hangs up or gives only some is asked again after a moment, or another that has them. */
+  async function collect(wanted: [string, { from: string[] }][]) {
+    const events = new Map<string, Event>();
+    for (let tries = 0; tries < 3 && events.size < wanted.length; tries++) {
+      if (tries) await new Promise((done) => setTimeout(done, 1000 * tries));
+      const groups = new Map<string, string[]>();
+      for (const [id, { from }] of wanted) if (!events.has(id)) groups.set(from[tries % from.length], [...(groups.get(from[tries % from.length]) ?? []), id]);
+      await Promise.all([...groups].map(async ([url, ids]) => {
+        for (const event of await pool.querySync([url], { ids, limit: ids.length }, { maxWait: 8000 })) events.set(event.id, event);
+      }));
+    }
+    return events;
+  }
   /**
    * Copies between the relays what one has and another lacks, so that nothing hangs on a single one.
    * The messages are sealed and signed, so they are passed on as they are. True when there is more to copy.
+   * `tired`: relays that gave out. `tried`: how often each message was, so that one that will not go does not hold up the others.
    */
-  async function spreadSome(me: string, mine: number): Promise<boolean> {
-    const lacking = new Map<string, { from: string; to: string[] }>();
-    for (const [from, { ids }] of holds)
-      for (const id of ids) {
-        if (lacking.has(id)) continue;
-        const to = defaultRelays.filter((url) => holds.get(url)?.whole && !holds.get(url)!.ids.has(id) && !refused.has(`${url} ${id}`));
-        if (to.length) lacking.set(id, { from, to });
-      }
-    const some = [...lacking].slice(0, SPREAD);
-    let complete = some.length === lacking.size;
-    let copied = false;
-    const failing = new Set<string>();
-    for (let i = 0; i < some.length; i += 50) {
+  async function spreadSome(me: string, mine: number, tired: Set<string>, tried: Map<string, number>): Promise<boolean> {
+    const open = () => [...lacking()].map(([id, { from, to }]) => [id, { from, to: to.filter((url) => !tired.has(url)) }] as const).filter(([id, { to }]) => to.length && (tried.get(id) ?? 0) < 2);
+    const some = open().sort(([a], [b]) => (tried.get(a) ?? 0) - (tried.get(b) ?? 0)).slice(0, SPREAD);
+    for (let i = 0; i < some.length && mine === round; i += 50) {
       const part = some.slice(i, i + 50);
-      const events = (
-        await Promise.all(
-          [...new Set(part.map(([, { from }]) => from))].map((from) =>
-            pool.querySync([from], { ids: part.filter(([, l]) => l.from === from).map(([id]) => id), limit: 50 }, { maxWait: 8000 })),
-        )
-      ).flat();
-      if (events.length < part.length) complete = false;
-      const pass = async (event: Event) => {
-        // Signed out or another account: this is no longer ours to do.
-        if (mine !== round) return;
+      const events = await collect(part.map(([id, { from }]) => [id, { from }]));
+      const queues = new Map<string, Event[]>();
+      for (const [id, { to }] of part) {
+        tried.set(id, (tried.get(id) ?? 0) + 1);
+        const event = events.get(id);
+        if (!event) continue;
         const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
-        const to = lacking.get(event.id)?.to ?? [];
         if (event.kind !== WRAP || !event.tags.some((tag) => tag[0] === 'p' && tag[1] === me) || (expires && expires < now() + 60)) {
-          to.forEach((url) => refused.add(`${url} ${event.id}`));
-          return;
+          spent.add(id);
+          continue;
         }
-        await Promise.all(
-          to.map(async (url) => {
-            // Newer than the list: it may well be there by now.
-            if (failing.has(url) || event.created_at > holds.get(url)!.at - 60) return;
+        for (const url of to) {
+          // Newer than the list: it may well be there by now.
+          if (event.created_at > holds.get(url)!.at - 60) young.add(id);
+          else if (event.created_at <= (tooOld.get(url) ?? 0)) refused.add(`${url} ${id}`);
+          else queues.set(url, [...(queues.get(url) ?? []), event]);
+        }
+      }
+      // Each relay at its own pace, a few at a time, so that it does not take it for a flood.
+      await Promise.all([...queues].map(async ([url, queue]) => {
+        let strikes = 0;
+        let rest = 0;
+        const work = async () => {
+          for (let event = queue.shift(); event && mine === round; event = queue.shift()) {
+            if (rest > Date.now()) await new Promise((done) => setTimeout(done, rest - Date.now()));
+            // Signed out or another account: this is no longer ours to do.
+            if (mine !== round || tired.has(url)) return;
+            if (event.created_at <= (tooOld.get(url) ?? 0)) {
+              refused.add(`${url} ${event.id}`);
+              continue;
+            }
+            const start = Date.now();
             if (await hand(url, event)) {
               holds.get(url)?.ids.add(event.id);
-              copied = true;
-            } else if (!refused.has(`${url} ${event.id}`)) failing.add(url);
-          }),
-        );
-      };
-      // A few at a time: fast, and not so many that a relay takes it for a flood.
-      await Promise.all(Array.from({ length: 5 }, async () => {
-        for (let event = events.shift(); event; event = events.shift()) await pass(event);
+              strikes = 0;
+            } else if (!refused.has(`${url} ${event.id}`)) {
+              // It hung up or kept silent: a pause, and on with a new connection. What was under way together counts once.
+              queue.push(event);
+              if (start < rest) continue;
+              if (++strikes >= STRIKES) tired.add(url);
+              rest = Date.now() + 1000 * strikes;
+            }
+          }
+        };
+        await Promise.all([work(), work(), work()]);
       }));
     }
-    if (complete && !failing.size && mine === round && readFrom.every((url) => holds.has(url)))
-      await queued(async () => {
-        const s = await load();
-        if (mine !== round || s.spreadOver === readFrom.join()) return;
-        s.spreadOver = readFrom.join();
-        await save(s);
-      });
-    return copied && (some.length < lacking.size || failing.size > 0);
+    return open().length > 0;
   }
-  /** In portions, until nothing more moves. One after the other: whoever asks meanwhile waits and then looks again. */
+  /** In portions, until nothing is left that would go. One after the other: whoever asks meanwhile waits and then looks again. */
   async function spread(me: string, mine: number) {
     while (spreading) await spreading;
     const go = (async () => {
-      for (let i = 0; i < 30 && mine === round && (await spreadSome(me, mine)); i++);
+      const [tired, tried] = [new Set<string>(), new Map<string, number>()];
+      while (mine === round && (await spreadSome(me, mine, tired, tried)));
+      if (mine === round) await settle(mine);
     })();
     spreading = go.catch(() => {});
     try {
@@ -962,6 +1009,31 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       spreading = undefined;
     }
   }
+  /** What of a relay no longer in use too few of the others have. */
+  const leftOn = (url: string) =>
+    [...(holds.get(url)?.ids ?? [])].filter((id) => {
+      if (spent.has(id)) return false;
+      const have = defaultRelays.filter((other) => holds.get(other)?.ids.has(id)).length;
+      const no = defaultRelays.filter((other) => refused.has(`${other} ${id}`)).length;
+      return !have || (have < COPIES && have + no < defaultRelays.length);
+    });
+  /** Notes whether everything is everywhere now, and which relays no longer in use have nothing left to give. */
+  const settle = (mine: number) =>
+    queued(async () => {
+      const s = await load();
+      if (mine !== round) return;
+      const before = JSON.stringify([s.spreadOver, s.readOut]);
+      if (readFrom.every((url) => holds.has(url)) && [...lacking().keys()].every((id) => young.has(id))) s.spreadOver = readFrom.join();
+      const out = Object.fromEntries(Object.entries(s.readOut ?? {}).filter(([url]) => oldRelays.includes(url)));
+      for (const url of oldRelays) {
+        if (!holds.get(url)?.whole) continue;
+        const left = leftOn(url);
+        if (!left.length) out[url] ??= Date.now();
+        else if (left.some((id) => !young.has(id))) delete out[url];
+      }
+      s.readOut = out;
+      if (JSON.stringify([s.spreadOver, s.readOut]) !== before) await save(s);
+    });
 
   function refresh(sk: Uint8Array): Promise<void> {
     if (looking) {
@@ -975,8 +1047,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       const s = await load();
       const since = full ? undefined : s.mailAt;
       const at = now();
+      readFrom = stillRead(s);
+      for (const url of oldRelays) if (!readFrom.includes(url)) holds.delete(url);
       // Once after the relays changed all of them are asked, to bring the new ones what they lack.
-      const everyone = full && !askedAll && s.spreadOver !== readFrom.join() && Date.now() - (s.spreadTried ?? 0) > 4 * HOUR;
+      const everyone = full && !askedAll && (s.spreadOver !== readFrom.join() || readFrom.some((url) => oldRelays.includes(url) && !s.readOut?.[url])) && Date.now() - (s.spreadTried ?? 0) > 4 * HOUR;
       if (everyone || !(full || since)) askedAll = true;
       const { events, answered, all } = await fetchMail(me, new Set(s.postsRead ? s.seen : []), since, full, everyone, !s.seen.length);
       if (!since) all.then(() => spread(me, mine)).catch(console.warn);
@@ -1295,9 +1369,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     async relayReport() {
       const all = new Set([...holds.values()].flatMap(({ ids }) => [...ids]));
       const listed = defaultRelays.flatMap((url) => holds.get(url) ?? []).filter(({ whole }) => whole);
+      const { readOut } = await load();
       return {
         messages: all.size,
-        single: listed.length < 2 ? 0 : [...all].filter((id) => listed.filter(({ ids }) => ids.has(id)).length < 2).length,
+        single: listed.length < 2 ? 0 : [...all].filter((id) => !spent.has(id) && listed.filter(({ ids }) => ids.has(id)).length < 2).length,
         waiting: (await load()).outbox?.length ?? 0,
         relays: readFrom.map((url) => {
           const list = holds.get(url);
@@ -1309,9 +1384,11 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
             ms: speed.get(url),
             downSince: down.get(url)?.since,
             held: list?.ids.size,
-            missing: list && [...all].filter((id) => !list.ids.has(id) && !no.includes(id)).length,
+            missing: list && [...all].filter((id) => !list.ids.has(id) && !spent.has(id) && !no.includes(id)).length,
             listedAt: list && list.at * 1000,
             refused: no.length,
+            reason: reasons.get(url),
+            until: !defaultRelays.includes(url) && readOut?.[url] ? readOut[url] + READ_OUT : undefined,
           };
         }),
       };
@@ -1338,6 +1415,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       up.clear();
       fullAt = 0;
       holds.clear();
+      young.clear();
       skipped.clear();
       askedAll = false;
       // While the app was away its connections died without anybody noticing.
