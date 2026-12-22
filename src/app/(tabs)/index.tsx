@@ -12,7 +12,7 @@ import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
 import { currentPosition, keepPlace, lastPlace, lastPosition, type Place } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { useEffectsOff } from '@/lib/effects';
-import { atOneSpot, withCompany } from '@/lib/together';
+import { atOneSpot, stillComing, withCompany } from '@/lib/together';
 import { mapHtml } from '@/lib/mapHtml';
 import { playSound } from '@/lib/sounds';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
@@ -196,6 +196,7 @@ export default function Home() {
         const carried = answer === 'coming' && !c.responses.some((r) => r.userId === me.id);
         const phone = friends.find((f) => f.id === c.userId)?.phone;
         const there = responses.filter((r) => r.kind === 'coming' || r.kind === 'cheers');
+        const shown = stillComing(there, c, checkins);
         // Whoever is coming or checked in at the same spot, by the name they chose: nicknames are only for you.
         const along = [...new Set([...there.filter((r) => r.kind === 'coming').map((r) => r.userId), ...group.map((o) => o.userId)])]
           .filter((id) => id !== c.userId)
@@ -235,9 +236,9 @@ export default function Home() {
                 <Text style={{ color: colors.dim, fontSize: 18 }}>✕</Text>
               </Pressable>
             </View>
-            {there.length > 0 && (
+            {shown.length > 0 && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {there.map((r) => (
+                {shown.map((r) => (
                   <View key={r.userId} style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 4 }}>
                     <Text style={{ color: colors.text, fontSize: 13 }}>{`${r.kind === 'coming' ? '🏃' : r.emoji ?? '🍻'} ${r.name}`}</Text>
                   </View>

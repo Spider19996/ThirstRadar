@@ -9,7 +9,7 @@ import { badges, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
 import { Funnel } from './Chevron';
-import { Shine } from './Shine';
+import { Shine, SILVER } from './Shine';
 import { Button, Card, Chip, Choices, Info, Input, T, Toggle, useColors } from '.';
 
 // The tiles follow the order here.
@@ -99,8 +99,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
     const on = worn.includes(b.icon);
     return (
         <View key={b.title} style={{ width: '50%', padding: 4 }}>
-          <Shine rarity={unlocked ? b.rarity : 0} color={b.color}>
-            <View style={{ flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, padding: 10, backgroundColor: colors.card, borderWidth: 2, borderColor: b.color, opacity: unlocked ? 1 : 0.85 }}>
+          <Shine rarity={unlocked ? b.rarity : -1} color={b.color}>
+            <View style={{ flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, padding: 10, backgroundColor: colors.card, borderWidth: unlocked ? 2 : 1, borderStyle: unlocked ? 'solid' : 'dashed', borderColor: unlocked && b.rarity === 0 ? SILVER : b.color, opacity: unlocked ? 1 : 0.7 }}>
               <Text style={{ fontSize: 30 }}>{unlocked ? b.icon : '🔒'}</Text>
               <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{b.title}</Text>
               <Text style={{ color: colors.dim, fontSize: 12, textAlign: 'center' }}>{b.goal}</Text>
@@ -172,7 +172,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       </View>
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
-        <Card effect={wearing.rarity >= 1 ? { rarity: wearing.rarity, color: wearing.color } : undefined}>
+        <Card effect={{ rarity: wearing.rarity, color: wearing.color }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 30 }}>{wearing.icon}</Text>
             <View style={{ flex: 1 }}>

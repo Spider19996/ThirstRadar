@@ -32,6 +32,21 @@ export function withCompany<T extends { userId: string; position?: Position; res
   return list;
 }
 
+/**
+ * Drops whoever was coming and has since logged a drink of their own at this spot: the grouping shows
+ * them now. "Since" counts from this check-in too, as the yes may only arrive after they did.
+ */
+export function stillComing<R extends { userId: string; kind: string; at?: number }>(
+  responses: R[],
+  c: { position?: Position; createdAt: string },
+  all: { userId: string; position?: Position; createdAt: string }[],
+): R[] {
+  const started = Date.parse(c.createdAt);
+  const arrived = (r: R) =>
+    all.some((o) => o.userId === r.userId && o.position && c.position && meters(o.position, c.position) <= TOGETHER_METERS && Date.parse(o.createdAt) > Math.min(r.at ?? started, started));
+  return responses.filter((r) => r.kind !== 'coming' || !arrived(r));
+}
+
 /** Puts check-ins at one spot next to each other; one without a spot stays alone. */
 export function atOneSpot<T extends { position?: Position }>(list: T[]): T[][] {
   const groups: T[][] = [];
