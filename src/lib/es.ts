@@ -1848,7 +1848,7 @@ export const es: Record<string, string> = {
   'Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.': 'Está donde está tu propio check-in y aparece contigo como grupo en «Resumen». Así que haz tú también el check-in.',
   'Test-Freund entfernen': 'Quitar el amigo de prueba',
   'Noch niemand.': 'Todavía nadie.',
-  'Irgendwo ist immer schon vier, z. B. in {place} – {time}.': 'En algún lugar siempre son ya las cuatro, p. ej. en {place} – {time}.',
+  'Irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'En algún lugar siempre son ya las cuatro, p. ej. en {place} – {time}.',
   'Mach den Anfang!': '¡Empieza tú!',
   'Export': 'Export',
   'Kellerbier': 'Cerveza de bodega',

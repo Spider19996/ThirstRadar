@@ -1848,7 +1848,7 @@ export const fr: Record<string, string> = {
   'Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.': 'Il est là où se trouve ton propre check-in et apparaît avec toi comme un groupe dans « Aperçu ». Fais donc aussi ton check-in.',
   'Test-Freund entfernen': 'Retirer l’ami test',
   'Noch niemand.': 'Personne pour l’instant.',
-  'Irgendwo ist immer schon vier, z. B. in {place} – {time}.': 'Il est toujours seize heures quelque part, p. ex. à {place} – {time}.',
+  'Irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'Il est toujours seize heures quelque part, p. ex. à {place} – {time}.',
   'Mach den Anfang!': 'Lance le mouvement !',
   'Export': 'Export',
   'Kellerbier': 'Bière de cave',

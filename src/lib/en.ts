@@ -1850,7 +1850,7 @@ export const en: Record<string, string> = {
   'Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.': 'They are where your own check-in is and show up with you as a group under “Overview”. So check in yourself too.',
   'Test-Freund entfernen': 'Remove test friend',
   'Noch niemand.': 'Nobody yet.',
-  'Irgendwo ist immer schon vier, z. B. in {place} – {time}.': 'It’s always four somewhere, e.g. in {place} – {time}.',
+  'Irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'It’s always four somewhere, e.g. in {place} – {time}.',
   'Mach den Anfang!': 'Get things started!',
   'Export': 'Export lager',
   'Kellerbier': 'Cellar beer',

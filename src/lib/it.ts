@@ -1848,7 +1848,7 @@ export const it: Record<string, string> = {
   'Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.': 'È dove si trova il tuo check-in e compare con te come gruppo in «Panoramica». Fai quindi anche tu il check-in.',
   'Test-Freund entfernen': 'Rimuovi l’amico di prova',
   'Noch niemand.': 'Ancora nessuno.',
-  'Irgendwo ist immer schon vier, z. B. in {place} – {time}.': 'Da qualche parte sono sempre già le quattro, p. es. a {place} – {time}.',
+  'Irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'Da qualche parte sono sempre già le quattro, p. es. a {place} – {time}.',
   'Mach den Anfang!': 'Comincia tu!',
   'Export': 'Export',
   'Kellerbier': 'Birra di cantina',

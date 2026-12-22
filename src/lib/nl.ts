@@ -1848,7 +1848,7 @@ export const nl: Record<string, string> = {
   'Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.': 'Hij staat waar jouw eigen check-in is en verschijnt met jou als groep onder ‘Overzicht’. Check dus zelf ook in.',
   'Test-Freund entfernen': 'Testvriend verwijderen',
   'Noch niemand.': 'Nog niemand.',
-  'Irgendwo ist immer schon vier, z. B. in {place} – {time}.': 'Ergens is het altijd al vier uur, bijv. in {place} – {time}.',
+  'Irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'Ergens is het altijd al vier uur, bijv. in {place} – {time}.',
   'Mach den Anfang!': 'Trap af!',
   'Export': 'Export',
   'Kellerbier': 'Kelderbier',
