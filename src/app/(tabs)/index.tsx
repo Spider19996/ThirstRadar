@@ -5,8 +5,8 @@ import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
 import type { Checkin, Friend, Position } from '@/data/types';
@@ -34,6 +34,7 @@ import { RelayHint } from '@/ui/RelayHint';
 import { Promille, usePromilleText } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
 import { Button, Card, celebrate, Chip, confirm, explain, notice, Screen, showError, Grid, Tile, T, useColors } from '@/ui';
+import { Framed } from '@/ui/Framed';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
@@ -611,29 +612,6 @@ function Sign({ response: r, raised }: { raised?: boolean; response: { kind: str
   return (
     <View style={{ borderRadius: 999, backgroundColor: raised ? colors.card : colors.bg, paddingHorizontal: 10, paddingVertical: 4 }}>
       <Text style={{ color: colors.text, fontSize: 13 }}>{`${r.kind === 'coming' ? '🏃' : r.emoji ?? '🍻'} ${r.name}`}</Text>
-    </View>
-  );
-}
-
-/**
- * A card with its badge sitting in the frame. Above the card everything is cut away where the badge
- * is, line and glow alike; inside, the card's own colours cover them, so no box shows around the text.
- */
-function Framed({ tag, effect, children }: { tag: ReactNode; effect: ReturnType<typeof wornEffect>; children: ReactNode }) {
-  const colors = useColors();
-  const [width, setWidth] = useState(0);
-  if (!tag) return <View>{children}</View>;
-  const [left, right, far] = [16, 16 + width, 40];
-  const clipPath = `polygon(-${far}px -${far}px, ${left}px -${far}px, ${left}px 0, ${right}px 0, ${right}px -${far}px, calc(100% + ${far}px) -${far}px, calc(100% + ${far}px) calc(100% + ${far}px), -${far}px calc(100% + ${far}px))`;
-  return (
-    <View style={{ marginTop: 8 }}>
-      <View style={{ clipPath } as ViewStyle}>{children}</View>
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ position: 'absolute', top: -10, left, maxWidth: '80%', paddingHorizontal: 8 }}>
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 10, height: 10, backgroundColor: colors.card }}>
-          <View style={{ flex: 1, backgroundColor: effect?.color, opacity: effect ? 0.14 : 0 }} />
-        </View>
-        {tag}
-      </View>
     </View>
   );
 }

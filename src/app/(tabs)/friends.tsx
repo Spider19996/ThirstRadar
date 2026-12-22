@@ -20,6 +20,7 @@ import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
 import { Button, Card, Chip, confirm, explain, Input, notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
 import { BottomTabs } from '@/ui/BottomTabs';
+import { Framed } from '@/ui/Framed';
 import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
@@ -67,24 +68,25 @@ export default function Friends() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <View style={{ flex: 1 }}>
-    <Screen>
+    <Screen tight>
       <View testID="tour-friendlist">
-        <T big>{t('Freundesliste ({n})', { n: friends.filter((f) => f.state === 'friend').length })}</T>
+        <T big>{'👥 ' + t('Freundesliste ({n})', { n: friends.filter((f) => f.state === 'friend').length })}</T>
       </View>
       {friends.length === 0 && <T dim>{t('Noch niemand da. Scanne unter „Freund hinzufügen“ einen Code oder teile deinen.')}</T>}
 
       {sorted(friends).map((f) => (
-        <Card key={f.id} effect={wornEffect(f.badges, f.unlocked)}>
+        <Framed key={f.id} effect={wornEffect(f.badges, f.unlocked)} tag={!!wornLabel(f.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(f.badges, f.unlocked)!; explain(story.title, story.text); }} style={{ color: wornColor(f.badges, f.unlocked) ?? colors.text, fontSize: 12, lineHeight: 20, fontWeight: '700', textShadowColor: wornColor(f.badges, f.unlocked), textShadowRadius: !noEffects && (wornEffect(f.badges, f.unlocked)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}>
+        <Card tight effect={wornEffect(f.badges, f.unlocked)}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar data={f.avatar} big={f.avatarBig} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, gap: 2 }}>
               {/* A nickname keeps their own name beside it. */}
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
                 {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
               </Text>
-              {!!wornLabel(f.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(f.badges, f.unlocked)!; explain(story.title, story.text); }} style={{ color: wornColor(f.badges, f.unlocked) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges, f.unlocked), textShadowRadius: !noEffects && (wornEffect(f.badges, f.unlocked)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
+            <Chip narrow icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
           </View>
           {editing?.id === f.id && (
             <>
@@ -138,14 +140,14 @@ export default function Friends() {
             <Button title={t('Abbrechen')} secondary onPress={() => { setEditing(undefined); setNumber(undefined); }} />
           )}
           {/* Below the text: on phones the buttons would cover it. */}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {f.state === 'friend' && f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
-            {f.state === 'friend' && (
+          {f.state === 'friend' && (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
-            )}
-            <Chip icon="⋯" label={t('Mehr')} onPress={() => setMenu(f)} />
-          </View>
+              {f.phone && <Chip icon="💬" label="WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
+            </View>
+          )}
         </Card>
+        </Framed>
       ))}
       {menu && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setMenu(undefined)}>

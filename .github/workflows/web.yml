@@ -52,10 +52,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .tested
-          key: network-tests-${{ hashFiles('src/data/**', 'src/lib/**', 'tools/**', 'worker/**', 'tests/nostr.test.mjs', 'package-lock.json', '.github/workflows/web.yml') }}
+          key: network-tests-${{ hashFiles('src/data/**', 'src/lib/**', 'tools/**', 'worker/**', 'tests/nostr*.test.mjs', 'package-lock.json', '.github/workflows/web.yml') }}
       - run: node --test $(ls tests/*.test.mjs | grep -v nostr)
       - if: steps.tested.outputs.cache-hit != 'true'
-        run: node --test tests/nostr.test.mjs && mkdir -p .tested && date > .tested/passed
+        run: node --test tests/nostr*.test.mjs && mkdir -p .tested && date > .tested/passed
 
   build:
     runs-on: ubuntu-latest
