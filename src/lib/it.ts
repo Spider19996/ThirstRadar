@@ -1849,4 +1849,5 @@ export const it: Record<string, string> = {
   'Bei dir zu Hause fragt die App nie.': 'A casa tua l’app non chiede mai.',
   'Erneut fragen nach': 'Chiedi di nuovo dopo',
   'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'L’app non deve averti visto in un luogo per questo tempo prima di chiedere di nuovo lì.',
+  'Irgendwo ist immer schon vier: In {city} ist es gerade {time} Uhr.': 'Da qualche parte sono sempre già le quattro: a {city} ora sono le {time}.',
 };

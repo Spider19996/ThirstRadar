@@ -58,18 +58,13 @@ function Cheer() {
           alignItems: 'center',
           paddingHorizontal: 16,
           opacity: progress.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [40, 0, -120] }) }],
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [40, 0, -120] }) },
+            { scale: progress.interpolate({ inputRange: [0, 0.2, 0.35, 1], outputRange: [0.3, 1.25, 1, 1] }) },
+            { rotate: progress.interpolate({ inputRange: [0, 0.25, 0.4, 0.55, 1], outputRange: ['0deg', '-12deg', '10deg', '0deg', '0deg'] }) },
+          ],
         }}>
-        <Animated.Text
-          style={{
-            fontSize: 110,
-            transform: [
-              { scale: progress.interpolate({ inputRange: [0, 0.2, 0.35, 1], outputRange: [0.3, 1.25, 1, 1] }) },
-              { rotate: progress.interpolate({ inputRange: [0, 0.25, 0.4, 0.55, 1], outputRange: ['0deg', '-12deg', '10deg', '0deg', '0deg'] }) },
-            ],
-          }}>
-          {shown.icon}
-        </Animated.Text>
+        <Text style={{ fontSize: 110 }}>{shown.icon}</Text>
         {!!shown.word && (
           <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', textAlign: 'center', textShadowColor: c.bg, textShadowRadius: 12 }}>{shown.word}</Text>
         )}

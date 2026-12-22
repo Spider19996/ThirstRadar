@@ -47,4 +47,11 @@ export const TOASTS = [
   'Je via sano!', // Esperanto
 ];
 
-export const randomToast = () => TOASTS[Math.floor(Math.random() * TOASTS.length)];
+/** The ones most people know, which come up more often. */
+const KNOWN = ['Prost!', 'Cheers!', 'Zum Wohl!', 'Stößchen!', 'Hoch die Tassen!', 'Santé !', 'Tchin-tchin !', '¡Salud!', 'Salute!', 'Cin cin!', 'Proost!', 'Skål!', 'Na zdrowie!'];
+
+/** Three times in four one of the known ones, else any. */
+export const randomToast = () => {
+  const from = Math.random() < 0.75 ? KNOWN : TOASTS;
+  return from[Math.floor(Math.random() * from.length)];
+};

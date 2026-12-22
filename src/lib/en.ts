@@ -1851,4 +1851,5 @@ export const en: Record<string, string> = {
   'Bei dir zu Hause fragt die App nie.': 'The app never asks at your home.',
   'Erneut fragen nach': 'Ask again after',
   'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'This is how long the app must not have seen you at a place before it asks there again.',
+  'Irgendwo ist immer schon vier: In {city} ist es gerade {time} Uhr.': 'It’s always four somewhere: in {city} it’s {time} right now.',
 };

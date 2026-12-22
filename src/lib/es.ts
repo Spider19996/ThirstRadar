@@ -1849,4 +1849,5 @@ export const es: Record<string, string> = {
   'Bei dir zu Hause fragt die App nie.': 'En tu casa la app nunca pregunta.',
   'Erneut fragen nach': 'Volver a preguntar tras',
   'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'La app debe llevar este tiempo sin verte en un lugar para volver a preguntar allí.',
+  'Irgendwo ist immer schon vier: In {city} ist es gerade {time} Uhr.': 'En algún lugar siempre son ya las cuatro: en {city} son las {time}.',
 };

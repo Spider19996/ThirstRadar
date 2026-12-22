@@ -33,6 +33,7 @@ import { Button, Card, celebrate, Chip, confirm, notice, Screen, Grid, Tile, T, 
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
+import { FourOClock } from '@/ui/FourOClock';
 import { onTourClose, setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
 
@@ -173,7 +174,12 @@ export default function Home() {
       {view === 'feed' && <Feed />}
       {view === 'now' && (
         <View testID="tour-feed">
-          <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && <T dim>{t('Noch niemand. Mach den Anfang!')}</T>}</Mood>
+          <Mood title={t('Gerade unterwegs')} onOpen={() => setMore(false)}>{loaded?.length === 0 && (
+            <>
+              <T dim>{t('Noch niemand. Mach den Anfang!')}</T>
+              <FourOClock />
+            </>
+          )}</Mood>
         </View>
       )}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {

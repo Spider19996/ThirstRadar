@@ -1849,4 +1849,5 @@ export const nl: Record<string, string> = {
   'Bei dir zu Hause fragt die App nie.': 'Bij jou thuis vraagt de app nooit.',
   'Erneut fragen nach': 'Opnieuw vragen na',
   'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'Zo lang mag de app je niet op een plek hebben gezien voordat hij daar weer vraagt.',
+  'Irgendwo ist immer schon vier: In {city} ist es gerade {time} Uhr.': 'Ergens is het altijd al vier uur: in {city} is het nu {time}.',
 };
