@@ -37,9 +37,22 @@ export default function ProfileScreen() {
         </View>
         <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
       </Pressable>
-      {group('Trinken', [['drinks', '🍺', 'Getränke und Umdrehungen'], ['body', '⚖️', 'Körperdaten'], ['spots', '📍', 'Meine Orte']])}
-      {group('App', [['notify', '🔔', 'Benachrichtigungen'], ['look', '🎨', 'Darstellung'], ['privacy', '🔒', 'Privatsphäre'], ['about', 'ℹ️', 'Über DurstRadar']])}
-      {group('Konto', [['account', '🔑', 'Konto und Sicherung'], ...(dev ? ([['dev', '🛠️', 'Entwickler']] as MenuEntry[]) : [])])}
+      {group('Trinken', [
+        ['drinks', '🍺', 'Getränke und Umdrehungen', 'Wie stark deine Getränke sind'],
+        ['body', '⚖️', 'Körperdaten', 'Für die Promille-Schätzung'],
+        ['spots', '📍', 'Meine Orte', 'Zuhause und Stammplätze'],
+      ])}
+      {group('Freunde', [
+        ['notify', '🔔', 'Benachrichtigungen', 'Wann, von wem und mit welchem Ton'],
+        ['privacy', '🔒', 'Privatsphäre', 'Was Freunde sehen und wie lange'],
+      ])}
+      {group('App', [
+        ['look', '🎨', 'Darstellung', 'Farben, Bilder und Effekte'],
+        ['lang', '🌍', 'Sprache und Tutorial'],
+        ['about', 'ℹ️', 'Über DurstRadar'],
+        ...(dev ? ([['dev', '🛠️', 'Entwickler', 'Testmodus und Test-Freunde']] as MenuEntry[]) : []),
+      ])}
+      {group('Konto', [['account', '🔑', 'Konto und Sicherung', 'Schlüssel, Geräte, Einladungscode, Abmelden']])}
       {/* As on Android: seven taps on this text open the developer menu. */}
       <Pressable
         onPress={async () => {

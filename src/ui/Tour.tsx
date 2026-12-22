@@ -78,7 +78,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Sichere unter „Konto und Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.', target: 'tour-menu-account', look: true },
     { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.', target: 'tour-menu-privacy', look: true },
     { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob. Tippe auf der Übersicht auf den Wert, um den Verlauf als Kurve zu sehen.', target: 'tour-menu-body', look: true },
-    { text: 'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.', target: 'tour-menu-look', look: true },
+    { text: 'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.', target: 'tour-menu-lang', look: true },
   ],
 };
 

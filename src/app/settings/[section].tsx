@@ -43,8 +43,8 @@ import { meters, SPOT_RADIUS, spotKey, type Spot } from '@/lib/geo';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { about: About, account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen' };
+const SECTIONS = { about: About, account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, lang: LanguageAndTour, testfriend: TestFriendSettings, testnotify: NotificationTest, testlocation: LocationTest };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen', lang: 'Sprache und Tutorial', testfriend: 'Test-Freunde', testnotify: 'Benachrichtigung testen', testlocation: 'Standort testen' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -136,10 +136,19 @@ function Home() {
   );
 }
 
-function Notifications() {
+function PushSettings() {
   return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
     ? t('Auf dem iPhone gibt es Benachrichtigungen nur in der App auf dem Home-Bildschirm (ab iOS 16.4): in Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen und DurstRadar von dort öffnen. Dort meldest du dich mit deinem Schlüssel neu an.')
     : t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T></Group>;
+}
+
+function Notifications() {
+  return (
+    <>
+      <PushSettings />
+      <OwnSound />
+    </>
+  );
 }
 
 function Notify() {
@@ -181,29 +190,33 @@ function Notify() {
 
 function Look() {
   const theme = useThemeChoice();
-  const lang = useLangChoice();
   const hidden = useAvatarsHidden();
   const noEffects = useEffectsOff();
-  const tour = useTour();
   return (
     <>
       <Group title={t('Modus')}>
         <Choices value={theme} options={[['', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')], ['oled', t('OLED')], ['custom', t('🎨 Eigene Farben')]]} onChange={(v) => (v === 'custom' ? chooseColors(getCustom()) : chooseTheme(v))} />
       </Group>
       {theme === 'custom' && <OwnColors />}
+      <Group title={t('Bilder und Effekte')}>
+        <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
+        <Toggle label={t('Abzeichen-Effekte anzeigen')} on={!noEffects} onPress={() => setEffectsOff(!noEffects)} />
+      </Group>
+    </>
+  );
+}
+
+function LanguageAndTour() {
+  const lang = useLangChoice();
+  const tour = useTour();
+  return (
+    <>
       <Group title={t('Sprache')}>
         <Choices value={lang} options={[['', t('Automatisch')], ...LANGUAGES]} onChange={chooseLang} />
-      </Group>
-      <Group title={t('Abzeichen')}>
-        <Toggle label={t('Effekte anzeigen')} on={!noEffects} onPress={() => setEffectsOff(!noEffects)} />
       </Group>
       <Group title={t('Tutorial')} info={<T dim>{t('Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.')}</T>}>
         <Toggle label={t('Tutorial anzeigen')} on={!tour?.off} onPress={() => setTourOff(!tour?.off)} />
         <Button title={t('Tutorial zurücksetzen')} secondary onPress={async () => { await resetTour(); setView('now', 'now'); router.navigate('/'); }} />
-      </Group>
-      <OwnSound />
-      <Group title={t('Profilbilder')}>
-        <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
       </Group>
     </>
   );
@@ -567,6 +580,8 @@ function FriendTab({ name, selected, onPress, onRemove }: { name: string; select
 function TestFriendSettings() {
   const [friends, setFriends] = useState<TestFriend[]>([]);
   const [tab, setTab] = useState('test');
+  const [part, setPart] = useState<'checkin' | 'reacts' | 'badge' | 'mood'>('checkin');
+  const quiet = useTestMode();
   useEffect(() => {
     getTestFriends().then(setFriends);
   }, []);
@@ -575,70 +590,92 @@ function TestFriendSettings() {
   const change = async (c: Partial<TestFriend>) => setFriends(await setTestFriend(friend.id, c));
   // What would ring from a real friend rings from this one too.
   const ring = (kind: PushNote['kind']) => testRing(kind, friend);
-  const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
-    <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {friends.map((f, i) => (
-          <FriendTab
-            key={f.id}
-            name={f.name || '…'}
-            selected={f.id === friend.id}
-            onPress={() => setTab(f.id)}
-            // The first one stays.
-            onRemove={i ? async () => { setFriends(await removeTestFriend(f.id)); if (f.id === friend.id) setTab(friends[0].id); } : undefined}
+    <>
+      {!quiet && (
+        <Card>
+          <T dim>{t('Test-Freunde siehst du nur im Testmodus.')}</T>
+          <Toggle label={t('Testmodus')} on={quiet} onPress={() => setTestMode(!quiet)} />
+        </Card>
+      )}
+      <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {friends.map((f, i) => (
+            <FriendTab
+              key={f.id}
+              name={f.name || '…'}
+              selected={f.id === friend.id}
+              onPress={() => setTab(f.id)}
+              // The first one stays.
+              onRemove={i ? async () => { setFriends(await removeTestFriend(f.id)); if (f.id === friend.id) setTab(friends[0].id); } : undefined}
+            />
+          ))}
+          <Chip
+            label="＋"
+            onPress={async () => {
+              const next = await addTestFriend();
+              setFriends(next);
+              setTab(next[next.length - 1].id);
+            }}
           />
-        ))}
-        <Chip
-          label="＋"
-          onPress={async () => {
-            const next = await addTestFriend();
-            setFriends(next);
-            setTab(next[next.length - 1].id);
-          }}
-        />
-      </View>
-      <Input key={friend.id} value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
-      {toggle(checkedIn(friend), t('Ist gerade eingecheckt'), async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); if (!on) await ring('checkin'); })}
-      <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
-      <Input key={`place-${friend.id}`} value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
-      {toggle(!!friend.together, t('Steht bei dir'), () => change({ together: !friend.together }))}
-      {friend.together && <T dim>{t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}</T>}
-      {checkedIn(friend) && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
-      <T dim>{t('Auf deinen Check-in')}</T>
-      <Choices
-        value={friend.reacts ?? ''}
-        options={[['', t('Nichts')], ['coming', t('🏃 Ist dabei')], ['cheers', t('🍻 Prostet dir zu')]]}
-        onChange={async (reacts) => {
-          await change({ reacts: reacts || undefined, asks: false });
-          if (reacts) await ring(reacts);
-        }}
-      />
-      <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(['open', 'yes', 'no'] as const).map((says) => (
-          <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? '🍺 Dein Bier wartet' : '🔒 Jap, Privatparty')} selected={friend.says === says} onPress={() => change({ says })} />
-        ))}
-      </View>
-      {toggle(friend.asks, t('Will bei dir mittrinken'), async () => { await change({ asks: !friend.asks, decided: undefined }); if (!friend.asks) await ring('ask'); })}
-      {toggle(friend.scolds, t('Tadelt dich'), async () => { await change({ scolds: !friend.scolds }); if (!friend.scolds) await ring('scold'); })}
-      <T dim>{t('Trägt am Namen')}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Chip label={t('Nichts')} selected={!friend.badge} onPress={() => change({ badge: undefined, refine: undefined })} />
-        {colorSamples().map((b) => (
-          <Chip key={b.icon} label={`${b.icon} ${b.title}`} color={b.color} selected={friend.badge === b.icon} onPress={() => change({ badge: b.icon, refine: undefined })} />
-        ))}
-      </View>
-      {!!friend.badge && <RefineTest name={friend.nickname || friend.name} icon={friend.badge} trial={friend.refine} onChange={(refine) => change({ refine })} />}
-      <T dim>{t('Stimmung')}</T>
-      {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
-      {/* The same menu as for your own mood. */}
-      <EmojiPicker store="moodFavorites" selected={(emoji) => friend.mood === emoji} onPick={async (emoji) => {
-        const mood = friend.mood === emoji ? '' : emoji;
-        await change({ mood });
-        if (mood) await testRing('mood', { ...friend, mood });
-      }} />
-    </Group>
+        </View>
+        <Input key={friend.id} value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
+      </Group>
+      <Choices value={part} options={[['checkin', '🍻 ' + t('Check-in')], ['reacts', '💬 ' + t('Reaktionen')], ['badge', '🏅 ' + t('Abzeichen')], ['mood', '🙂 ' + t('Stimmung')]]} onChange={setPart} />
+      {part === 'checkin' && (
+        <Group title={t('Check-in')}>
+          <Toggle label={t('Ist gerade eingecheckt')} on={checkedIn(friend)} onPress={async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); if (!on) await ring('checkin'); }} />
+          <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
+          <Input key={`place-${friend.id}`} value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
+          <Toggle label={t('Steht bei dir')} on={!!friend.together} onPress={() => change({ together: !friend.together })} />
+          {friend.together && <T dim>{t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}</T>}
+          {checkedIn(friend) && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
+        </Group>
+      )}
+      {part === 'reacts' && (
+        <Group title={t('Reaktionen')}>
+          <T dim>{t('Auf deinen Check-in')}</T>
+          <Choices
+            value={friend.reacts ?? ''}
+            options={[['', t('Nichts')], ['coming', t('🏃 Ist dabei')], ['cheers', t('🍻 Prostet dir zu')]]}
+            onChange={async (reacts) => {
+              await change({ reacts: reacts || undefined, asks: false });
+              if (reacts) await ring(reacts);
+            }}
+          />
+          <T dim>{t('Wenn du fragst, ob du mitkommen darfst')}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {(['open', 'yes', 'no'] as const).map((says) => (
+              <Chip key={says} wide label={t(says === 'open' ? 'Offen' : says === 'yes' ? '🍺 Dein Bier wartet' : '🔒 Jap, Privatparty')} selected={friend.says === says} onPress={() => change({ says })} />
+            ))}
+          </View>
+          <Toggle label={t('Will bei dir mittrinken')} on={friend.asks} onPress={async () => { await change({ asks: !friend.asks, decided: undefined }); if (!friend.asks) await ring('ask'); }} />
+          <Toggle label={t('Tadelt dich')} on={friend.scolds} onPress={async () => { await change({ scolds: !friend.scolds }); if (!friend.scolds) await ring('scold'); }} />
+        </Group>
+      )}
+      {part === 'badge' && (
+        <Group title={t('Abzeichen')}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label={t('Nichts')} selected={!friend.badge} onPress={() => change({ badge: undefined, refine: undefined })} />
+            {colorSamples().map((b) => (
+              <Chip key={b.icon} label={`${b.icon} ${b.title}`} color={b.color} selected={friend.badge === b.icon} onPress={() => change({ badge: b.icon, refine: undefined })} />
+            ))}
+          </View>
+          {!!friend.badge && <RefineTest name={friend.nickname || friend.name} icon={friend.badge} trial={friend.refine} onChange={(refine) => change({ refine })} />}
+        </Group>
+      )}
+      {part === 'mood' && (
+        <Group title={t('Stimmung')}>
+          {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
+          {/* The same menu as for your own mood. */}
+          <EmojiPicker store="moodFavorites" selected={(emoji) => friend.mood === emoji} onPick={async (emoji) => {
+            const mood = friend.mood === emoji ? '' : emoji;
+            await change({ mood });
+            if (mood) await testRing('mood', { ...friend, mood });
+          }} />
+        </Group>
+      )}
+    </>
   );
 }
 
@@ -648,19 +685,26 @@ function Developer() {
   const debugView = !!localStorage.getItem(DEBUG_KEY);
   return (
     <>
-      <Group title={t('Testmodus')} info={<T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>}>
+      <Card>
         <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
-      </Group>
-      {quiet && <TestFriendSettings />}
-      <NotificationTest />
-      <LocationTest />
-      <Group title={t('Fehleranzeige')} info={<T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>}>
+        <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
+      </Card>
+      <MenuGroup
+        heading="Ausprobieren"
+        entries={[
+          ['testfriend', '🧑‍🤝‍🧑', 'Test-Freunde', 'Check-ins, Reaktionen, Abzeichen und Veredeln'],
+          ['testnotify', '🔔', 'Benachrichtigung testen', 'Direkt oder über den Push-Server'],
+          ['testlocation', '📡', 'Standort testen', 'Position, Entfernung und Ankunft'],
+        ]}
+      />
+      <Card>
         <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);
           else localStorage.setItem(DEBUG_KEY, '1');
           location.reload();
         }} />
-      </Group>
+        <T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>
+      </Card>
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
