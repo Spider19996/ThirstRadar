@@ -22,22 +22,26 @@ export function Loading({ text }: { text: string }) {
   const colors = useColors();
   const title = t('Lädt …');
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={text} style={{ marginTop: 10, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, padding: 4, paddingTop: 12 }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={text} style={{ marginTop: 10, borderWidth: 2, borderColor: colors.accent, borderRadius: 20, gap: 6, padding: 4, paddingTop: 12 }}>
       <View style={{ position: 'absolute', top: -11, left: 14, paddingHorizontal: 6, backgroundColor: colors.bg }}>
         <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{`🍻 ${title}`}</Text>
       </View>
-      {/* Laid out like a friend's card, the mug standing for the friend. */}
+      {/* Built as when nobody is out, the mug standing where the flag does. */}
       <Card tight>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 4 }}>
-          <Mug />
-          <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <View style={{ transform: [{ scale: 0.45 }] }}>
+              <Mug />
+            </View>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{t('Wird gezapft …')}</Text>
             {text !== title && <Text style={{ color: colors.text, fontSize: 14 }}>{text}</Text>}
           </View>
         </View>
       </Card>
       {/* Stands where the call does when nobody is out. */}
-      <Text style={{ color: colors.accent, fontSize: 17, lineHeight: 24, paddingVertical: 6, fontWeight: '800', textAlign: 'center' }}>{t('Gutes Bier braucht seine Zeit.')}</Text>
+      <Text style={{ color: colors.accent, fontSize: 17, lineHeight: 24, paddingVertical: 4, fontWeight: '800', textAlign: 'center' }}>{t('Gutes Bier braucht seine Zeit.')}</Text>
     </View>
   );
 }
