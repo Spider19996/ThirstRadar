@@ -6,12 +6,13 @@ import { View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend, Position } from '@/data/types';
+import { drinkIcon } from '@/lib/drinks';
 import { getSpots } from '@/lib/prefs';
 import { currentPosition } from '@/lib/device';
 import { mapHtml } from '@/lib/mapHtml';
 import { parseWhen } from '@/lib/stats';
 import { useData } from '@/lib/useData';
-import { Button, Card, Chip, Input, Row, Screen, T } from '@/ui';
+import { Button, Card, celebrate, Chip, Input, Row, Screen, T } from '@/ui';
 import { DrinkPicker } from '@/ui/DrinkPicker';
 import { Map } from '@/ui/Map';
 
@@ -153,6 +154,7 @@ export default function Entry() {
     if (!position) throw new Error(t('Bitte den Ort auf der Karte antippen.'));
     if (key) {
       await api.editEntry(key, { drink, at, until: at + hours * 3600_000, place: place.trim() || undefined, position });
+      celebrate(drinkIcon(drink), t('Änderung gespeichert.'));
       if (router.canGoBack()) router.back();
       else router.replace('/history');
       return;
@@ -162,6 +164,7 @@ export default function Entry() {
       const from = at + i * hours * 3600_000;
       await api.addEntry({ drink, at: from, until: from + hours * 3600_000, place: place.trim() || undefined, position, with: present });
     }
+    celebrate(drinkIcon(drink), count === 1 ? t('{drink} eingetragen.', { drink: t(drink) }) : t('{n}× {drink} eingetragen.', { n: count, drink: t(drink) }));
     if (leave) {
       if (router.canGoBack()) router.back();
       else router.replace('/history');

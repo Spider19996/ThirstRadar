@@ -2,13 +2,15 @@
 // Pictures of friends and of you, newest first. A picture is uploaded in full size to Blossom servers
 // (lib/blossom.ts); friends get its address and keep a copy on their device.
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Post } from '@/data/types';
-import { forgetPicture, keepPicture, upload } from '@/lib/blossom';
+import { forgetPicture } from '@/lib/blossom';
 import { locale, t } from '@/lib/i18n';
+import { useSession } from '@/lib/session';
+import { discardUpload, queueUpload, retryUpload, uploadBytes, useUploads, type Upload } from '@/lib/uploads';
 import { useData } from '@/lib/useData';
 import { Avatar } from './Avatar';
 import { Photo, savePicture } from './Photo';
@@ -49,16 +51,17 @@ export function Feed() {
     setDraft(await shrink(picked.assets[0].uri));
     setCaption('');
   };
+  const owner = useSession()!.id;
+  const waiting = useUploads().filter((u) => u.owner === owner);
+  // One less on the way: it is a post now.
+  useEffect(() => {
+    void reload();
+  }, [waiting.length, reload]);
   const send = async () => {
     if (!draft) return;
-    const picture = await upload(draft.bytes, draft).catch(() => {
-      throw new Error(t('Das Bild konnte nicht hochgeladen werden. Bist du online?'));
-    });
-    await keepPicture(picture, draft.bytes);
-    await api.post(picture, caption);
+    await queueUpload(owner, draft.bytes, draft, caption);
     URL.revokeObjectURL(draft.preview);
     setDraft(undefined);
-    await reload();
   };
 
   return (
@@ -77,9 +80,47 @@ export function Feed() {
           <Button title={t('Abbrechen')} secondary onPress={() => (URL.revokeObjectURL(draft.preview), setDraft(undefined))} />
         </Card>
       )}
-      {posts.length === 0 && !draft && <T dim>{t('Noch keine Bilder. Zeig deinen Freunden, wo du gerade bist!')}</T>}
+      {posts.length === 0 && !draft && waiting.length === 0 && <T dim>{t('Noch keine Bilder. Zeig deinen Freunden, wo du gerade bist!')}</T>}
+      {waiting.map((u) => <Waiting key={u.id} job={u} />)}
       {width > 0 && posts.map((p) => <Entry key={p.key} post={p} width={width - 28} reload={reload} />)}
     </View>
+  );
+}
+
+/** A picture that is not out yet. */
+function Waiting({ job }: { job: Upload }) {
+  const colors = useColors();
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let made: string | undefined;
+    let gone = false;
+    uploadBytes(job.id).then((bytes) => {
+      if (!bytes || gone) return;
+      made = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/jpeg' }));
+      setUrl(made);
+    }, console.warn);
+    return () => {
+      gone = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [job.id]);
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {url && <img src={url} alt="" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10 }} />}
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{job.failed ? t('⚠️ Noch nicht gesendet') : t('⏳ Wird hochgeladen …')}</Text>
+          {!!job.caption && <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13 }}>{job.caption}</Text>}
+          {job.failed && <Text style={{ color: colors.dim, fontSize: 13 }}>{t('Die App versucht es von selbst weiter, sobald du online bist.')}</Text>}
+        </View>
+      </View>
+      {job.failed && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Chip wide label={t('Jetzt versuchen')} onPress={() => retryUpload(job.id)} />
+          <Chip wide label={t('Verwerfen')} onPress={() => discardUpload(job.id)} />
+        </View>
+      )}
+    </Card>
   );
 }
 

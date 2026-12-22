@@ -10,7 +10,7 @@ import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/
 import { useSession } from '@/lib/session';
 import { Funnel } from './Chevron';
 import { Shine } from './Shine';
-import { Button, Card, Chip, Info, Input, T, Toggle, useColors } from '.';
+import { Button, Card, Chip, Choices, Info, Input, T, Toggle, useColors } from '.';
 
 // The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
@@ -43,6 +43,8 @@ const CATEGORY_ICONS: Record<string, string> = {
 const seriesOf = (b: { series: string }) => b.series;
 const byDifficulty = (a: { rarity: number; need: number }, b: { rarity: number; need: number }) => a.rarity - b.rarity || a.need - b.need;
 
+type Sort = 'new' | 'old' | 'hard' | 'easy' | 'name' | 'category';
+
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
   const worn = useSession()?.badges ?? [];
@@ -57,6 +59,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
   // Behind the funnel, as in the ranking: only what you already have.
   const [filter, setFilter] = useState(false);
   const [onlyEarned, setOnlyEarned] = useState(false);
+  // Everything you have, as one list in the order you choose.
+  const [list, setList] = useState(false);
+  const [sort, setSort] = useState<Sort>('new');
   useEffect(() => {
     getPinned().then(setPins);
   }, []);
@@ -118,6 +123,45 @@ export function Badges({ log }: { log: LogEntry[] }) {
   };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
 
+  if (list) {
+    const date = (b: (typeof all)[number]) => input.earned[b.icon] ?? 0;
+    const order: Record<Sort, (a: (typeof all)[number], b: (typeof all)[number]) => number> = {
+      new: (a, b) => date(b) - date(a) || byDifficulty(b, a),
+      old: (a, b) => date(a) - date(b) || byDifficulty(a, b),
+      hard: (a, b) => byDifficulty(b, a),
+      easy: byDifficulty,
+      name: (a, b) => a.title.localeCompare(b.title, locale()),
+      category: (a, b) => place(a.category) - place(b.category) || byDifficulty(a, b),
+    };
+    const have = all.filter((b) => b.have >= b.need).sort(order[sort]);
+    return (
+      <>
+        <Button title={t('‹ Zurück')} secondary onPress={() => setList(false)} />
+        <T big>{t('Deine erhaltenen Abzeichen ({n})', { n: have.length })}</T>
+        <Choices<Sort>
+          value={sort}
+          onChange={setSort}
+          options={[['new', t('Neueste')], ['old', t('Älteste')], ['hard', t('Schwerste')], ['easy', t('Leichteste')], ['name', t('Name')], ['category', t('Kategorie')]]}
+        />
+        {have.length === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
+        {have.map((b) => {
+          const on = worn.includes(b.icon);
+          return (
+            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 10, backgroundColor: colors.card, borderLeftWidth: 4, borderColor: b.color }}>
+              <Text style={{ fontSize: 26 }}>{b.icon}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
+                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
+                <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
+            </View>
+          );
+        })}
+      </>
+    );
+  }
+
   if (levels) {
     const tier = all.filter((b) => seriesOf(b) === levels).sort((a, b) => a.need - b.need);
     return (
@@ -154,6 +198,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
         accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
         style={{ height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
+      </View>
+      <View testID="tour-badge-list">
+        <Button title={t('📋 Erhaltene als Liste')} secondary onPress={() => setList(true)} />
       </View>
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!needle && !open && wearing && (

@@ -45,7 +45,7 @@ export function Spots() {
     <>
       <Group title={t('Meine Orte')} info={<>
         <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
-        <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, ob du Bescheid sagen willst. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
+        <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, was du trinkst, und sagt auf Wunsch deinen Freunden Bescheid. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
       </>}>
       {spots.length === 0 && <T dim>{t('Noch keine Orte gespeichert.')}</T>}
       {spots.map((s) => (

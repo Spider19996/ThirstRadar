@@ -2,33 +2,68 @@
 // Reminds you when you arrive at one of your places. A web app only learns where you are while it
 // is open, so this looks when you open it and once a minute while you keep it open.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Modal, ScrollView, View } from 'react-native';
 
 import { api } from '@/data';
+import { drinkIcon } from '@/lib/drinks';
 import { enterSpots, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { addSip, getInside, getSpots, setInside } from '@/lib/prefs';
 import { playSound } from '@/lib/sounds';
-import { confirm } from '.';
+import { Button, celebrate, T, useColors } from '.';
+import { DrinkPicker } from './DrinkPicker';
 
 async function announce(spot: Spot) {
   // Already out: nothing to remind you of.
   if ((await api.activeCheckins()).some((c) => c.mine)) return;
-  const drink = (await AsyncStorage.getItem('usualDrink')) || 'Bier';
-  const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
-  confirm(
-    t('Du bist bei {name}', { name: spot.name }),
-    t('Möchtest du deinen Freunden Bescheid sagen?'),
-    `🍻 ${t(drink)} · ${t('Bescheid sagen')}`,
-    async () => {
-      playSound();
-      await api.checkIn({ drink, place: spot.name, position: { lat: spot.lat, lng: spot.lng }, hours });
-      await addSip(drink);
-    },
+  arrive(spot);
+}
+
+let arrive: (spot: Spot) => void = () => {};
+
+/** Asks what you are having: nothing is chosen for you, the last drink is often not the first of an evening. */
+function Arrived({ spot, close }: { spot: Spot; close: () => void }) {
+  const colors = useColors();
+  const [drink, setDrink] = useState('');
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: '#0009' }}>
+        <View style={{ width: '100%', maxWidth: 420, maxHeight: '100%', borderRadius: 20, backgroundColor: colors.card, padding: 16, gap: 10 }}>
+          <T big>{t('Du bist bei {name}', { name: spot.name })}</T>
+          <T dim>{t('Was trinkst du? Dann erfahren es deine Freunde.')}</T>
+          <ScrollView style={{ flexShrink: 1, flexGrow: 0, backgroundColor: colors.bg, borderRadius: 14 }} contentContainerStyle={{ gap: 8, padding: 8 }}>
+            <DrinkPicker compact value={drink} onChange={setDrink} />
+          </ScrollView>
+          {drink ? (
+            <Button
+              title={`${drinkIcon(drink)} ${t(drink)} · ${t('Bescheid sagen')}`}
+              onPress={async () => {
+                playSound();
+                const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
+                await api.checkIn({ drink, place: spot.name, position: { lat: spot.lat, lng: spot.lng }, hours });
+                celebrate(drinkIcon(drink), t('Prost! Deine Freunde wissen Bescheid.'));
+                close();
+                await addSip(drink);
+                await AsyncStorage.setItem('usualDrink', drink);
+              }}
+            />
+          ) : (
+            <T dim>{t('Wähle oben ein Getränk.')}</T>
+          )}
+          <Button title={t('Abbrechen')} secondary onPress={close} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
 export function SpotWatch() {
+  const [spot, setSpot] = useState<Spot>();
+  useEffect(() => {
+    arrive = setSpot;
+    return () => void (arrive = () => {});
+  }, []);
   useEffect(() => {
     const look = async () => {
       const spots = await getSpots();
@@ -53,5 +88,5 @@ export function SpotWatch() {
       document.removeEventListener('visibilitychange', look);
     };
   }, []);
-  return null;
+  return spot ? <Arrived spot={spot} close={() => setSpot(undefined)} /> : null;
 }

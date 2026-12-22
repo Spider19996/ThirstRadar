@@ -29,7 +29,7 @@ import { Mood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { Promille } from '@/ui/Promille';
 import { useContentWidth, useWide } from '@/ui/layout';
-import { Button, Card, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
+import { Button, Card, celebrate, Chip, confirm, notice, Screen, Grid, Tile, T, useColors } from '@/ui';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
@@ -325,6 +325,7 @@ export default function Home() {
                 }
                 const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
                 await act(api.checkIn({ drink, place: placeName, position, hours }));
+                celebrate(drinkIcon(drink), t('Prost! Deine Freunde wissen Bescheid.'));
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('usualDrink', drink);

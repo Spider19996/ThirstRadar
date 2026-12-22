@@ -18,7 +18,7 @@ type Step = { text: string; target?: string; look?: boolean };
 const PAGES: Record<string, Step[]> = {
   '/': [
     { text: 'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.' },
-    { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort.', target: 'tour-checkin', look: true },
+    { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort. Zur Bestätigung springt dein Getränk kurz auf.', target: 'tour-checkin', look: true },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
     { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
     { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen (mit dem Pfeil daneben auch mit einem anderen Emoji) oder fragen, ob du mitkommen darfst. Deine eigene Runde schickst du mit „Status teilen“ weiter. Für die Abzeichen zählt ihr erst als zusammen, wenn beide ein Getränk eingetragen haben.', target: 'tour-tab-now-now', look: true },
@@ -33,7 +33,7 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/#feed': [
     { text: 'Hier siehst du die Bilder deiner Freunde, das neueste oben. Jedes Bild bleibt auf deinem Handy, mit ⬇️ speicherst du es in deine Fotos.', target: 'tour-tab-now-feed', look: true },
-    { text: 'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Deine eigenen Bilder kannst du wieder löschen.', target: 'tour-post', look: true },
+    { text: 'Mit „Bild posten“ teilst du ein Foto in voller Größe mit allen Freunden. Es wird im Hintergrund hochgeladen. Deine eigenen Bilder kannst du wieder löschen.', target: 'tour-post', look: true },
     { text: 'Tippe auf „Karte“: Dort siehst du, wo deine Freunde gerade sind.', target: 'tour-page-map' },
   ],
   '/map': [
@@ -69,6 +69,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.', target: 'tour-tab-history-Abzeichen', look: true },
     { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search', look: true },
+    { text: 'Unter „Erhaltene als Liste“ siehst du alle erspielten Abzeichen und sortierst sie, zum Beispiel nach Datum oder Schwierigkeit.', target: 'tour-badge-list', look: true },
     { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast.', target: 'tour-badge-filter', look: true },
     { text: 'Tippe auf „Profil“: Dort stellst du alles ein.', target: 'tour-page-profile' },
   ],

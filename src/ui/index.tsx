@@ -7,7 +7,7 @@ import { Shine } from './Shine';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps,
 } from 'react-native';
 
@@ -26,6 +26,46 @@ export function showError(e: unknown) {
 let showNotice: (text: string) => void = () => {};
 /** A short note that vanishes by itself: no button, nothing to copy. */
 export const notice = (text: string) => showNotice(text);
+
+let showCheer: (icon: string) => void = () => {};
+/** Says that something was saved: the drink pops up, the phone buzzes and a note says what happened. */
+export function celebrate(icon: string, text: string) {
+  navigator.vibrate?.(40);
+  showCheer(icon);
+  showNotice(text);
+}
+
+/** A big emoji that pops up in the middle and floats away; nothing with effects switched off. */
+function Cheer() {
+  const off = useEffectsOff();
+  const [shown, setShown] = useState<{ icon: string; n: number }>();
+  const [progress] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    showCheer = (icon) => setShown((last) => ({ icon, n: (last?.n ?? 0) + 1 }));
+  }, []);
+  useEffect(() => {
+    if (!shown) return;
+    progress.setValue(0);
+    Animated.timing(progress, { toValue: 1, duration: 1200, useNativeDriver: false }).start(({ finished }) => finished && setShown(undefined));
+  }, [shown, progress]);
+  if (!shown || off) return null;
+  return (
+    <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', zIndex: 10000, pointerEvents: 'none' }}>
+      <Animated.Text
+        style={{
+          fontSize: 110,
+          opacity: progress.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [40, 0, -120] }) },
+            { scale: progress.interpolate({ inputRange: [0, 0.2, 0.35, 1], outputRange: [0.3, 1.25, 1, 1] }) },
+            { rotate: progress.interpolate({ inputRange: [0, 0.25, 0.4, 0.55, 1], outputRange: ['0deg', '-12deg', '10deg', '0deg', '0deg'] }) },
+          ],
+        }}>
+        {shown.icon}
+      </Animated.Text>
+    </View>
+  );
+}
 
 /** `label` names what the confirming button does. */
 export function confirm(title: string, message: string, label: string, action: () => unknown) {
@@ -49,6 +89,7 @@ export function DialogHost() {
   const close = () => setDialog(null);
   return (
     <>
+    <Cheer />
     {!!note && (
       <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 100, alignItems: 'center', zIndex: 10000 }}>
         <Text style={{ backgroundColor: c.text, color: c.bg, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, fontSize: 15, overflow: 'hidden', textAlign: 'center' }}>{note}</Text>

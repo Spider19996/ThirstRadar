@@ -16,6 +16,7 @@ import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
 import { SpotWatch } from '@/ui/SpotWatch';
+import { UploadWatch } from '@/ui/UploadWatch';
 import { useOpenOnOverview } from '@/lib/opened';
 
 function Screens() {
@@ -56,6 +57,7 @@ function Screens() {
   return (
     <>
       {ready && <SpotWatch key={userId} />}
+      {ready && <UploadWatch owner={userId!} />}
       {ready && <BadgeWatch key={`badges-${userId}`} />}
       <Stack key={`${userId}-${language}`} screenOptions={{ headerTitleAlign: 'center' }}>
         <Stack.Protected guard={!profile}>
