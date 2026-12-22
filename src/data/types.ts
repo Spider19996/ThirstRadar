@@ -80,6 +80,8 @@ export interface RelayReport {
     /** No longer in use: so many messages on it are not safe on the others yet. */
     left?: number;
   }[];
+  /** No longer in use and no longer read. */
+  dropped: string[];
 }
 
 export interface Api {
@@ -168,6 +170,8 @@ export interface Api {
   checkRelays(): Promise<void>;
   /** Stops reading one that is no longer in use at once, if everything on it was copied. Says whether it did. */
   dropRelay(name: string): Promise<boolean>;
+  /** Takes that back: reads it again as if it had just been replaced. */
+  readRelay(name: string): Promise<void>;
   /** The app is back from the background or online again: connects anew and looks at once. */
   resume(): Promise<void>;
   /** How often you scolded and were scolded, and who did today. */

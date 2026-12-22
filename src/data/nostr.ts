@@ -149,6 +149,7 @@ const FOR_GOOD = /^(blocked|invalid|pow|restricted|auth-required):|too (old|earl
 const TOO_OLD = /too (old|early)/i;
 /** So long a relay no longer in use is still read after everything on it was copied: a friend's app may be late to notice. */
 const READ_OUT = 14 * 24 * HOUR;
+const shortName = (url: string) => url.replace(/^wss?:\/\//, '');
 /** So many times in a row a relay may hang up or keep silent while copying, before it is left alone until the next time. */
 const STRIKES = 4;
 const CHUNK = 80;
@@ -1374,11 +1375,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         messages: all.size,
         single: listed.length < 2 ? 0 : [...all].filter((id) => !spent.has(id) && listed.filter(({ ids }) => ids.has(id)).length < 2).length,
         waiting: (await load()).outbox?.length ?? 0,
+        dropped: oldRelays.filter((url) => !readFrom.includes(url)).map(shortName),
         relays: readFrom.map((url) => {
           const list = holds.get(url);
           const no = [...refused].filter((r) => r.startsWith(`${url} `)).map((r) => r.slice(url.length + 1));
           return {
-            name: url.replace(/^wss?:\/\//, ''),
+            name: shortName(url),
             readOnly: !defaultRelays.includes(url),
             connected: !!live.get(url) && !down.has(url),
             ms: speed.get(url),
@@ -1411,7 +1413,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     },
     dropRelay: (name) =>
       queued(async () => {
-        const url = oldRelays.find((u) => u.replace(/^wss?:\/\//, '') === name);
+        const url = oldRelays.find((u) => shortName(u) === name);
         const s = await load();
         if (!url || !s.readOut?.[url] || leftOn(url).length) return false;
         s.readOut[url] = Date.now() - READ_OUT;
@@ -1421,6 +1423,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         live.get(url)?.close();
         live.delete(url);
         return true;
+      }),
+    readRelay: (name) =>
+      queued(async () => {
+        const url = oldRelays.find((u) => shortName(u) === name);
+        const s = await load();
+        if (!url || readFrom.includes(url)) return;
+        delete s.readOut?.[url];
+        await save(s);
+        readFrom = stillRead(s);
       }),
     async resume() {
       round++;

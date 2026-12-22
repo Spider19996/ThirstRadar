@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { api, refreshMs, relayChoice } from '@/data';
-import { adminKey, allRelays } from '@/data/relayChoice';
+import { adminKey, allRelays, changeRelays } from '@/data/relayChoice';
 import { keeps, KNOWN_RELAYS, nameOf, probe, urlOf } from '@/data/relays';
 import type { RelayReport } from '@/data/types';
 import { t } from '@/lib/i18n';
@@ -27,6 +27,7 @@ function Relay({ relay, total, first, onDrop }: { relay: RelayReport['relays'][n
       {!relay.readOnly && !!relay.reason && (!!relay.missing || !!relay.refused) && <Line label={t('Letzter Grund')} value={relay.reason} />}
       {!!relay.left && <Line label={t('Noch nicht sicher kopiert')} value={String(relay.left)} bad />}
       <Line label={t('Zuletzt ganz gelesen')} value={relay.listedAt ? time(relay.listedAt) : '–'} />
+      {onDrop && relay.readOnly && <UseAgain name={relay.name} />}
       {onDrop && relay.readOnly && (relay.until && !relay.left
         ? <Button title={t('Jetzt entfernen')} secondary onPress={() => confirm(t('{name} jetzt entfernen?', { name: relay.name }), t('Alles von dort liegt schon auf den anderen Relays. Nur wenn ein Freund noch eine alte App-Version hat und etwas allein dorthin schickt, kommt es auf diesem Gerät nicht mehr an.'), t('Jetzt entfernen'), async () => {
             if (!(await api.dropRelay(relay.name))) throw new Error(t('Dort liegt noch etwas, das den anderen fehlt. Drück erst „Prüfen und abgleichen“.'));
@@ -43,10 +44,26 @@ async function tryOut(typed: string) {
   const name = nameOf(typed);
   if (!name) throw new Error(t('Das ist keine Relay-Adresse. Sie sieht so aus: wss://relay.beispiel.de'));
   if (allRelays().includes(name)) throw new Error(t('Das steht schon in der Liste.'));
-  if ((await reach(name)) === undefined) throw new Error(t('Dieses Relay antwortet nicht.'));
-  if (!(await keeps(urlOf(name)))) throw new Error(t('Dieses Relay speichert unsere Nachrichten nicht. Such dir ein anderes aus.'));
+  await mustWork(name);
   return name;
 }
+async function mustWork(name: string) {
+  if ((await reach(name)) === undefined) throw new Error(t('Dieses Relay antwortet nicht.'));
+  if (!(await keeps(urlOf(name)))) throw new Error(t('Dieses Relay speichert unsere Nachrichten nicht. Such dir ein anderes aus.'));
+}
+
+/** Puts one that was replaced back in use for everybody, if it still works. */
+const UseAgain = ({ name }: { name: string }) => (
+  <Button title={t('Wieder benutzen')} secondary onPress={async () => {
+    await mustWork(name);
+    confirm(t('Für alle ändern?'), [`＋ ${name}`, '', t('Das gilt für alle, die die App benutzen. Du kannst es jederzeit wieder ändern.')].join('\n'), t('Für alle übernehmen'), async () => {
+      const key = adminKey();
+      if (!key) throw new Error(t('Das ist nicht der Admin-Schlüssel.'));
+      if (!(await changeRelays({ use: [...new Set([...relayChoice.list.use, name])] }, key))) throw new Error(t('Kein Briefkasten erreichbar. Bist du online?'));
+      location.reload();
+    });
+  }} />
+);
 
 export function Relays() {
   const [report, setReport] = useState<RelayReport>();
@@ -83,6 +100,23 @@ export function Relays() {
       {old.length > 0 && (
         <Group title={t('Wird abgelöst')} info={t('Hierhin schreibt die App nichts mehr. Sie liest es noch, bis alles von dort auf den anderen liegt, und zwei Wochen darüber hinaus. Dann fällt es von selbst weg.')}>
           {list(old)}
+        </Group>
+      )}
+      {operator && report.dropped.length > 0 && (
+        <Group title={t('Entfernte Relays')} info={t('Diese Relays liest die App auf diesem Gerät nicht mehr. „Wieder lesen“ macht das nur hier rückgängig. „Wieder benutzen“ nimmt ein Relay für alle wieder dazu.')}>
+          <View>
+            {report.dropped.map((name, i) => (
+              <Server key={name} name={name} about={t(KNOWN_RELAYS[name] ?? 'Standort unbekannt')} down={false} asked={false} state="" first={!i}>
+                <UseAgain name={name} />
+                <Button title={t('Wieder lesen')} secondary onPress={async () => {
+                  await api.readRelay(name);
+                  await look();
+                  // What came in there meanwhile is fetched in the background.
+                  api.checkRelays().then(look, console.warn);
+                }} />
+              </Server>
+            ))}
+          </View>
         </Group>
       )}
       <Swap

@@ -808,6 +808,16 @@ test('copying goes on when a relay hangs up or refuses old messages, and a relay
   assert.deepEqual((await app.relayReport()).relays.map((r) => r.name), used);
   await app.checkRelays();
   assert.deepEqual((await app.relayReport()).relays.map((r) => r.name), used);
+  assert.deepEqual((await app.relayReport()).dropped, ['localhost:7783']);
+  // Taken back, it is read again, with what came in meanwhile, and gets its two weeks anew.
+  const missed = mail(7000);
+  old.events.push(missed);
+  await app.readRelay('localhost:7783');
+  await app.checkRelays();
+  assert.equal(has(one, [missed]), 1);
+  const back = await app.relayReport();
+  assert.deepEqual(back.dropped, []);
+  assert.ok(back.relays.find((r) => r.name === 'localhost:7783').until > Date.now() + 13 * 86_400_000);
   for (const { server } of [old, one, two, three]) {
     for (const socket of server.clients) socket.terminate();
     server.close();
