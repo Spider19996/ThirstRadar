@@ -1878,4 +1878,8 @@ export const es: Record<string, string> = {
   'Die Freigabe fehlt.': 'Falta el permiso.',
   'Die Suche hat zu lange gedauert.': 'La búsqueda tardó demasiado.',
   'Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.': 'Tu navegador no puede determinar la posición. En un PC sin GPS necesita un servicio de ubicación.',
+  'Benachrichtigungen: {state} · Push: {push}': 'Notificaciones: {state} · Push: {push}',
+  'erlaubt': 'permitidas',
+  'blockiert': 'bloqueadas',
+  'noch nicht gefragt': 'aún no preguntado',
 };

@@ -687,7 +687,10 @@ function NotificationTest() {
   };
   return (
     <Group title={t('Benachrichtigung testen')} info={<T dim>{t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}</T>}>
-      <T dim>{`Notification: ${'Notification' in window ? Notification.permission : '–'} · Push: ${webPushPossible() ? '✓' : '✕'}`}</T>
+      <T dim>{t('Benachrichtigungen: {state} · Push: {push}', {
+        state: !('Notification' in window) ? '–' : Notification.permission === 'granted' ? t('erlaubt') : Notification.permission === 'denied' ? t('blockiert') : t('noch nicht gefragt'),
+        push: webPushPossible() ? '✓' : '✕',
+      })}</T>
       <Button title={t('🔔 Direkt')} onPress={() => ring(false)} />
       <Button title={t('☁️ Über den Push-Server')} secondary onPress={() => ring(true)} />
     </Group>

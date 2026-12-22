@@ -1878,4 +1878,8 @@ export const fr: Record<string, string> = {
   'Die Freigabe fehlt.': 'L’autorisation manque.',
   'Die Suche hat zu lange gedauert.': 'La recherche a pris trop de temps.',
   'Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.': 'Ton navigateur ne peut pas déterminer la position. Sur un PC sans GPS, il lui faut un service de localisation.',
+  'Benachrichtigungen: {state} · Push: {push}': 'Notifications : {state} · Push : {push}',
+  'erlaubt': 'autorisées',
+  'blockiert': 'bloquées',
+  'noch nicht gefragt': 'pas encore demandé',
 };

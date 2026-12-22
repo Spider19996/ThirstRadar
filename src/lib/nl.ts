@@ -1878,4 +1878,8 @@ export const nl: Record<string, string> = {
   'Die Freigabe fehlt.': 'De toestemming ontbreekt.',
   'Die Suche hat zu lange gedauert.': 'Het zoeken duurde te lang.',
   'Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.': 'Je browser kan de positie niet bepalen. Op een pc zonder GPS heeft hij daar een locatiedienst voor nodig.',
+  'Benachrichtigungen: {state} · Push: {push}': 'Meldingen: {state} · Push: {push}',
+  'erlaubt': 'toegestaan',
+  'blockiert': 'geblokkeerd',
+  'noch nicht gefragt': 'nog niet gevraagd',
 };
