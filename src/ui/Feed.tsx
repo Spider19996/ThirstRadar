@@ -96,7 +96,7 @@ export function Feed({ ref, onDraft }: { ref: Ref<() => void>; onDraft: (open: b
         </Frame>
       ))}
       {waiting.map((u) => <Waiting key={u.id} job={u} />)}
-      {width > 0 && posts.map((p) => <Entry key={p.key} post={p} width={width - 24} reload={reload} />)}
+      {width > 0 && posts.map((p) => <Entry key={p.key} post={p} width={width - 4} reload={reload} />)}
     </View>
   );
 }
@@ -142,10 +142,9 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
   const colors = useColors();
   const [big, setBig] = useState(false);
   return (
-    // Built like the cards of who is out: the time on the line, the picture in a card.
-    <Frame title={`🖼️ ${dateTime(post.at)}`}>
-    <Card tight>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    // Built like the cards of who is out: the time on the line, the picture filling the frame.
+    <Frame flush title={`🖼️ ${dateTime(post.at)}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10 }}>
         <Avatar data={post.avatar} />
         <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 17, fontWeight: '700' }}>{post.mine ? t('Du') : post.name}</Text>
       </View>
@@ -153,7 +152,7 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
       <View>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Bild vergrößern')} onPress={() => setBig(!big)}>
           {/* Tall pictures are cut down to a square until tapped. */}
-          <View style={{ maxHeight: big ? undefined : width * 1.25, overflow: 'hidden', borderRadius: 12 }}>
+          <View style={{ maxHeight: big ? undefined : width * 1.25, overflow: 'hidden', borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }}>
             <Photo picture={post.picture} width={width} />
           </View>
         </Pressable>
@@ -181,7 +180,6 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
           )}
         </View>
       </View>
-    </Card>
     </Frame>
   );
 }
