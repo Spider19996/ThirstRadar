@@ -826,7 +826,10 @@ export const wornLabel = (icons?: string[]) => {
 export const finest = (icons?: string[], unlocked: string[] = []) => {
   const worn = icons?.[0] ? known.find((b) => b.icon === icons[0]) : undefined;
   const chosen = icons?.[1] ? known.find((b) => b.icon === icons[1]) : undefined;
-  return worn && (chosen ?? known.filter((b) => b.series === worn.series && unlocked.includes(b.icon)).reduce((best, b) => (b.rarity > best.rarity ? b : best), worn));
+  if (!worn) return undefined;
+  // Only levels of the same series count, whatever a friend's app sends.
+  if (chosen?.series === worn.series) return chosen;
+  return known.filter((b) => b.series === worn.series && unlocked.includes(b.icon)).reduce((best, b) => (b.rarity > best.rarity ? b : best), worn);
 };
 /** The colour of the worn badge, so that others see how rare it is. White takes the text colour: on a light theme it could not be read. */
 export const wornColor = (icons?: string[], unlocked?: string[]) => {
