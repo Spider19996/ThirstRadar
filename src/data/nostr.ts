@@ -876,6 +876,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   const speed = new Map<string, number>();
   /** Relays that did not answer the last time they were asked. */
   const down = new Map<string, { since: number; times: number }>();
+  /** Relays that did, since the app was opened or came back. */
+  const up = new Set<string>();
   /** Goes up when the app comes back: what was asked before no longer counts as looked. */
   let round = 0;
   let fullAt = 0;
@@ -886,67 +888,78 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
   let askedAll = false;
   /** Old messages that were listed but not acted on; from now on they count as seen. */
   const skipped = new Set<string>();
-  let spreading = false;
+  /** The copying that is under way. */
+  let spreading: Promise<unknown> | undefined;
   /**
    * Copies between the relays what one has and another lacks, so that nothing hangs on a single one.
    * The messages are sealed and signed, so they are passed on as they are. True when there is more to copy.
    */
-  async function spread(me: string, mine: number): Promise<boolean> {
-    if (spreading) return false;
-    spreading = true;
-    try {
-      const lacking = new Map<string, { from: string; to: string[] }>();
-      for (const [from, { ids }] of holds)
-        for (const id of ids) {
-          if (lacking.has(id)) continue;
-          const to = defaultRelays.filter((url) => holds.get(url)?.whole && !holds.get(url)!.ids.has(id) && !refused.has(`${url} ${id}`));
-          if (to.length) lacking.set(id, { from, to });
-        }
-      const some = [...lacking].slice(0, SPREAD);
-      let complete = some.length === lacking.size;
-      let copied = false;
-      const failing = new Set<string>();
-      for (let i = 0; i < some.length; i += 50) {
-        const part = some.slice(i, i + 50);
-        const events = (
-          await Promise.all(
-            [...new Set(part.map(([, { from }]) => from))].map((from) =>
-              pool.querySync([from], { ids: part.filter(([, l]) => l.from === from).map(([id]) => id), limit: 50 }, { maxWait: 8000 })),
-          )
-        ).flat();
-        if (events.length < part.length) complete = false;
-        for (const event of events) {
-          // Signed out or another account: this is no longer ours to do.
-          if (mine !== round) return false;
-          const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
-          const to = lacking.get(event.id)?.to ?? [];
-          if (event.kind !== WRAP || !event.tags.some((tag) => tag[0] === 'p' && tag[1] === me) || (expires && expires < now() + 60)) {
-            to.forEach((url) => refused.add(`${url} ${event.id}`));
-            continue;
-          }
-          await Promise.all(
-            to.map(async (url) => {
-              // Newer than the list: it may well be there by now.
-              if (failing.has(url) || event.created_at > holds.get(url)!.at - 60) return;
-              if (await hand(url, event)) {
-                holds.get(url)?.ids.add(event.id);
-                copied = true;
-              }
-              else if (!refused.has(`${url} ${event.id}`)) failing.add(url);
-            }),
-          );
-        }
+  async function spreadSome(me: string, mine: number): Promise<boolean> {
+    const lacking = new Map<string, { from: string; to: string[] }>();
+    for (const [from, { ids }] of holds)
+      for (const id of ids) {
+        if (lacking.has(id)) continue;
+        const to = defaultRelays.filter((url) => holds.get(url)?.whole && !holds.get(url)!.ids.has(id) && !refused.has(`${url} ${id}`));
+        if (to.length) lacking.set(id, { from, to });
       }
-      if (complete && !failing.size && mine === round && readFrom.every((url) => holds.has(url)))
-        await queued(async () => {
-          const s = await load();
-          if (mine !== round || s.spreadOver === readFrom.join()) return;
-          s.spreadOver = readFrom.join();
-          await save(s);
-        });
-      return copied && some.length < lacking.size;
+    const some = [...lacking].slice(0, SPREAD);
+    let complete = some.length === lacking.size;
+    let copied = false;
+    const failing = new Set<string>();
+    for (let i = 0; i < some.length; i += 50) {
+      const part = some.slice(i, i + 50);
+      const events = (
+        await Promise.all(
+          [...new Set(part.map(([, { from }]) => from))].map((from) =>
+            pool.querySync([from], { ids: part.filter(([, l]) => l.from === from).map(([id]) => id), limit: 50 }, { maxWait: 8000 })),
+        )
+      ).flat();
+      if (events.length < part.length) complete = false;
+      const pass = async (event: Event) => {
+        // Signed out or another account: this is no longer ours to do.
+        if (mine !== round) return;
+        const expires = Number(event.tags.find((tag) => tag[0] === 'expiration')?.[1]);
+        const to = lacking.get(event.id)?.to ?? [];
+        if (event.kind !== WRAP || !event.tags.some((tag) => tag[0] === 'p' && tag[1] === me) || (expires && expires < now() + 60)) {
+          to.forEach((url) => refused.add(`${url} ${event.id}`));
+          return;
+        }
+        await Promise.all(
+          to.map(async (url) => {
+            // Newer than the list: it may well be there by now.
+            if (failing.has(url) || event.created_at > holds.get(url)!.at - 60) return;
+            if (await hand(url, event)) {
+              holds.get(url)?.ids.add(event.id);
+              copied = true;
+            } else if (!refused.has(`${url} ${event.id}`)) failing.add(url);
+          }),
+        );
+      };
+      // A few at a time: fast, and not so many that a relay takes it for a flood.
+      await Promise.all(Array.from({ length: 5 }, async () => {
+        for (let event = events.shift(); event; event = events.shift()) await pass(event);
+      }));
+    }
+    if (complete && !failing.size && mine === round && readFrom.every((url) => holds.has(url)))
+      await queued(async () => {
+        const s = await load();
+        if (mine !== round || s.spreadOver === readFrom.join()) return;
+        s.spreadOver = readFrom.join();
+        await save(s);
+      });
+    return copied && (some.length < lacking.size || failing.size > 0);
+  }
+  /** In portions, until nothing more moves. One after the other: whoever asks meanwhile waits and then looks again. */
+  async function spread(me: string, mine: number) {
+    while (spreading) await spreading;
+    const go = (async () => {
+      for (let i = 0; i < 30 && mine === round && (await spreadSome(me, mine)); i++);
+    })();
+    spreading = go.catch(() => {});
+    try {
+      await go;
     } finally {
-      spreading = false;
+      spreading = undefined;
     }
   }
 
@@ -1128,7 +1141,8 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         if (since || (again && ids.size)) grace ??= setTimeout(done, since ? 250 : 500);
       };
       all = Promise.all(asked.map((url) =>
-        ask(url).then(() => void down.delete(url), () => {
+        ask(url).then(() => { down.delete(url); up.add(url); }, () => {
+          up.delete(url);
           // Counted from the first failure on; the interval between looks makes several of them.
           const before = down.get(url);
           down.set(url, { since: before?.since ?? Date.now(), times: (before?.times ?? 0) + 1 });
@@ -1272,8 +1286,12 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     relays: () =>
       defaultRelays.map((url) => {
         const failing = down.get(url);
-        return { name: url.replace(/^wss?:\/\//, ''), downFor: failing && failing.times > 1 ? Date.now() - failing.since : 0 };
+        return { name: url.replace(/^wss?:\/\//, ''), downFor: failing && failing.times > 1 ? Date.now() - failing.since : 0, answers: up.has(url) };
       }),
+    async myPictures() {
+      const s = await load();
+      return [...Object.values(s.posts ?? {}).filter((p) => !(p.from in s.friends)).sort((a, b) => b.at - a.at).map((p) => p.picture), ...(s.avatarBig ? [s.avatarBig] : [])];
+    },
     async relayReport() {
       const all = new Set([...holds.values()].flatMap(({ ids }) => [...ids]));
       const listed = defaultRelays.flatMap((url) => holds.get(url) ?? []).filter(({ whole }) => whole);
@@ -1301,12 +1319,15 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     async checkRelays() {
       const sk = await secretKey();
       if (!sk) return;
-      const mine = round;
       const me = getPublicKey(sk);
-      const { all } = await fetchMail(me, new Set((await load()).seen), undefined, true, true);
-      await all;
-      // In portions, until nothing more moves.
-      for (let i = 0; i < 20 && (await spread(me, mine)); i++);
+      // Looking at something else for a moment starts all connections anew, so it begins again.
+      for (let tries = 0; tries < 3; tries++) {
+        const mine = round;
+        const { all } = await fetchMail(me, new Set((await load()).seen), undefined, true, true);
+        await all;
+        await spread(me, mine);
+        if (mine === round || !(await secretKey())) break;
+      }
       // What was new among it is shown the usual way.
       await refresh(sk);
     },
@@ -1314,6 +1335,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       round++;
       looked = false;
       down.clear();
+      up.clear();
       fullAt = 0;
       holds.clear();
       skipped.clear();

@@ -5,7 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createLink, createNostrApi, type Store } from './nostr';
 import { loadTour, onTourChange } from '@/lib/tour';
 import { sendPush } from './push';
-import { applyRelays, copyWanted, lookForRelays, relayChoice, relaysChanged, testRelay } from './relayChoice';
+import { currentServers, spreadPictures, type PictureReport } from '@/lib/blossom';
+import { applyRelays, copyWanted, lookForRelays, noteRelays, relayChoice, relaysChanged, testRelay } from './relayChoice';
 import { urlOf } from './relays';
 import { withTestFriend } from './testFriend';
 import type { Api } from './types';
@@ -38,8 +39,8 @@ const extras: Store = {
   },
 };
 
-const DEFAULT_RELAYS = relayChoice.list.use.map(urlOf);
-const OLD_RELAYS = relayChoice.list.read.map((r) => urlOf(r.name));
+const DEFAULT_RELAYS = relayChoice.use.map(urlOf);
+const OLD_RELAYS = relayChoice.read.map((r) => urlOf(r.name));
 
 export const startLink = () => createLink(DEFAULT_RELAYS);
 
@@ -144,9 +145,37 @@ export const api: Api = new Proxy({} as Api, {
   },
 });
 
+const REPORT = 'pictureReport';
+/** What came of the last comparison, and how many pictures of yours there are now. */
+export async function pictureReport(): Promise<{ mine: number; last?: PictureReport }> {
+  return { mine: (await active.myPictures()).length, last: JSON.parse((await AsyncStorage.getItem(`${REPORT}${activeId}`)) ?? 'null') ?? undefined };
+}
+/** Compares your own pictures on all servers and copies what one lacks. */
+export async function checkPictures() {
+  const id = activeId;
+  const report = await spreadPictures(await active.myPictures());
+  await AsyncStorage.setItem(`${REPORT}${id}`, JSON.stringify(report));
+  return report;
+}
+/** The same by itself: when the servers changed, one missed a picture, or the operator asked for it. */
+async function followPictures() {
+  const { use } = currentServers();
+  const mine = await active.myPictures();
+  if (!mine.length) return;
+  const thin = mine.filter((p) => p.urls.length < use.length);
+  const wanted = [use.join(), copyWanted(), thin.length, thin[0]?.x].join(' ');
+  const done = `picturesOver${activeId}`;
+  if ((await AsyncStorage.getItem(done)) === wanted) return;
+  const report = await checkPictures();
+  // With one down it is tried again next time.
+  if (!Object.values(report.servers).some((s) => s.down)) await AsyncStorage.setItem(done, wanted);
+}
+
 /** A newer list of relays, and what the operator asked everybody to do. */
 async function followOperator() {
   await lookForRelays();
+  noteRelays(active.relays());
+  await followPictures();
   const done = `copied${activeId}`;
   if (copyWanted() <= Number((await AsyncStorage.getItem(done)) ?? 0)) return;
   // The changed relays first: after the next start it is copied to those as well.
@@ -169,6 +198,7 @@ if (typeof document !== 'undefined') {
       followOperator().catch(console.warn);
     }
   });
+  setInterval(() => noteRelays(active.relays()), 60_000);
   // Not while the first screen loads.
   setTimeout(() => followOperator().catch(console.warn), 8000);
   window.addEventListener('online', () => active.resume().catch(console.warn));

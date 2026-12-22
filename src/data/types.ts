@@ -153,7 +153,9 @@ export interface Api {
   /** Whether the relays have been asked since the app was opened or came back; until then "nobody" may be wrong. */
   looked(): boolean;
   /** The relays in use and for how long (ms) each has not answered; 0 when it does. A single miss does not count. */
-  relays(): { name: string; downFor: number }[];
+  relays(): { name: string; downFor: number; answers: boolean }[];
+  /** The large pictures you posted, and your profile picture. */
+  myPictures(): Promise<Picture[]>;
   /** Everything known about the relays, for the developer settings. */
   relayReport(): Promise<RelayReport>;
   /** Asks every relay for the whole mailbox and copies what one lacks. */

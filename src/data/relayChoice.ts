@@ -3,47 +3,69 @@
 import * as nip19 from 'nostr-tools/nip19';
 import { getPublicKey } from 'nostr-tools/pure';
 
-import { BUILT_IN, fetchList, KNOWN_RELAYS, nextList, publishList, readList, RELAY_ADMIN, signList, urlOf, type RelayList } from './relays';
+import { BUILT_IN_SERVERS, KNOWN_SERVERS, setServers, type Servers } from '@/lib/blossom';
+import { BUILT_IN, fetchList, KNOWN_RELAYS, nextList, publishList, readList, RELAY_ADMIN, signList, urlOf, withStandIns, type Change, type Gaps, type RelayList } from './relays';
 
-/** Development builds can point at local relays (tools/test-relay.mjs) instead: the ones in use, the spares, and an operator to try with. */
+/** Development builds can point at local relays (tools/test-relay.mjs) and picture servers instead: the ones in use, the spares, and an operator to try with. */
 export const testRelay = process.env.EXPO_PUBLIC_TEST_RELAY;
-const names = (urls = '') => urls.split(',').filter(Boolean).map((url) => url.replace(/^wss?:\/\//, ''));
+const names = (urls = '') => urls.split(',').filter(Boolean).map((url) => url.replace(/^\w+:\/\//, ''));
 const using = names(testRelay);
 const known = testRelay ? [...using, ...names(process.env.EXPO_PUBLIC_TEST_SPARES)] : Object.keys(KNOWN_RELAYS);
+const testServers = testRelay ? names(process.env.EXPO_PUBLIC_TEST_PICTURES) : [];
+export const knownServers = testServers.length ? testServers : Object.keys(KNOWN_SERVERS);
+const pictures: Servers = testServers.length ? { use: testServers.slice(0, 3), next: testServers.slice(3, 4) } : BUILT_IN_SERVERS;
 const admin = (testRelay && process.env.EXPO_PUBLIC_TEST_ADMIN) || RELAY_ADMIN;
-const builtIn: RelayList = testRelay ? { use: using, read: [], at: 0 } : BUILT_IN;
+const builtIn: RelayList = testRelay ? { use: using, next: [], pictures, read: [], at: 0 } : BUILT_IN;
 
 const STORE = 'relayList';
+const GAPS = 'relayGaps';
+const STOOD_IN = 'relayStandIns';
 const LOOK_EVERY = 6 * 3_600_000;
 
-/** Kept as signed and checked again on every start. */
-function stored(): RelayList | undefined {
+function parsed<T>(name: string, otherwise: T): T {
   try {
-    return readList(JSON.parse(localStorage.getItem(STORE) ?? 'null'), admin, known);
+    return JSON.parse(localStorage.getItem(name) ?? 'null') ?? otherwise;
   } catch {
-    return;
+    return otherwise;
   }
 }
-const start = (): RelayList => {
-  const list = stored() ?? builtIn;
-  return { ...list, read: list.read.filter((r) => r.until > Date.now()) };
-};
+/** Kept as signed and checked again on every start. */
+const stored = () => readList(parsed(STORE, null), admin, knownServers);
+const latest = () => stored() ?? builtIn;
+const inUse = () => withStandIns(latest(), parsed<Gaps>(GAPS, {}), parsed<RelayList['read']>(STOOD_IN, []));
+
+const list = latest();
+const started = inUse();
+localStorage.setItem(STOOD_IN, JSON.stringify(started.stoodIn));
+setServers(list.pictures);
 
 export const relayChoice = {
-  /** In use since the app started. */
-  list: start(),
-  /** All it may be changed to. */
-  known: known.filter((name) => testRelay || name !== 'relay.primal.net'),
-  admin,
+  /** As the operator signed it, since the app started. */
+  list,
+  /** What this device really uses: with those that stepped in for missing ones. */
+  use: started.use,
+  read: started.read,
+  standIns: started.standIns,
+};
+/** All that are known to work, with those the operator added. */
+export const allRelays = () => {
+  const { use, next, read } = latest();
+  return [...new Set([...known, ...use, ...next, ...read.map((r) => r.name)])];
 };
 
-/** A newer list has arrived and takes over with the next start. */
-export const relaysChanged = () => {
-  const next = stored();
-  return !!next && next.at > relayChoice.list.at && next.use.join() !== relayChoice.list.use.join();
-};
+/** Notes which relays have been gone since when. Without any that answers it is the connection, not the relays. */
+export function noteRelays(relays: { name: string; downFor: number; answers: boolean }[]) {
+  if (relays.filter((r) => r.answers).length < 2) return;
+  const before = parsed<Gaps>(GAPS, {});
+  const gaps: Gaps = {};
+  for (const { name, downFor, answers } of relays) if (!answers && (before[name] || downFor)) gaps[name] = before[name] ?? Date.now() - downFor;
+  if (JSON.stringify(gaps) !== JSON.stringify(before)) localStorage.setItem(GAPS, JSON.stringify(gaps));
+}
 
-/** When everybody was last asked to copy their messages to all relays. */
+/** Other relays are to be used than since the start; they take over with the next one. */
+export const relaysChanged = () => inUse().use.join() !== relayChoice.use.join();
+
+/** When everybody was last asked to copy their messages and pictures to all servers. */
 export const copyWanted = () => stored()?.copyAt ?? 0;
 
 /** Starts anew with the newer list, if there is one. */
@@ -71,22 +93,24 @@ let lookedAt = 0;
 export async function lookForRelays(everywhere = false) {
   if (Date.now() - lookedAt < (everywhere ? 60_000 : LOOK_EVERY)) return;
   lookedAt = Date.now();
-  const event = await fetchList((everywhere ? known : relayChoice.list.use).map(urlOf), admin, known);
-  const list = event && readList(event, admin, known);
-  if (list && list.at > (stored()?.at ?? 0)) localStorage.setItem(STORE, JSON.stringify(event));
+  const event = await fetchList((everywhere ? allRelays() : relayChoice.use).map(urlOf), admin);
+  const list = event && readList(event, admin, knownServers);
+  if (list && list.at > (stored()?.at ?? 0)) keep(event);
+}
+function keep(event: unknown) {
+  localStorage.setItem(STORE, JSON.stringify(event));
+  // Pictures can go to other servers at once; relays change with the next start.
+  setServers(latest().pictures);
 }
 
-/**
- * Changes the relays for everybody, or without `use` asks everybody to copy their messages to all of them.
- * Says how many of all known ones took the list.
- */
-export async function changeRelays(use: string[] | undefined, key: Uint8Array) {
+/** Changes the servers for everybody, or asks everybody to copy (`copyAt`). Says how many relays took the list. */
+export async function changeRelays(change: Change, key: Uint8Array) {
   // Someone may have changed it from another device in the meantime.
   lookedAt = 0;
   await lookForRelays(true);
-  const now = stored() ?? builtIn;
-  const event = signList(use ? nextList(now, use) : nextList(now, now.use, Date.now()), key, admin);
-  const taken = await publishList(event, known.map(urlOf));
-  if (taken) localStorage.setItem(STORE, JSON.stringify(event));
+  const next = nextList(latest(), change);
+  const event = signList(next, key, admin);
+  const taken = await publishList(event, [...new Set([...allRelays(), ...next.use, ...next.next])].map(urlOf));
+  if (taken) keep(event);
   return taken;
 }

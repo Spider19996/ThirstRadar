@@ -12,8 +12,7 @@ const origin = (url) => {
     return '';
   }
 };
-const relays = ['nos.lol', 'nostr.culturanerd.it', 'relay.angor.io', 'cs-relay.nostrdev.com', 'freelay.sovbit.host', 'relay.nostrhub.fr', 'relay.veganostr.com', 'relay.edufeed.org', 'relay.camelus.app', 'nostr.hifish.org', 'relay.primal.net'].map((name) => `wss://${name}`);
-const blossom = ['https://blossom.primal.net', 'https://cdn.nostrcheck.me', 'https://files.sovbit.host'];
+const blossom = ['blossom.primal.net', 'files.sovbit.host', 'media.monostr.com', 'cdn.nostrcheck.me', 'media.openresist.com', '24242.io', 'milo.nostria.app', 'mibo.nostria.app', 'blssm.us', 'blossom.jumble.social'].map((name) => `https://${name}`);
 const tiles = ['https://tile.openstreetmap.org', 'https://server.arcgisonline.com', 'https://tile.opentopomap.org'];
 const policy = [
   "default-src 'self'",
@@ -23,8 +22,8 @@ const policy = [
   `img-src 'self' data: blob: ${tiles.join(' ')}`,
   "media-src 'self' data: blob:",
   "font-src 'self' data:",
-  // Where data may go: the relays, the picture servers, the address search and the push forwarder.
-  `connect-src 'self' ${[...relays, ...blossom, 'https://nominatim.openstreetmap.org', origin(push)].filter(Boolean).join(' ')}`,
+  // Where data may go: any relay (the operator can add new ones for everybody, see src/data/relays.ts), the picture servers, the address search and the push forwarder.
+  `connect-src 'self' ${['wss:', ...blossom, 'https://nominatim.openstreetmap.org', origin(push)].filter(Boolean).join(' ')}`,
   "worker-src 'self'",
   "frame-src 'self'",
   "object-src 'none'",

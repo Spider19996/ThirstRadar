@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { api, refreshMs } from '@/data';
 import { adminKey, applyRelays, lookForRelays, relaysChanged } from '@/data/relayChoice';
+import { currentServers, probeServer } from '@/lib/blossom';
 import { t } from '@/lib/i18n';
 import { Chip, explain, useColors } from '.';
 
@@ -26,18 +27,37 @@ export function RelayHint() {
     const stop = api.onSynced(look);
     return () => { clearInterval(timer); stop(); };
   }, []);
+  // The picture servers are only asked by the operator's app, and one that fails gets a second try.
+  const [servers, setServers] = useState<string[]>([]);
+  useEffect(() => {
+    if (!operator) return;
+    let gone = false;
+    const look = async () => {
+      const silent = async (name: string) => (await probeServer(name)) === undefined;
+      const first: string[] = [];
+      for (const name of currentServers().use) if (await silent(name)) first.push(name);
+      if (first.length) await new Promise((done) => setTimeout(done, ALL));
+      const second: string[] = [];
+      for (const name of first) if (await silent(name)) second.push(name);
+      if (!gone) setServers(second);
+    };
+    const begin = setTimeout(look, ALL);
+    const timer = setInterval(look, 10 * 60_000);
+    return () => { gone = true; clearTimeout(begin); clearInterval(timer); };
+  }, [operator]);
   const none = relays.every((r) => r.downFor > ALL);
   // The list may have been changed for everybody, and only the spares can tell.
   useEffect(() => {
     if (none) lookForRelays(true).catch(console.warn);
   }, [none, relays]);
   const down = relays.filter((r) => r.downFor > (none ? ALL : SOME));
-  const key = none ? 'none' : down.map((r) => r.name).join();
-  if (!down.length || closed === key || (!none && !operator)) return null;
+  const missing = [...down.map((r) => r.name), ...(none ? [] : servers)];
+  const key = none ? 'none' : missing.join();
+  if (!missing.length || closed === key || (!none && !operator)) return null;
   const color = none ? RED : colors.dim;
-  const title = none ? t('Kein Relay erreichbar') : t('Nicht erreichbar: {names}', { names: down.map((r) => r.name).join(', ') });
-  const text = none ? t('Neues kommt gerade nicht an. Was du machst, wird gesendet, sobald wieder eins da ist.') : t('Die App läuft über die anderen Relays weiter.');
-  const list = relays.map((r) => `${down.includes(r) ? '🔴' : '🟢'} ${r.name}`).join('\n');
+  const title = none ? t('Kein Relay erreichbar') : t('Nicht erreichbar: {names}', { names: missing.join(', ') });
+  const text = none ? t('Neues kommt gerade nicht an. Was du machst, wird gesendet, sobald wieder eins da ist.') : t('Die App läuft über die anderen Server weiter.');
+  const list = [...relays.map((r) => r.name), ...(operator ? currentServers().use : [])].map((name) => `${missing.includes(name) ? '🔴' : '🟢'} ${name}`).join('\n');
   return (
     <View accessibilityRole={none ? 'alert' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: none ? 2 : 1, borderColor: none ? RED : colors.card, backgroundColor: none ? `${RED}1f` : colors.card, paddingHorizontal: 14, paddingVertical: 10 }}>
       <Text style={{ fontSize: none ? 24 : 16 }}>📡</Text>

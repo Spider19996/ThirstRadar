@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Which relays everybody uses. The list can be changed for all without a new version of the app: it is
 // published on the relays themselves, signed with a key only the operator has. Each app checks the signature.
-import { finalizeEvent, getPublicKey, verifyEvent, type Event } from 'nostr-tools/pure';
+import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event } from 'nostr-tools/pure';
 import { SimplePool } from 'nostr-tools/pool';
+
+import { BUILT_IN_SERVERS, KNOWN_SERVERS, type Servers } from '../lib/blossom.ts';
 
 /** Public half of the operator's key. A lost key needs a new one here. */
 export const RELAY_ADMIN = 'b03fee600287f8d78a1b8d07a051f4c74a58ba821c07df69268985a5e7175c29';
 /**
- * Every relay the app may ever talk to, tried out beforehand, and where it stands as far as address and distance tell.
- * Listed in tools/csp.mjs too: the browser blocks all others. The first five are in use unless a signed list says otherwise.
+ * Relays tried out beforehand, and where they stand as far as address and distance tell. The operator can add
+ * others by their address. The first five are in use unless a signed list says otherwise.
  */
 export const KNOWN_RELAYS: Record<string, string> = {
   'nos.lol': '🇩🇪 Deutschland',
@@ -34,6 +36,10 @@ const TAG = 'durstradar-relays';
 
 export interface RelayList {
   use: string[];
+  /** Step in, in this order, for one in use that has been gone for days. Every app decides that for itself. */
+  next: string[];
+  /** The picture servers, likewise. */
+  pictures: Servers;
   /** No longer written to, but read until then (ms). */
   read: { name: string; until: number }[];
   /** When it was signed, in seconds; the newest counts. */
@@ -43,39 +49,72 @@ export interface RelayList {
 }
 export const BUILT_IN: RelayList = {
   use: ['nos.lol', 'nostr.culturanerd.it', 'relay.angor.io', 'cs-relay.nostrdev.com', 'freelay.sovbit.host'],
+  next: ['relay.nostrhub.fr', 'relay.edufeed.org'],
+  pictures: BUILT_IN_SERVERS,
   read: [{ name: 'relay.primal.net', until: Date.UTC(2028, 0, 1) }],
   at: 0,
 };
 export const urlOf = (name: string) => (name.startsWith('localhost') ? `ws://${name}` : `wss://${name}`);
 
+/** A host, with a port or path if need be: nothing that could turn into another kind of address. */
+export const isName = (name: unknown): name is string => typeof name === 'string' && name.length <= 100 && /^[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?(\/[\w./-]*)?$/.test(name) && (name.includes('.') || name.startsWith('localhost:'));
+/** What somebody typed or pasted as the address of a relay. */
+export function nameOf(typed: string) {
+  const [, host, path] = /^(?:wss:\/\/)?([^/]*)(.*?)\/*$/i.exec(typed.trim()) ?? [];
+  const name = `${(host ?? '').toLowerCase()}${path ?? ''}`;
+  return isName(name) ? name : undefined;
+}
+
 /** The list in a signed message, or nothing when anything about it is not right. */
-export function readList(event: unknown, admin = RELAY_ADMIN, known = Object.keys(KNOWN_RELAYS)): RelayList | undefined {
+export function readList(event: unknown, admin = RELAY_ADMIN, knownServers = Object.keys(KNOWN_SERVERS)): RelayList | undefined {
   try {
     const e = event as Event;
     if (e.kind !== KIND || e.pubkey !== admin || !verifyEvent(e)) return;
     if (!e.tags.some((tag) => tag[0] === 'd' && tag[1] === TAG)) return;
-    const { use, read, copyAt } = JSON.parse(e.content) as RelayList;
-    // An older app may not know a newer spare; it goes on with the others, if they are enough.
-    const good = [...new Set(use.filter((name) => known.includes(name)))];
+    const { use, next = [], read, copyAt, pictures } = JSON.parse(e.content) as RelayList;
+    const good = [...new Set(use.filter(isName))];
     if (good.length < MIN_RELAYS) return;
-    return { use: good, read: read.filter((r) => known.includes(r.name) && !good.includes(r.name) && Number.isFinite(r.until)), at: e.created_at, ...(Number.isFinite(copyAt) && { copyAt }) };
+    // An older app may not know a newer picture server; it goes on with the others, if they are enough.
+    const some = (names: unknown) => (Array.isArray(names) ? [...new Set(names.filter((name) => knownServers.includes(name)))] : []);
+    const servers = { use: some(pictures?.use), next: some(pictures?.next).filter((name) => !pictures.use.includes(name)) };
+    return { use: good, next: [...new Set(next.filter((name) => isName(name) && !good.includes(name)))], pictures: servers.use.length < MIN_RELAYS ? BUILT_IN_SERVERS : servers, read: read.filter((r) => isName(r.name) && !good.includes(r.name) && Number.isFinite(r.until)), at: e.created_at, ...(Number.isFinite(copyAt) && { copyAt }) };
   } catch {
     return;
   }
 }
 
 /** The next list. What drops out is still read, so nothing left there is lost. */
-export function nextList(now: RelayList, use: string[], copyAt = now.copyAt): RelayList {
+export type Change = Partial<Pick<RelayList, 'use' | 'next' | 'pictures' | 'copyAt'>>;
+export function nextList(now: RelayList, change: Change): RelayList {
+  const { use, next, pictures, copyAt } = { ...now, ...change };
   const until = Date.now() + READ_ON;
   const gone = now.use.filter((name) => !use.includes(name)).map((name) => ({ name, until }));
   const kept = now.read.filter((r) => !use.includes(r.name) && r.until > Date.now());
-  return { use, read: [...gone, ...kept], at: Math.max(Math.floor(Date.now() / 1000), now.at + 1), ...(copyAt && { copyAt }) };
+  return { use, next: next.filter((name) => !use.includes(name)), pictures, read: [...gone, ...kept], at: Math.max(Math.floor(Date.now() / 1000), now.at + 1), ...(copyAt && { copyAt }) };
+}
+
+/** Since when each relay has not answered (ms), and which ones stepped in and are read until when. */
+export type Gaps = Record<string, number>;
+/** So long one in use has to be gone before the next in line steps in. */
+export const OUT_FOR = 3 * 24 * 3_600_000;
+/**
+ * What this device uses: the list, plus one from `next` for each that has been gone for days. The missing one stays in
+ * use, so nothing changes for friends whose app sees it differently: the others still get every message.
+ */
+export function withStandIns(list: RelayList, gaps: Gaps, stoodIn: RelayList['read'], now = Date.now()) {
+  const out = list.use.filter((name) => gaps[name] && now - gaps[name] >= OUT_FOR);
+  const standIns = list.next.slice(0, out.length);
+  const use = [...list.use, ...standIns];
+  // What was sent to one that stepped in is read for as long as to one that was removed.
+  const stood = [...standIns.map((name) => ({ name, until: now + READ_ON })), ...stoodIn.filter((r) => !standIns.includes(r.name) && r.until > now)];
+  const read = [...list.read, ...stood].filter((r, i, all) => r.until > now && !use.includes(r.name) && all.findIndex((o) => o.name === r.name) === i);
+  return { use, standIns, read, stoodIn: stood };
 }
 
 export function signList(list: RelayList, key: Uint8Array, admin = RELAY_ADMIN): Event {
   if (getPublicKey(key) !== admin) throw new Error('wrong key');
-  if (list.use.length < MIN_RELAYS) throw new Error('too few');
-  return finalizeEvent({ kind: KIND, created_at: list.at, tags: [['d', TAG]], content: JSON.stringify({ use: list.use, read: list.read, copyAt: list.copyAt }) }, key);
+  if (list.use.length < MIN_RELAYS || list.pictures.use.length < MIN_RELAYS) throw new Error('too few');
+  return finalizeEvent({ kind: KIND, created_at: list.at, tags: [['d', TAG]], content: JSON.stringify({ use: list.use, next: list.next, pictures: list.pictures, read: list.read, copyAt: list.copyAt }) }, key);
 }
 
 /** Leaves it with all of these; says how many took it. */
@@ -89,11 +128,11 @@ export async function publishList(event: Event, urls: string[]) {
 }
 
 /** The newest signed list these relays have, as signed. */
-export async function fetchList(urls: string[], admin = RELAY_ADMIN, known?: string[]): Promise<Event | undefined> {
+export async function fetchList(urls: string[], admin = RELAY_ADMIN): Promise<Event | undefined> {
   const pool = new SimplePool();
   try {
     const events = await pool.querySync(urls, { kinds: [KIND], authors: [admin], '#d': [TAG] }, { maxWait: 5000 });
-    return events.filter((e) => readList(e, admin, known)).sort((a, b) => b.created_at - a.created_at)[0];
+    return events.filter((e) => readList(e, admin)).sort((a, b) => b.created_at - a.created_at)[0];
   } finally {
     pool.close(urls);
   }
@@ -111,6 +150,21 @@ export async function probe(url: string): Promise<number | undefined> {
     });
   } catch {
     return undefined;
+  } finally {
+    pool.close([url]);
+  }
+}
+
+/** Tries out a relay with a sealed message of the usual kind from a key made for it: whether it takes and keeps it, also for others to fetch. */
+export async function keeps(url: string): Promise<boolean> {
+  const to = getPublicKey(generateSecretKey());
+  const at = Math.floor(Date.now() / 1000);
+  // As long as a big one of ours.
+  const event = finalizeEvent({ kind: 1059, created_at: at - 3600, tags: [['p', to], ['expiration', String(at + 3600)]], content: btoa('durst'.repeat(6000)) }, generateSecretKey());
+  if (!(await publishList(event, [url]))) return false;
+  const pool = new SimplePool();
+  try {
+    return (await pool.querySync([url], { kinds: [1059], '#p': [to] }, { maxWait: 5000 })).some((e) => e.id === event.id);
   } finally {
     pool.close([url]);
   }

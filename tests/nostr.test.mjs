@@ -784,6 +784,13 @@ test('a mailbox with more than 500 messages is read to the end, and copied as a 
   assert.equal(two.events.length, 1200 + own);
   const report = await app.relayReport();
   assert.deepEqual([report.messages, report.single], [1200 + own, 0]);
+  // Pressed while it is already copying, and with a look at another app in between, it still ends complete.
+  two.events.length = 0;
+  const twice = [app.checkRelays(), app.checkRelays()];
+  await new Promise((done) => setTimeout(done, 150));
+  await app.resume();
+  await Promise.all(twice);
+  assert.equal(two.events.filter((e) => e.kind === 1059).length, 1200 + own);
   // The old ones count as seen from the next look on, so they are never taken for new.
   await app.setMood('🍺', 1);
   await inApp(key, data, urls).friends();
@@ -957,7 +964,9 @@ async function blossomServer(port) {
 
 test('a posted picture reaches friends, can be downloaded there unchanged, and can be taken back', async () => {
   const blossom = await blossomServer(7798);
-  const { upload, download, SERVERS, trustServers } = await import('../src/lib/blossom.ts');
+  const { upload, download, trustServers, setServers, BUILT_IN_SERVERS } = await import('../src/lib/blossom.ts');
+  // A test never talks to the real ones.
+  setServers({ use: ['localhost:7779'], next: [] });
   trustServers(['https://localhost:7798']);
   const robin = await account('Robin');
   const anna = await account('Anna');
@@ -997,8 +1006,32 @@ test('a posted picture reaches friends, can be downloaded there unchanged, and c
   await robin.api.deletePost((await robin.api.feed())[0].key);
   assert.equal((await anna.api.feed()).length, 0);
   assert.equal((await robin.api.feed()).length, 0);
-  assert.ok(SERVERS.every((s) => s.startsWith('https://')));
+  setServers(BUILT_IN_SERVERS);
   blossom.close();
+});
+
+test('pictures are copied to the servers that lack them, and the next in line takes one when too few do', async () => {
+  const [a, b] = [await blossomServer(7788), await blossomServer(7789)];
+  const { upload, download, spreadPictures, setServers, BUILT_IN_SERVERS } = await import('../src/lib/blossom.ts');
+  const size = { w: 10, h: 10 };
+  const bytes = new Uint8Array(5000).fill(7);
+  setServers({ use: ['localhost:7788', 'localhost:7779'], next: ['localhost:7789'] });
+  const first = await upload(bytes, size);
+  assert.deepEqual(first.urls.map((u) => new URL(u).port), ['7788', '7789']);
+  // Swapped: what is only on the old one is brought to the new one, and found there though its address does not say so.
+  b.files.clear();
+  setServers({ use: ['localhost:7789', 'localhost:7779'], next: [] });
+  const only = { ...first, urls: first.urls.slice(0, 1) };
+  const report = await spreadPictures([only, only]);
+  assert.deepEqual([report.total, report.single, report.gone], [1, 1, 0]);
+  assert.deepEqual(report.servers, { 'localhost:7789': { held: 1, refused: 0, down: false }, 'localhost:7779': { held: 0, refused: 0, down: true } });
+  a.files.clear();
+  assert.deepEqual(await download(only), bytes);
+  b.files.clear();
+  assert.equal((await spreadPictures([only])).gone, 1);
+  setServers(BUILT_IN_SERVERS);
+  a.close();
+  b.close();
 });
 
 test('a picture an older version marked read without showing it is read again once', async () => {

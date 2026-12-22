@@ -8,11 +8,12 @@ import { Developer, LocationTest, NotificationTest, TestFriendSettings } from '@
 import { LanguageAndTour, Look } from '@/ui/settings/Look';
 import { Notifications } from '@/ui/settings/Notify';
 import { Privacy } from '@/ui/settings/Privacy';
+import { PictureServers } from '@/ui/settings/PictureServers';
 import { Relays } from '@/ui/settings/Relays';
 import { BodyData, DrinkStrength, Me, SpotsAndHome } from '@/ui/settings/You';
 
-const SECTIONS = { about: About, backup: Backup, devices: Devices, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, lang: LanguageAndTour, testfriend: TestFriendSettings, testnotify: NotificationTest, testlocation: LocationTest, relays: Relays };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', backup: 'Sicherung', devices: 'Geräte und Konten', leave: 'Abmelden und löschen', lang: 'Sprache und Tutorial', testfriend: 'Test-Freunde', testnotify: 'Benachrichtigung testen', testlocation: 'Standort testen', relays: 'Relays' };
+const SECTIONS = { about: About, backup: Backup, devices: Devices, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, lang: LanguageAndTour, testfriend: TestFriendSettings, testnotify: NotificationTest, testlocation: LocationTest, relays: Relays, pictures: PictureServers };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', backup: 'Sicherung', devices: 'Geräte und Konten', leave: 'Abmelden und löschen', lang: 'Sprache und Tutorial', testfriend: 'Test-Freunde', testnotify: 'Benachrichtigung testen', testlocation: 'Standort testen', relays: 'Relays', pictures: 'Bildserver' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
