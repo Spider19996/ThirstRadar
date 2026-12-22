@@ -10,7 +10,7 @@ import { badgeInput, getEarned, getPinned, setPinned, type Earned } from '@/lib/
 import { useSession } from '@/lib/session';
 import { Funnel } from './Chevron';
 import { Shine, SILVER } from './Shine';
-import { Button, Card, Chip, Choices, Info, Input, T, Toggle, useColors } from '.';
+import { Button, Card, Chip, Choices, Info, Input, notice, T, Toggle, useColors } from '.';
 
 // The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
@@ -189,18 +189,17 @@ export function Badges({ log }: { log: LogEntry[] }) {
             </View>
             <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
           </View>
-          {/* With one level reached there is nothing to choose. */}
-          {effects.length > 1 && (
-            <>
-              <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Effekt')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                <Chip label={t('Automatisch')} selected={chosen === undefined} onPress={() => api.setBadges([wearing.icon])} />
-                {effects.map((b) => (
-                  <Chip key={b.rarity} label={DOTS[b.rarity]} selected={chosen === b.rarity} onPress={() => api.setBadges([wearing.icon, b.icon])} />
-                ))}
-              </View>
-            </>
-          )}
+          <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Effekt')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            <Chip label={t('Automatisch')} selected={chosen === undefined} onPress={() => api.setBadges([wearing.icon])} />
+            {/* Every colour is shown; those not reached in this series are greyed out. */}
+            {DOTS.map((dot, rarity) => {
+              const badge = effects.find((b) => b.rarity === rarity);
+              return (
+                <Chip key={dot} label={dot} dim={!badge} selected={chosen === rarity} onPress={() => (badge ? api.setBadges([wearing.icon, badge.icon]) : notice(t('Diese Stufe hast du bei diesem Abzeichen noch nicht.')))} />
+              );
+            })}
+          </View>
         </Card>
       )}
       {!list && !needle && !open && (

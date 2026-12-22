@@ -237,10 +237,12 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
 }
 
 /** Small action inside a card. With only an icon, `label` is what screen readers say. */
-export function Chip({ icon, label, onPress, selected, wide, color, testID }: {
+export function Chip({ icon, label, onPress, selected, wide, color, dim, testID }: {
   testID?: string; icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
   /** A filled button in this colour. */
   color?: string;
+  /** Greyed out, though a tap still says why. */
+  dim?: boolean;
 }) {
   const c = useColors();
   return (
@@ -252,7 +254,7 @@ export function Chip({ icon, label, onPress, selected, wide, color, testID }: {
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       style={({ pressed }) => ({
         flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: pressed ? 0.6 : 1,
+        backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: dim ? 0.3 : pressed ? 0.6 : 1,
       })}>
       {icon === '＋' ? (
         <Plus color={color ? '#fff' : selected ? c.onAccent : c.text} />

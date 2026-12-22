@@ -59,6 +59,7 @@ export const fr: Record<string, string> = {
   'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.': 'Le classement montre combien de fois tu es sorti avec qui. Le temps passé ensemble compte, pas la quantité.',
   'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.': 'Touche l’entonnoir : tu y changes le classement et la période.',
   'Effekt': 'Effet',
+  'Diese Stufe hast du bei diesem Abzeichen noch nicht.': 'Tu n’as pas encore ce niveau pour ce badge.',
   'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen. Auch den Namen einer früheren Stufe, und den Effekt wählst du aus den Stufen dieser Reihe, die du erreicht hast.': 'Les badges récompensent le temps passé ensemble et la variété, pas la quantité. Tu peux en porter un à côté de ton nom. Tu peux aussi choisir le nom d’un niveau précédent, et son effet parmi les niveaux de cette série que tu as atteints.',
   'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Touche la recherche : tu trouves chaque badge par nom ou objectif. Avec 📌, tu épingles celui que tu veux atteindre.',
   'Das Tutorial kannst du unter „Darstellung“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'Tu peux désactiver ou relancer le tutoriel sous « Apparence ». Il apparaît une fois par compte, sur tous tes appareils.',
