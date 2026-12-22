@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import { t } from '@/lib/i18n';
@@ -27,20 +27,44 @@ export function Loading({ text }: { text: string }) {
         <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{`🍻 ${title}`}</Text>
       </View>
       <Card tight>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={colors.accent} />
-          </View>
-          {/* Where there is nothing more to say, grey bars stand for the name and the line below it. */}
-          <View style={{ flex: 1, gap: 8 }}>
-            {text !== title ? (
-              <Text style={{ color: colors.text, fontSize: 14 }}>{text}</Text>
-            ) : (
-              ['55%', '80%'].map((width) => <View key={width} style={{ width: width as `${number}%`, height: 10, borderRadius: 5, backgroundColor: colors.dim, opacity: 0.3 }} />)
-            )}
-          </View>
+        <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Mug />
         </View>
       </Card>
+      {/* The line stands where the call does when nobody is out. */}
+      {text !== title && <Text style={{ color: colors.accent, fontSize: 17, lineHeight: 24, paddingVertical: 6, fontWeight: '800', textAlign: 'center' }}>{text}</Text>}
+    </View>
+  );
+}
+
+/** A mug that is being tapped, over and over. */
+function Mug() {
+  const colors = useColors();
+  const [fill] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(fill, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+        Animated.delay(400),
+        Animated.timing(fill, { toValue: 0, duration: 600, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [fill]);
+  const beer = fill.interpolate({ inputRange: [0, 1], outputRange: [6, 54] });
+  return (
+    <View style={{ width: 62, height: 76 }}>
+      <View style={{ position: 'absolute', right: 0, top: 26, width: 24, height: 34, borderWidth: 5, borderColor: colors.text, borderRadius: 12 }} />
+      <View style={{ width: 46, height: 66, marginTop: 10, borderWidth: 3, borderColor: colors.text, borderRadius: 8, backgroundColor: colors.card, overflow: 'hidden', justifyContent: 'flex-end' }}>
+        <Animated.View style={{ height: beer, backgroundColor: colors.accent }} />
+      </View>
+      {/* The foam rides on the beer and spills over the rim at the top. */}
+      <Animated.View style={{ position: 'absolute', left: 0, bottom: beer, flexDirection: 'row' }}>
+        {[14, 18, 16].map((size, i) => (
+          <View key={i} style={{ width: size, height: size, borderRadius: size / 2, marginLeft: i ? -2 : 1, marginBottom: i === 1 ? 0 : -2, backgroundColor: '#fff8e7' }} />
+        ))}
+      </Animated.View>
     </View>
   );
 }
