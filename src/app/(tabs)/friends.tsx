@@ -143,9 +143,7 @@ export default function Friends() {
           {f.state === 'friend' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
-              <Chip wide label={t('📖 Verlauf')} onPress={() => router.push({ pathname: '/friend/[id]', params: { id: f.id } })} />
-              {/* Without a number yet, the tap asks for it. */}
-              <Chip wide label="💬 WhatsApp" onPress={() => (f.phone ? Linking.openURL(whatsappUrl(f.phone)) : (setEditing(undefined), setNumber({ id: f.id, phone: '' })))} />
+              {f.phone && <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} />}
             </View>
           )}
         </Card>
@@ -156,13 +154,15 @@ export default function Friends() {
           <Pressable onPress={() => setMenu(undefined)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
             <Pressable style={{ backgroundColor: colors.card, borderRadius: 24, padding: 22, gap: 10, width: '100%', maxWidth: 360 }}>
               <T big>{menu.name}</T>
-              {/* Without a number, the button on the card sets one up. */}
-              {menu.state === 'friend' && menu.phone && (
-                <Button
-                  title={`💬 ${t('Nummer ändern')}`}
-                  secondary
-                  onPress={() => { setMenu(undefined); setEditing(undefined); setNumber({ id: menu.id, phone: `+${menu.phone}` }); }}
-                />
+              {menu.state === 'friend' && (
+                <>
+                  <Button title={t('📖 Verlauf')} secondary onPress={() => { setMenu(undefined); router.push({ pathname: '/friend/[id]', params: { id: menu.id } }); }} />
+                  <Button
+                    title={menu.phone ? `💬 ${t('Nummer ändern')}` : t('💬 WhatsApp einrichten')}
+                    secondary
+                    onPress={() => { setMenu(undefined); setEditing(undefined); setNumber({ id: menu.id, phone: menu.phone ? `+${menu.phone}` : '' }); }}
+                  />
+                </>
               )}
               {menu.state === 'friend' && (
                 <Button
