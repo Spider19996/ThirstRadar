@@ -35,7 +35,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # The network tests take most of the time. They are skipped when nothing they look at has changed
+      # since a build in which they passed.
+      - id: tested
+        uses: actions/cache@v6
+        with:
+          path: .tested
+          key: network-tests-${{ hashFiles('src/data/**', 'src/lib/**', 'tools/**', 'worker/**', 'tests/nostr.test.mjs', 'package-lock.json', '.github/workflows/web.yml') }}
+      - run: node --test $(ls tests/*.test.mjs | grep -v nostr)
+      - if: steps.tested.outputs.cache-hit != 'true'
+        run: node --test tests/nostr.test.mjs && mkdir -p .tested && date > .tested/passed
       - run: npx expo export -p web
         env:
           WEB_BASE: /${{ github.event.repository.name }}

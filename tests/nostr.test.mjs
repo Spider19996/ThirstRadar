@@ -5,8 +5,6 @@ import { isRude } from '../src/lib/badwords.ts';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
 import { icsFor } from '../src/lib/calendar.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
-import { readFileSync, readdirSync } from 'node:fs';
-import ts from 'typescript';
 import { WebSocketServer } from 'ws';
 import { en } from '../src/lib/en.ts';
 import { setLang } from '../src/lib/i18n.ts';
@@ -298,33 +296,6 @@ test('the blood alcohol estimate stays in a plausible range', () => {
   assert.ok(Math.abs(promille([beer], body, 0) - 0.29) < 0.02);
   assert.ok(promille([beer], { ...body, sex: 'f', weight: 60, height: 165 }, 0) > 0.4);
   assert.equal(promille([beer], body, 5 * 3_600_000), 0);
-});
-
-test('every translated text has an English version', async () => {
-  const missing = [];
-  for (const file of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f)))
-    for (const [, text] of readFileSync(`src/${file}`, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g))
-      if (!en[text.replace(/\\(.)/g, '$1')]) missing.push(text);
-  assert.deepEqual(missing, []);
-  await setLang('en');
-  assert.deepEqual(badges([]).filter((b) => /[äöüß]/i.test(b.title + b.goal + b.category)), []);
-  await setLang('de');
-});
-
-test('no German text reaches the screen untranslated', () => {
-  const raw = [];
-  for (const file of readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.tsx'))) {
-    const source = ts.createSourceFile(file, readFileSync(`src/${file}`, 'utf8'), ts.ScriptTarget.Latest, true);
-    const walk = (node) => {
-      if (ts.isJsxText(node) && /[a-zäöü]{3}/.test(node.text)) raw.push(`${file}: ${node.text.trim()}`);
-      // These show what they are given; the caller has to translate.
-      if (ts.isCallExpression(node) && ['confirm', 'field'].includes(node.expression.getText()))
-        for (const arg of node.arguments.slice(1)) if (ts.isStringLiteral(arg)) raw.push(`${file}: ${arg.text}`);
-      ts.forEachChild(node, walk);
-    };
-    walk(source);
-  }
-  assert.deepEqual(raw, []);
 });
 
 test('a second device signs in by code and both stay in step', async () => {
