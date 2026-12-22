@@ -43,8 +43,8 @@ import { meters, SPOT_RADIUS, spotKey, type Spot } from '@/lib/geo';
 import { Avatar } from '@/ui/Avatar';
 import { Map } from '@/ui/Map';
 
-const SECTIONS = { about: About, account: AccountMenu, backup: Backup, devices: Devices, invitecode: InviteCode, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, lang: LanguageAndTour, testfriend: TestFriendSettings, testnotify: NotificationTest, testlocation: LocationTest };
-const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', account: 'Konto und Sicherung', backup: 'Sicherung', devices: 'Geräte und Konten', invitecode: 'Einladungscode', leave: 'Abmelden und löschen', lang: 'Sprache und Tutorial', testfriend: 'Test-Freunde', testnotify: 'Benachrichtigung testen', testlocation: 'Standort testen' };
+const SECTIONS = { about: About, backup: Backup, devices: Devices, leave: Leave, spots: SpotsAndHome, profile: Me, look: Look, body: BodyData, drinks: DrinkStrength, privacy: Privacy, notify: Notifications, dev: Developer, lang: LanguageAndTour, testfriend: TestFriendSettings, testnotify: NotificationTest, testlocation: LocationTest };
+const TITLES: Record<string, string> = { spots: 'Meine Orte', profile: 'Name und Bild', look: 'Darstellung', body: 'Körperdaten', drinks: 'Getränke und Umdrehungen', privacy: 'Privatsphäre', notify: 'Benachrichtigungen', dev: 'Entwickler', about: 'Über DurstRadar', backup: 'Sicherung', devices: 'Geräte und Konten', leave: 'Abmelden und löschen', lang: 'Sprache und Tutorial', testfriend: 'Test-Freunde', testnotify: 'Benachrichtigung testen', testlocation: 'Standort testen' };
 
 export default function Settings() {
   const { section } = useLocalSearchParams<{ section: keyof typeof SECTIONS }>();
@@ -305,6 +305,9 @@ function Privacy() {
       <Group title={t('Dürfen Freunde deinen Verlauf sehen?')} info={t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}>
         <Toggle label={t('Freunde sehen meinen Verlauf')} on={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       </Group>
+      <Group title={t('Einladungscode')} info={t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}>
+        <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
+      </Group>
     </>
   );
 }
@@ -357,16 +360,6 @@ function About() {
   );
 }
 
-/** The way into the account pages: one short list instead of one long page. */
-function AccountMenu() {
-  return (
-    <>
-      <MenuGroup entries={[['backup', '💾', 'Sicherung', 'Schlüssel und Datei auf diesem Gerät'], ['devices', '📱', 'Geräte und Konten', 'PC anmelden, mehrere Konten']]} />
-      <MenuGroup entries={[['invitecode', '🎟️', 'Einladungscode'], ['leave', '🚪', 'Abmelden und löschen']]} />
-    </>
-  );
-}
-
 function Backup() {
   const me = useSession()!;
   const [backup, setBackup] = useState<string | null>(null);
@@ -411,15 +404,6 @@ function Devices() {
       <LinkDevice />
       <Accounts />
     </>
-  );
-}
-
-function InviteCode() {
-  const me = useSession()!;
-  return (
-    <Group title={t('Einladungscode')} info={t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}>
-      <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
-    </Group>
   );
 }
 
@@ -683,7 +667,7 @@ function Developer() {
   return (
     <>
       <Group title={t('Testmodus')} info={t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}>
-        <Toggle label={t('Eingeschaltet')} on={quiet} onPress={() => set(!quiet)} />
+        <Toggle label={t('Vor Freunden verbergen')} on={quiet} onPress={() => set(!quiet)} />
       </Group>
       <MenuGroup
         heading="Ausprobieren"
@@ -694,7 +678,7 @@ function Developer() {
         ]}
       />
       <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
-        <Toggle label={t('Eingeschaltet')} on={debugView} onPress={() => {
+        <Toggle label={t('Fehler anzeigen')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);
           else localStorage.setItem(DEBUG_KEY, '1');
           location.reload();

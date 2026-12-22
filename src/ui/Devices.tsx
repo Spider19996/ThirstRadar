@@ -49,7 +49,7 @@ export function ShowLinkCode() {
       <View style={{ backgroundColor: '#fff', padding: 12 }}>
         <QRCode value={code} size={220} />
       </View>
-      <T dim>{t('Öffne DurstRadar auf dem Handy: Profil → Konto und Sicherung → „Anderes Gerät anmelden“, und scanne diesen Code. Das Handy zeigt dir danach einen sechsstelligen Code.')}</T>
+      <T dim>{t('Öffne DurstRadar auf dem Handy: Profil → Geräte und Konten → „Anderes Gerät anmelden“, und scanne diesen Code. Das Handy zeigt dir danach einen sechsstelligen Code.')}</T>
       <Button title={t('Code kopieren')} secondary onPress={() => Clipboard.setStringAsync(code)} />
     </View>
   );
@@ -75,7 +75,21 @@ export function LinkDevice() {
     );
   };
   return (
-    <Group title={t('Am PC anmelden')} info={t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}>
+    <Group title={t('Andere Geräte')} info={t('Öffne auf dem anderen Gerät die Web-App und wähle „Mit dem Handy anmelden“. Dann tippe hier auf „Anderes Gerät anmelden“ und scanne den Code.')}>
+      {!!pin && (
+        <>
+          <T big>{showPin(pin)}</T>
+          <T dim>{t('Tippe diesen Code am neuen Gerät ein.')}</T>
+        </>
+      )}
+      <Button title={open ? t('Abbrechen') : t('📷 Anderes Gerät anmelden')} secondary={open} onPress={() => setOpen(!open)} />
+      {open && (
+        <>
+          <Scanner onCode={send} />
+          <Input placeholder={t('Oder den Code hier einfügen')} value={typed} onChangeText={setTyped} autoCapitalize="none" />
+          <Button title={t('Weiter')} onPress={() => send(typed)} />
+        </>
+      )}
       <Button
         title={t('🚪 Alle anderen Geräte abmelden')}
         secondary
@@ -91,20 +105,6 @@ export function LinkDevice() {
           )
         }
       />
-      {!!pin && (
-        <>
-          <T big>{showPin(pin)}</T>
-          <T dim>{t('Tippe diesen Code am neuen Gerät ein.')}</T>
-        </>
-      )}
-      <Button title={open ? t('Abbrechen') : t('📷 Anderes Gerät anmelden')} secondary onPress={() => setOpen(!open)} />
-      {open && (
-        <>
-          <Scanner onCode={send} />
-          <Input placeholder={t('Oder den Code hier einfügen')} value={typed} onChangeText={setTyped} autoCapitalize="none" />
-          <Button title={t('Weiter')} onPress={() => send(typed)} />
-        </>
-      )}
     </Group>
   );
 }

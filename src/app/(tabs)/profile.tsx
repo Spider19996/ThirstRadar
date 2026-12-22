@@ -44,15 +44,19 @@ export default function ProfileScreen() {
       ])}
       {group('Freunde', [
         ['notify', '🔔', 'Benachrichtigungen', 'Wann, von wem und mit welchem Ton'],
-        ['privacy', '🔒', 'Privatsphäre', 'Was Freunde sehen und wie lange'],
+        ['privacy', '🔒', 'Privatsphäre', 'Was Freunde sehen, Einladungscode'],
       ])}
       {group('App', [
         ['look', '🎨', 'Darstellung', 'Farben, Bilder und Effekte'],
-        ['lang', '🌍', 'Sprache und Tutorial'],
-        ['about', 'ℹ️', 'Über DurstRadar'],
+        ['lang', '🌍', 'Sprache und Tutorial', 'Sprache der App und Einführung'],
+        ['about', 'ℹ️', 'Über DurstRadar', 'Lizenz und verwendete Arbeiten'],
         ...(dev ? ([['dev', '🛠️', 'Entwickler', 'Testmodus und Test-Freunde']] as MenuEntry[]) : []),
       ])}
-      {group('Konto', [['account', '🔑', 'Konto und Sicherung', 'Schlüssel, Geräte, Einladungscode, Abmelden']])}
+      {group('Konto', [
+        ['backup', '🔑', 'Sicherung', 'Schlüssel und Datei auf diesem Gerät'],
+        ['devices', '📱', 'Geräte und Konten', 'PC anmelden, mehrere Konten'],
+        ['leave', '🚪', 'Abmelden und löschen', 'Von diesem Gerät oder ganz'],
+      ])}
       {/* As on Android: seven taps on this text open the developer menu. */}
       <Pressable
         onPress={async () => {
