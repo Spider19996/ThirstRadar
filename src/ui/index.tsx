@@ -2,6 +2,7 @@
 import { t } from '@/lib/i18n';
 import { useEffectsOff } from '@/lib/effects';
 import { useTheme } from '@/lib/theme';
+import { randomToast } from '@/lib/toasts';
 import { useContentWidth, useWide } from './layout';
 import { Shine } from './Shine';
 import * as Clipboard from 'expo-clipboard';
@@ -27,42 +28,52 @@ let showNotice: (text: string) => void = () => {};
 /** A short note that vanishes by itself: no button, nothing to copy. */
 export const notice = (text: string) => showNotice(text);
 
-let showCheer: (icon: string) => void = () => {};
-/** Says that something was saved: the drink pops up, the phone buzzes and a note says what happened. */
-export function celebrate(icon: string, text: string) {
+let showCheer: (icon: string, word?: string) => void = () => {};
+/** Says that something was saved: the drink pops up and the phone buzzes. Below it a toast from somewhere in the world, or with `text` a note that says what happened. */
+export function celebrate(icon: string, text?: string) {
   navigator.vibrate?.(40);
-  showCheer(icon);
-  showNotice(text);
+  showCheer(icon, text ? undefined : randomToast());
+  if (text) showNotice(text);
 }
 
 /** A big emoji that pops up in the middle and floats away; nothing with effects switched off. */
 function Cheer() {
   const off = useEffectsOff();
-  const [shown, setShown] = useState<{ icon: string; n: number }>();
+  const c = useColors();
+  const [shown, setShown] = useState<{ icon: string; word?: string; n: number }>();
   const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    showCheer = (icon) => setShown((last) => ({ icon, n: (last?.n ?? 0) + 1 }));
+    showCheer = (icon, word) => setShown((last) => ({ icon, word, n: (last?.n ?? 0) + 1 }));
   }, []);
   useEffect(() => {
     if (!shown) return;
     progress.setValue(0);
-    Animated.timing(progress, { toValue: 1, duration: 1200, useNativeDriver: false }).start(({ finished }) => finished && setShown(undefined));
+    Animated.timing(progress, { toValue: 1, duration: shown.word ? 2200 : 1200, useNativeDriver: false }).start(({ finished }) => finished && setShown(undefined));
   }, [shown, progress]);
   if (!shown || off) return null;
   return (
     <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', zIndex: 10000, pointerEvents: 'none' }}>
-      <Animated.Text
+      <Animated.View
         style={{
-          fontSize: 110,
+          alignItems: 'center',
+          paddingHorizontal: 16,
           opacity: progress.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [
-            { translateY: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [40, 0, -120] }) },
-            { scale: progress.interpolate({ inputRange: [0, 0.2, 0.35, 1], outputRange: [0.3, 1.25, 1, 1] }) },
-            { rotate: progress.interpolate({ inputRange: [0, 0.25, 0.4, 0.55, 1], outputRange: ['0deg', '-12deg', '10deg', '0deg', '0deg'] }) },
-          ],
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [40, 0, -120] }) }],
         }}>
-        {shown.icon}
-      </Animated.Text>
+        <Animated.Text
+          style={{
+            fontSize: 110,
+            transform: [
+              { scale: progress.interpolate({ inputRange: [0, 0.2, 0.35, 1], outputRange: [0.3, 1.25, 1, 1] }) },
+              { rotate: progress.interpolate({ inputRange: [0, 0.25, 0.4, 0.55, 1], outputRange: ['0deg', '-12deg', '10deg', '0deg', '0deg'] }) },
+            ],
+          }}>
+          {shown.icon}
+        </Animated.Text>
+        {!!shown.word && (
+          <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', textAlign: 'center', textShadowColor: c.bg, textShadowRadius: 12 }}>{shown.word}</Text>
+        )}
+      </Animated.View>
     </View>
   );
 }

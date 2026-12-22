@@ -1825,7 +1825,6 @@ export const es: Record<string, string> = {
   'Die App versucht es von selbst weiter, sobald du online bist.': 'La app lo vuelve a intentar sola cuando tengas conexión.',
   'Jetzt versuchen': 'Intentar ahora',
   'Verwerfen': 'Descartar',
-  'Prost! Deine Freunde wissen Bescheid.': '¡Salud! Tus amigos ya lo saben.',
   'Änderung gespeichert.': 'Cambio guardado.',
   '{drink} eingetragen.': '{drink} anotado.',
   '{n}× {drink} eingetragen.': '{n}× {drink} anotados.',

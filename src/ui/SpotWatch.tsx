@@ -50,7 +50,7 @@ function Arrived({ spot, test, close }: { spot: Spot; test: boolean; close: () =
                 }
                 const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
                 await api.checkIn({ drink, place: spot.name, position: { lat: spot.lat, lng: spot.lng }, hours });
-                celebrate(drinkIcon(drink), t('Prost! Deine Freunde wissen Bescheid.'));
+                celebrate(drinkIcon(drink));
                 close();
                 await addSip(drink);
                 await AsyncStorage.setItem('usualDrink', drink);

@@ -325,7 +325,7 @@ export default function Home() {
                 }
                 const hours = Number(await AsyncStorage.getItem('visibleHours')) || 2;
                 await act(api.checkIn({ drink, place: placeName, position, hours }));
-                celebrate(drinkIcon(drink), t('Prost! Deine Freunde wissen Bescheid.'));
+                celebrate(drinkIcon(drink));
                 await addSip(drink);
                 setCounted((n) => n + 1);
                 await AsyncStorage.setItem('usualDrink', drink);

@@ -1825,7 +1825,6 @@ export const it: Record<string, string> = {
   'Die App versucht es von selbst weiter, sobald du online bist.': 'L’app riprova da sola appena sei online.',
   'Jetzt versuchen': 'Riprova ora',
   'Verwerfen': 'Scarta',
-  'Prost! Deine Freunde wissen Bescheid.': 'Cin cin! I tuoi amici lo sanno.',
   'Änderung gespeichert.': 'Modifica salvata.',
   '{drink} eingetragen.': '{drink} registrato.',
   '{n}× {drink} eingetragen.': '{n}× {drink} registrati.',

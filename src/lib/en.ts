@@ -1827,7 +1827,6 @@ export const en: Record<string, string> = {
   'Die App versucht es von selbst weiter, sobald du online bist.': 'The app retries by itself once you are online.',
   'Jetzt versuchen': 'Try now',
   'Verwerfen': 'Discard',
-  'Prost! Deine Freunde wissen Bescheid.': 'Cheers! Your friends know.',
   'Änderung gespeichert.': 'Change saved.',
   '{drink} eingetragen.': '{drink} logged.',
   '{n}× {drink} eingetragen.': '{n}× {drink} logged.',

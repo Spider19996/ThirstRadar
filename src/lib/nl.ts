@@ -1825,7 +1825,6 @@ export const nl: Record<string, string> = {
   'Die App versucht es von selbst weiter, sobald du online bist.': 'De app probeert het zelf opnieuw zodra je online bent.',
   'Jetzt versuchen': 'Nu proberen',
   'Verwerfen': 'Verwijderen',
-  'Prost! Deine Freunde wissen Bescheid.': 'Proost! Je vrienden weten het.',
   'Änderung gespeichert.': 'Wijziging opgeslagen.',
   '{drink} eingetragen.': '{drink} toegevoegd.',
   '{n}× {drink} eingetragen.': '{n}× {drink} toegevoegd.',
