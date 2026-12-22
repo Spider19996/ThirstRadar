@@ -31,7 +31,7 @@ export default function TabsLayout() {
       // App icon and name, with the page behind it.
       headerTitle: ({ children }) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Image source={require('../../../assets/images/logo.png')} style={{ width: 30, height: 30 }} />
+          <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 30, height: 30 }} />
           <Text numberOfLines={1} style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{t('DurstRadar')}</Text>
           <Text numberOfLines={1} style={{ color: c.dim, fontSize: 16 }}>· {children}</Text>
         </View>

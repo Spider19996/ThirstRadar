@@ -8,7 +8,8 @@ import { Pressable, Text, View } from 'react-native';
 import { api } from '@/data';
 import type { Post } from '@/data/types';
 import { forgetPicture } from '@/lib/blossom';
-import { locale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { dateTime } from '@/lib/dates';
 import { useSession } from '@/lib/session';
 import { discardUpload, queueUpload, retryUpload, uploadBytes, useUploads, type Upload } from '@/lib/uploads';
 import { useData } from '@/lib/useData';
@@ -19,8 +20,6 @@ import { Button, Card, Chip, confirm, Input, showError, T, useColors } from '.';
 /** The longer side of a posted picture: as sharp as a phone screen can show, and still quick to load. */
 const MAX_SIDE = 2048;
 const load = () => api.feed();
-const when = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-
 /** A picture from the device, made smaller if it is larger than needed and re-encoded, which drops its metadata. */
 async function shrink(uri: string) {
   const image = await new Promise<HTMLImageElement>((done, fail) => {
@@ -133,7 +132,7 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
         <Avatar data={post.avatar} size={32} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>{post.mine ? t('Du') : post.name}</Text>
-          <Text style={{ color: colors.dim, fontSize: 12 }}>{when(post.at)}</Text>
+          <Text style={{ color: colors.dim, fontSize: 12 }}>{dateTime(post.at)}</Text>
         </View>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('Bild vergrößern')} onPress={() => setBig(!big)}>

@@ -7,15 +7,14 @@ import { api } from '@/data';
 import type { Meetup, RsvpKind } from '@/data/types';
 import { addToCalendar } from '@/lib/calendar';
 import { navigateTo } from '@/lib/device';
-import { locale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { dateTime } from '@/lib/dates';
 import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, T, useColors } from '.';
 
 const load = () => api.meetups();
 const ANSWERS: [RsvpKind, string][] = [['yes', '✓ Komme'], ['maybe', '🤔 Vielleicht'], ['no', '✕ Nein']];
 const ICON: Record<RsvpKind, string> = { yes: '✓', maybe: '🤔', no: '✕' };
-const when = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-
 export function Meetups() {
   const [list, reload] = useData<Meetup[]>(load, []);
   const colors = useColors();
@@ -37,7 +36,7 @@ export function Meetups() {
         return (
           <Card key={m.key}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{m.title}</Text>
-            <Text style={{ color: colors.dim, fontSize: 13 }}>{[when(m.startsAt), m.place && `📍 ${m.place}`, m.mine ? t('von dir') : t('von {name}', { name: m.hostName })].filter(Boolean).join(' · ')}</Text>
+            <Text style={{ color: colors.dim, fontSize: 13 }}>{[dateTime(m.startsAt), m.place && `📍 ${m.place}`, m.mine ? t('von dir') : t('von {name}', { name: m.hostName })].filter(Boolean).join(' · ')}</Text>
             {m.rsvps.length > 0 && (
               <Text style={{ color: colors.text, fontSize: 14 }}>{m.rsvps.map((r) => `${ICON[r.kind]} ${r.mine ? t('Du') : r.name}`).join('  ')}</Text>
             )}

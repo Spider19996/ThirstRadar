@@ -1,34 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { locale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
-import { navigateTo } from '@/lib/device';
+import { dateTime } from '@/lib/dates';
 import { drinkIcon } from '@/lib/drinks';
-import { mapHtml } from '@/lib/mapHtml';
 import { lasted } from '@/lib/stats';
 import { setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
-import { useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Button, Card, Chip, confirm, Info, Screen, T, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
-import { Map } from '@/ui/Map';
+import { BottomTabs } from '@/ui/BottomTabs';
+import { DrinkMap } from '@/ui/DrinkMap';
 import { Ranking } from '@/ui/Ranking';
 
 const VIEWS = ['Verlauf', 'Karte', 'Rangliste', 'Abzeichen'] as const;
 const VIEW_ICONS = { Verlauf: '🕘', Karte: '📍', Rangliste: '🏆', Abzeichen: '🏅' } as const;
-const when = (at: number) =>
-  new Date(at).toLocaleString(locale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export default function History() {
   const colors = useColors();
   const [view, setView] = useView<(typeof VIEWS)[number]>('history', 'Verlauf');
-  const wide = useWide();
   const loaded = useRef(false);
   // The last page you opened here comes back at the next start.
   useEffect(() => {
@@ -48,33 +44,21 @@ export default function History() {
       return () => setSubpage('');
     }, [view]),
   );
-  const choose = setView;
   const [{ log, friends }, reload] = useData<{ log: LogEntry[]; friends: Friend[] }>(load, { log: [], friends: [] });
   const entries = [...log].sort((a, b) => b.at - a.at);
   const names = (ids: string[]) => friends.filter((f) => ids.includes(f.id)).map((f) => f.name).join(', ');
-  // At the bottom, where a thumb reaches, and drawn like the bar below it.
-  const tabs = wide ? null : (
-    <View testID="tour-views" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
-      {VIEWS.map((v) => (
-        <Pressable key={v} testID={`tour-tab-history-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => choose(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
-          <Text style={{ fontSize: 20 }}>{VIEW_ICONS[v]}</Text>
-          <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(v)}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+  const tabs = <BottomTabs testID="tour-views" tabID="tour-tab-history" tabs={VIEWS.map((v) => [v, VIEW_ICONS[v], v] as const)} value={view} onChange={setView} />;
 
   if (view === 'Karte') {
-    const markers = entries.flatMap((e) => (e.position ? [{ ...e.position, icon: drinkIcon(e.drink), label: `${t(e.drink)} · ${when(e.at)}` }] : []));
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {markers.length === 0 && (
+        {!entries.some((e) => e.position) && (
           <View style={{ padding: 12 }}>
             <T dim>{t('Noch kein Eintrag mit Ort.')}</T>
           </View>
         )}
         <View testID="tour-map" style={{ flex: 1 }}>
-          <Map html={mapHtml(markers, undefined, { navigate: true })} onPick={navigateTo} />
+          <DrinkMap entries={entries} />
         </View>
         {tabs}
       </View>
@@ -102,7 +86,7 @@ export default function History() {
                     {drinkIcon(e.drink)} {t(e.drink)}{e.place ? ` · ${e.place}` : ''}
                   </Text>
                   <Text style={{ color: colors.dim, fontSize: 13 }}>
-                    {when(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}{names(e.with) ? ` · ${t('mit {names}', { names: names(e.with) })}` : ''}
+                    {dateTime(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}{names(e.with) ? ` · ${t('mit {names}', { names: names(e.with) })}` : ''}
                   </Text>
                 </View>
                 <Chip icon="✏️" label={t('Eintrag bearbeiten')} onPress={() => router.push({ pathname: '/entry', params: { key: e.key } })} />
@@ -110,7 +94,7 @@ export default function History() {
                   icon="✕"
                   label={t('Eintrag löschen')}
                   onPress={() =>
-                    confirm(t('Eintrag löschen?'), t('{what} wird endgültig gelöscht.', { what: `${t(e.drink)}, ${when(e.at)}` }), t('Löschen'), async () => {
+                    confirm(t('Eintrag löschen?'), t('{what} wird endgültig gelöscht.', { what: `${t(e.drink)}, ${dateTime(e.at)}` }), t('Löschen'), async () => {
                       await api.deleteEntry(e.key);
                       await reload();
                     })

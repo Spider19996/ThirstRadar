@@ -96,6 +96,8 @@ for (const o of own) {
 }
 if (focus) map.setView(focus, 17);
 else if (markers.length) map.fitBounds(markers.map((m) => [m.lat, m.lng]), { padding: [60, 60], maxZoom: 16 });
+// Nobody is out: your own places, or else where you are.
+else if (own.length) map.fitBounds(own.map((o) => [o.lat, o.lng]), { padding: [60, 60], maxZoom: 16 });
 else if (${!!me}) map.setView(${JSON.stringify(me ? [me.lat, me.lng] : null)}, 15);
 else map.setView([51.2, 10.4], 6);
 // Where you are, as a blue pin that stands apart from the drinks.

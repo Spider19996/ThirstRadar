@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -18,10 +19,23 @@ test('every language has every text, with the same {placeholders}', () => {
   }
 });
 
-test('the chosen language is used, English fills what is missing', () => {
-  setLang('fr');
+test('the chosen language is used, unknown texts stay as they are', async () => {
+  await setLang('fr');
   assert.equal(t('Freunde'), fr['Freunde']);
   assert.equal(t('Eigener Name {name}', { name: 'X' }), 'Eigener Name X');
-  setLang('de');
+  await setLang('de');
   assert.equal(t('Freunde'), 'Freunde');
+  // Whoever chooses twice in a row gets the last one.
+  await Promise.all([setLang('it'), setLang('nl')]);
+  assert.equal(t('Freunde'), nl['Freunde']);
+});
+
+test('what the app is made of is named in every language', async () => {
+  const page = await readFile(new URL('../src/ui/settings/About.tsx', import.meta.url), 'utf8');
+  const credits = page.slice(page.indexOf('const CREDITS'), page.indexOf('];\n', page.indexOf('const CREDITS')));
+  const german = [...credits.matchAll(/'([^']*)'/g)].map((m) => m[1]).filter((s) => / und |[äöüß„]|\((?!Expo|ODbL)/i.test(s) && !s.startsWith('http'));
+  assert.ok(german.length > 15);
+  await setLang('en');
+  for (const text of german) assert.notEqual(t(text), text);
+  await setLang('de');
 });

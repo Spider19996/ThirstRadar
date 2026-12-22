@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { locale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { clock } from '@/lib/dates';
 import * as Linking from 'expo-linking';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
@@ -8,7 +9,7 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { api } from '@/data';
-import type { Checkin, Friend, Position, ResponseKind } from '@/data/types';
+import type { Checkin, Friend, Position } from '@/data/types';
 import { currentPosition, keepPlace, lastPlace, lastPosition, type Place } from '@/lib/device';
 import { drinkIcon } from '@/lib/drinks';
 import { useEffectsOff } from '@/lib/effects';
@@ -42,7 +43,6 @@ const RED = '#ef4444';
 
 const JOIN = '🥲 Trinkst du immer alleine?';
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** Your round as text, for any other app. The spot on the map stays out of it. */
 async function shareStatus(c: Checkin, names: string[]) {
@@ -50,7 +50,7 @@ async function shareStatus(c: Checkin, names: string[]) {
     t('🍻 Ich trinke gerade {drink}', { drink: t(c.drink) }),
     c.place ? `📍 ${c.place}` : '',
     names.length ? t('👥 mit {names}', { names: names.join(', ') }) : '',
-    t('🕒 seit {time} Uhr', { time: time(c.createdAt) }),
+    t('🕒 seit {time} Uhr', { time: clock(c.createdAt) }),
     process.env.EXPO_PUBLIC_WEB_URL ?? '',
   ].filter(Boolean).join('\n');
   if (!navigator.share) {
@@ -222,7 +222,7 @@ export default function Home() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
                   {mine ? t('Du') : c.userName}
-                  <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${time(c.createdAt)})`}</Text>
+                  <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${clock(c.createdAt)})`}</Text>
                 </Text>
                 {!!wornLabel(c.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(c.badges, have)!; explain(story.title, story.text); }} style={{ color: wornColor(c.badges, have) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges, have), textShadowRadius: !noEffects && (wornEffect(c.badges, have)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>

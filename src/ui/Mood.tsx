@@ -6,14 +6,14 @@ import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
-import { locale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { clock } from '@/lib/dates';
 import { useData } from '@/lib/useData';
 import { Card, Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
 
 const load = () => api.moods();
 
-const until = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** The heading of the list below, with your mood as a small button beside it. */
 export function Mood({ title, children, onOpen }: { title: string; children?: ReactNode; /** Called when the mood menu opens, so that the page can close its other menu. */ onOpen?: () => unknown }) {
@@ -48,14 +48,14 @@ export function Mood({ title, children, onOpen }: { title: string; children?: Re
         <Pressable
           testID="tour-mood"
           accessibilityRole="button"
-          accessibilityLabel={mine ? t('Deine Stimmung: {mood} bis {time} Uhr', { mood: mine.emoji, time: until(mine.until) }) : t('🙂 Stimmung zeigen')}
+          accessibilityLabel={mine ? t('Deine Stimmung: {mood} bis {time} Uhr', { mood: mine.emoji, time: clock(mine.until) }) : t('🙂 Stimmung zeigen')}
           accessibilityState={{ expanded: open }}
           onPress={() => {
             if (!open) onOpen?.();
             setOpen(!open);
           }}
           style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${until(mine.until)}` : '🙂'}</Text>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${clock(mine.until)}` : '🙂'}</Text>
           {!mine && <Plus size={13} color={colors.text} />}
         </Pressable>
       </View>

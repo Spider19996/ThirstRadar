@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Only you see this. It is never shared and never rewarded.
 import { locale, t } from '@/lib/i18n';
+import { clock } from '@/lib/dates';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -33,7 +34,7 @@ export function Promille({ changed }: { changed: number }) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T>
             {`≈ ${value.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`}
-            {sober ? ` ${t('(nüchtern gegen {time} Uhr)', { time: new Date(sober).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}` : ''}
+            {sober ? ` ${t('(nüchtern gegen {time} Uhr)', { time: clock(sober) })}` : ''}
           </T>
           <T dim>{open ? '▾' : '▸'}</T>
         </Pressable>
@@ -57,7 +58,6 @@ export function Promille({ changed }: { changed: number }) {
 }
 
 const HEIGHT = 110;
-const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 const permille = (v: number) => `${v.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`;
 
 /** From the first drink until sober: solid up to now, dashed for what is still to come. Touch it to read any time. */

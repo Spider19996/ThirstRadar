@@ -5,7 +5,7 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } fr
 import { useEffect, useRef, useState } from 'react';
 
 import { registerForPush } from '@/lib/device';
-import { useLangChoice } from '@/lib/language';
+import { useLangChoice, useLangReady } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
 import { keepAppFiles } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -24,6 +24,7 @@ function Screens() {
   const ready = !!profile?.ageOk && !!profile.name;
   const userId = profile?.id;
   const language = useLangChoice();
+  const speaks = useLangReady();
   const [landing, setLanding] = useState(() => !!invitedBy && inPhoneBrowser());
   // Signing up first would lose the invitation, so it is opened again afterwards.
   const invite = useRef(invitedBy);
@@ -51,7 +52,7 @@ function Screens() {
     [],
   );
 
-  if (profile === undefined) return null;
+  if (profile === undefined || !speaks) return null;
   if (landing) return <InviteLanding onStay={() => setLanding(false)} />;
   // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
   return (

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const root = process.argv[2] ?? '.';
 const source = `data:image/jpeg;base64,${readFileSync(`${root}/assets/logo-source.jpg`).toString('base64')}`;
-const navy = '#111929', amber = '#f2a900';
+const navy = '#111929';
 
 // Pin: head radius 388 around (512, 400), tip near the bottom edge.
 const pin = 'M512 1012C512 1012 124 660 124 400A388 388 0 0 1 900 400C900 660 512 1012 512 1012Z';
@@ -19,24 +19,14 @@ const art = `<defs>
 <path d="${pin}" fill="${navy}"/>
 <g mask="url(#head)"><image href="${source}" width="1024" height="1024" transform="translate(512 400) scale(${scale}) translate(-512 -445)"/></g>`;
 
-// Themed icons get one colour only: the pin with two tilted glasses cut out.
-const glass = 'M-70-190H70L48 40L62 190H-62L-48 40Z';
-const mono = `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path d="${pin}" fill="#fff"/>
-<path d="${glass}" transform="translate(398 420) rotate(14)"/><path d="${glass}" transform="translate(626 420) rotate(-14)"/></mask>
-<rect width="1024" height="1024" fill="#fff" mask="url(#m)"/>`;
-
-const svg = (inner, bg, s = 1) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}<g transform="translate(512 512) scale(${s}) translate(-512 -512)">${inner}</g></svg>`;
+const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${inner}</svg>`;
 const png = (name, s, size) =>
   writeFileSync(`${root}/assets/images/${name}`, new Resvg(s, { fitTo: { mode: 'width', value: size } }).render().asPng());
 
-png('icon.png', svg(art, amber, 0.96), 1024);
-png('favicon.png', svg(art, null), 96);
-png('logo.png', svg(art, null), 1024);
-png('splash-icon.png', svg(art, null), 512);
-// Android crops adaptive icons to the middle two thirds; this is the largest pin that survives a round mask.
-png('android-icon-foreground.png', svg(art, null, 0.68), 1024);
-png('android-icon-monochrome.png', svg(mono, null, 0.68), 1024);
+png('favicon.png', svg(art), 96);
+png('logo.png', svg(art), 1024);
+// The app itself shows a small copy, sharp enough for its largest use (220 points on a phone with three pixels each):
+// magick assets/images/logo.png -resize 660x660 -quality 86 -define webp:alpha-quality=95 assets/images/logo-app.webp
 
 // Icons of the installed web app: the glasses alone on a full-bleed navy square, so that whatever mask
 // the launcher cuts (circle, squircle, square) leaves nothing but the picture. The maskable one keeps
@@ -52,4 +42,5 @@ const pub = (name, s, size) =>
 pub('icon-maskable.png', 1.8, 512);
 pub('icon-512.png', 2, 512);
 pub('icon-192.png', 2, 192);
-pub('icon.png', 2, 1024);
+// The home screen of an iPhone asks for exactly this size.
+pub('icon.png', 2, 180);

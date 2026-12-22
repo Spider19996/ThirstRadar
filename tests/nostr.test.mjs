@@ -17,7 +17,7 @@ import { atOneSpot, linkTogether, withCompany } from '../src/lib/together.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { startRelay } from '../tools/test-relay.mjs';
 
-setLang('de');
+await setLang('de');
 const relay = startRelay(7799);
 after(() => setTimeout(() => process.exit(), 100));
 
@@ -290,15 +290,15 @@ test('the blood alcohol estimate stays in a plausible range', () => {
   assert.equal(promille([beer], body, 5 * 3_600_000), 0);
 });
 
-test('every translated text has an English version', () => {
+test('every translated text has an English version', async () => {
   const missing = [];
   for (const file of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f)))
     for (const [, text] of readFileSync(`src/${file}`, 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g))
       if (!en[text.replace(/\\(.)/g, '$1')]) missing.push(text);
   assert.deepEqual(missing, []);
-  setLang('en');
+  await setLang('en');
   assert.deepEqual(badges([]).filter((b) => /[äöüß]/i.test(b.title + b.goal + b.category)), []);
-  setLang('de');
+  await setLang('de');
 });
 
 test('no German text reaches the screen untranslated', () => {

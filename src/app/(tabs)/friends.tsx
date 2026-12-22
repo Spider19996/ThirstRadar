@@ -13,11 +13,12 @@ import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
-import { useContentWidth, useWide } from '@/ui/layout';
+import { useContentWidth } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { canPickContact, pickContactNumber, whatsappUrl } from '@/lib/whatsapp';
-import { Button, Card, Chip, confirm, explain, Input, notice, Plus, Screen, T, useColors } from '@/ui';
+import { Button, Card, Chip, confirm, explain, Input, notice, Screen, T, useColors } from '@/ui';
 import { Avatar } from '@/ui/Avatar';
+import { BottomTabs } from '@/ui/BottomTabs';
 import { Invite } from '@/ui/Invite';
 
 export default function Friends() {
@@ -30,7 +31,6 @@ export default function Friends() {
   const noEffects = useEffectsOff();
   // Friends, and adding one: two views of their own, as in the log.
   const [view, setView] = useView<'list' | 'add'>('friends', 'list');
-  const wide = useWide();
   const contentWidth = useContentWidth();
   useFocusEffect(
     useCallback(() => {
@@ -46,16 +46,8 @@ export default function Friends() {
 
   if (!loaded) return <Screen><T dim>{t('Lädt …')}</T></Screen>;
 
-  // At the bottom, where a thumb reaches, and drawn like the bar of the log.
-  const tabs = wide ? null : (
-    <View testID="tour-friend-tabs" accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.card, paddingTop: 6, paddingBottom: 4 }}>
-      {([['list', '👥', 'Freunde'], ['add', '＋', 'Freund hinzufügen']] as const).map(([v, icon, label]) => (
-        <Pressable key={v} testID={`tour-tab-friends-${v}`} accessibilityRole="tab" accessibilityState={{ selected: v === view }} onPress={() => setView(v)} style={{ flex: 1, alignItems: 'center', gap: 2, opacity: v === view ? 1 : 0.55 }}>
-          {icon === '＋' ? <View style={{ height: 27, justifyContent: 'center' }}><Plus color={colors.text} /></View> : <Text style={{ fontSize: 20 }}>{icon}</Text>}
-          <Text style={{ color: colors.text, fontSize: 11, fontWeight: v === view ? '700' : '400' }}>{t(label)}</Text>
-        </Pressable>
-      ))}
-    </View>
+  const tabs = (
+    <BottomTabs testID="tour-friend-tabs" tabID="tour-tab-friends" tabs={[['list', '👥', 'Freunde'], ['add', '＋', 'Freund hinzufügen']]} value={view} onChange={setView} />
   );
 
   if (view === 'add')

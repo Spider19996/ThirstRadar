@@ -23,7 +23,7 @@ export default function MapScreen() {
   const wanted = checkins.find((c) => c.id === focus)?.userId;
   const target = people.find((p) => p.userId === wanted)?.position;
   const markers = people.flatMap((p) => (p.position ? [{ ...p.position, name: p.name, drink: p.drink }] : []));
-  // Every visit starts the view afresh: everybody who is out, or else where you are.
+  // Every visit starts the view afresh: everybody who is out, or else your own places, or else where you are.
   const [visit, setVisit] = useState(0);
   const [me, setMe] = useState<Position>();
   const [own, setOwn] = useState<(Position & { name: string; icon: string; home?: boolean })[]>([]);

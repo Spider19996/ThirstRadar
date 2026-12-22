@@ -19,7 +19,7 @@ export default function SignIn() {
 
   return (
     <Screen>
-      <Image source={require('@/assets/images/logo.png')} style={{ width: 220, height: 220, alignSelf: 'center' }} />
+      <Image source={require('@/assets/images/logo-app.webp')} style={{ width: 220, height: 220, alignSelf: 'center' }} />
       <View style={{ alignItems: 'center', gap: 4 }}>
         <T big>{t('DurstRadar')}</T>
         <T dim>{t('Sehen, wer Durst hat.')}</T>

@@ -40,7 +40,7 @@ export default function Onboarding() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <Image source={require('@/assets/images/logo.png')} style={{ width: 120, height: 120 }} />
+        <Image source={require('@/assets/images/logo-app.webp')} style={{ width: 120, height: 120 }} />
         <T big>{t('DurstRadar')}</T>
         <T dim>{t('Willkommen')}</T>
         <T big>{t('Wie heißt du?')}</T>
