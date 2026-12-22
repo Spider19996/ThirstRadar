@@ -5,21 +5,16 @@ import { flag, fourOClock } from '@/lib/four';
 import { locale, t } from '@/lib/i18n';
 import { Card, useColors } from '.';
 
+// Which of the countries showing the same time: drawn once, and kept until the page is loaded again.
+const pick = Math.random();
+
 /** Nobody is out yet: comfort for the first one, however early it is here. */
 export function Nobody() {
   const c = useColors();
   const [now, setNow] = useState(() => new Date());
-  // Another place every minute, where several show that time.
-  const [pick, setPick] = useState(Math.random);
+  // The clock runs on; the country only changes when another one gets closer to four.
   useEffect(() => {
-    let minute = new Date().getMinutes();
-    const timer = setInterval(() => {
-      const next = new Date();
-      if (next.getMinutes() === minute) return;
-      minute = next.getMinutes();
-      setPick(Math.random());
-      setNow(next);
-    }, 1000);
+    const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
   const there = fourOClock(now, pick, locale());
