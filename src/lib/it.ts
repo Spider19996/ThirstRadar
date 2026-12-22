@@ -1963,7 +1963,7 @@ export const it: Record<string, string> = {
   'Test-Freund entfernen': 'Rimuovi l’amico di prova',
   'Noch niemand.': 'Ancora nessuno.',
   'Egal, wie spät es in Deutschland ist,': 'Non importa che ore siano in Germania,',
-  'irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'da qualche parte sono sempre già le quattro, p. es. a {place} – {time}.',
+  'irgendwo ist’s immer schon vier.': 'da qualche parte sono sempre già le quattro.',
   'Mach den Anfang!': 'Comincia tu!',
   'Worauf wartest du noch?': 'Cosa aspetti?',
   'Export': 'Export',

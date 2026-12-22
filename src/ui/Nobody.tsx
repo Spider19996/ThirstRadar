@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 
 import { flag, fourOClock } from '@/lib/four';
 import { locale, t } from '@/lib/i18n';
-import { useColors } from '.';
+import { Card, useColors } from '.';
+import { Framed } from './Framed';
 
 /** Nobody is out yet: comfort for the first one, however early it is here. */
 export function Nobody() {
@@ -23,30 +24,32 @@ export function Nobody() {
     return () => clearInterval(timer);
   }, []);
   const there = fourOClock(now, pick, locale());
-  const line = there && t('irgendwo ist’s immer schon vier, z. B. in {place} – {time}.', { place: `${flag(there.code)} ${there.country}`, time: there.time });
-  // Wraps after the first comma if it has to wrap at all: the rest moves down as one piece, and only breaks itself where even that is too wide.
-  const cut = line ? line.indexOf(',') + 1 : 0;
   return (
-    // Framed like the friends who drink together, with its heading on the line.
-    <View style={{ marginTop: 10, borderWidth: 2, borderColor: c.accent, borderRadius: 20, gap: 6, padding: 4, paddingTop: 12 }}>
-      <View style={{ position: 'absolute', top: -11, left: 14, paddingHorizontal: 6, backgroundColor: c.bg }}>
-        <Text style={{ color: c.accent, fontSize: 14, fontWeight: '700' }}>{`🍻 ${t('Noch niemand.')}`}</Text>
-      </View>
-      {!!line && (
-        // The sentence in a card of its own, as each friend has one; the call stands where the buttons would.
-        <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 12 }}>
-          <Text style={{ color: c.text, fontSize: 16, lineHeight: 24, textAlign: 'center' }}>
-            {t('Egal, wie spät es in Deutschland ist,')}{'\n'}{line.slice(0, cut)}{' '}
-            {/* Web only, which the types do not know. */}
-            <Text style={{ display: 'inline-block' } as object}>{line.slice(cut).trim()}</Text>
-          </Text>
-        </View>
-      )}
-      <Text style={{ color: c.accent, fontSize: 17, lineHeight: 24, paddingVertical: 6, fontWeight: '800', textAlign: 'center' }}>
-        {/* Each sentence in one piece; the second moves below the first where both do not fit. */}
-        <Text style={{ display: 'inline-block' } as object}>{t('Worauf wartest du noch?')}</Text>{' '}
-        <Text style={{ display: 'inline-block' } as object}>{t('Mach den Anfang!')}</Text>
-      </Text>
-    </View>
+    // Built like a friend's card: the heading sits where a badge would, the country stands for the friend.
+    <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: c.accent, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{`🍻 ${t('Noch niemand.')}`}</Text>}>
+      <Card tight>
+        {!!there && (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 24 }}>{flag(there.code)}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text numberOfLines={1} style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>
+                {there.country}
+                <Text style={{ color: c.dim, fontSize: 14, fontWeight: '400' }}>{` (${there.time})`}</Text>
+              </Text>
+              <Text style={{ color: c.text, fontSize: 14 }}>
+                {t('Egal, wie spät es in Deutschland ist,')}{'\n'}{t('irgendwo ist’s immer schon vier.')}
+              </Text>
+            </View>
+          </View>
+        )}
+        <Text style={{ color: c.accent, fontSize: 17, lineHeight: 24, paddingVertical: 4, fontWeight: '800', textAlign: 'center' }}>
+          {/* Each sentence in one piece; the second moves below the first where both do not fit. */}
+          <Text style={{ display: 'inline-block' } as object}>{t('Worauf wartest du noch?')}</Text>{' '}
+          <Text style={{ display: 'inline-block' } as object}>{t('Mach den Anfang!')}</Text>
+        </Text>
+      </Card>
+    </Framed>
   );
 }

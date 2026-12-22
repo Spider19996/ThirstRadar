@@ -1965,7 +1965,7 @@ export const en: Record<string, string> = {
   'Test-Freund entfernen': 'Remove test friend',
   'Noch niemand.': 'Nobody yet.',
   'Egal, wie spät es in Deutschland ist,': 'No matter what time it is in Germany,',
-  'irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'it’s always four somewhere, e.g. in {place} – {time}.',
+  'irgendwo ist’s immer schon vier.': 'it’s always four somewhere.',
   'Mach den Anfang!': 'Get things started!',
   'Worauf wartest du noch?': 'What are you waiting for?',
   'Export': 'Export lager',

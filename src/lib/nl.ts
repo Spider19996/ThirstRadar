@@ -1963,7 +1963,7 @@ export const nl: Record<string, string> = {
   'Test-Freund entfernen': 'Testvriend verwijderen',
   'Noch niemand.': 'Nog niemand.',
   'Egal, wie spät es in Deutschland ist,': 'Hoe laat het in Duitsland ook is,',
-  'irgendwo ist’s immer schon vier, z. B. in {place} – {time}.': 'ergens is het altijd al vier uur, bijv. in {place} – {time}.',
+  'irgendwo ist’s immer schon vier.': 'ergens is het altijd al vier uur.',
   'Mach den Anfang!': 'Trap af!',
   'Worauf wartest du noch?': 'Waar wacht je nog op?',
   'Export': 'Export',
