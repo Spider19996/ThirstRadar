@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A friend who only exists on this device, for trying things out in test mode.
+// Friends who only exist on this device, for trying things out in test mode.
 // You decide in the developer settings what they are doing; nothing about them is ever sent.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ringMyself } from '@/lib/webPush';
 import type { Api, Checkin, Friend, ResponseKind } from './types';
 
+/** The first one's id; the others are 'test2', 'test3', … */
 export const TEST_ID = 'test';
 
 export type TestFriend = {
+  id: string;
   name: string;
   /** What you call them; their own name stays beside it, as with a real friend. */
   nickname?: string;
@@ -32,20 +34,28 @@ export type TestFriend = {
   /** When you said they had left without a word. */
   gone?: number;
   decided?: boolean;
-  /** How many more test people are checked in with them, at the same spot as your own check-in (0 to 2). */
-  mates?: number;
+  /** Checked in where your own check-in is, so that you show up as one group. */
+  together?: boolean;
 };
 
-export const MATES = ['Lena Test', 'Tim Test'];
+const EMPTY: TestFriend = { id: TEST_ID, name: 'Max Muster', since: 0, drink: 'Bier', place: 'Stammkneipe', mood: '', asks: false, scolds: false, says: 'open' };
+const NAMES = ['Lena Test', 'Tim Test'];
 
-const EMPTY: TestFriend = { name: 'Max Muster', since: 0, drink: 'Bier', place: 'Stammkneipe', mood: '', asks: false, scolds: false, says: 'open' };
-
-export const getTestFriend = async (): Promise<TestFriend> => ({ ...EMPTY, ...JSON.parse((await AsyncStorage.getItem('testFriend')) || '{}') });
-export async function setTestFriend(change: Partial<TestFriend>) {
-  const next = { ...(await getTestFriend()), ...change };
-  await AsyncStorage.setItem('testFriend', JSON.stringify(next));
-  return next;
+export async function getTestFriends(): Promise<TestFriend[]> {
+  const stored: TestFriend[] = JSON.parse((await AsyncStorage.getItem('testFriends')) || '[]');
+  return stored.length ? stored : [EMPTY];
 }
+const save = async (list: TestFriend[]) => {
+  await AsyncStorage.setItem('testFriends', JSON.stringify(list));
+  return list;
+};
+export const setTestFriend = async (id: string, change: Partial<TestFriend>) => save((await getTestFriends()).map((f) => (f.id === id ? { ...f, ...change } : f)));
+export async function addTestFriend() {
+  const list = await getTestFriends();
+  const n = Math.max(...list.map((f) => Number(f.id.slice(TEST_ID.length)) || 1)) + 1;
+  return save([...list, { ...EMPTY, id: `${TEST_ID}${n}`, name: NAMES[n - 2] ?? `Test ${n}` }]);
+}
+export const removeTestFriend = async (id: string) => save((await getTestFriends()).filter((f) => f.id !== id));
 
 const testing = async () => !!(await AsyncStorage.getItem('devQuiet'));
 const HOUR = 3_600_000;
@@ -54,12 +64,12 @@ const HOUR = 3_600_000;
 export const checkedIn = (f: TestFriend) => !!f.since && Date.now() < f.since + 4 * HOUR;
 const worn = (f: TestFriend) => (f.badge ? [f.badge] : []);
 const shown = (f: TestFriend) => f.nickname || f.name;
-const friend = (f: TestFriend): Friend => ({ id: TEST_ID, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
+const friend = (f: TestFriend): Friend => ({ id: f.id, name: shown(f), ownName: f.nickname ? f.name : undefined, badges: worn(f), unlocked: worn(f), state: 'friend' });
 
-const checkin = (f: TestFriend, me: { id: string; name: string }, who = { id: TEST_ID, name: shown(f) }): Checkin => ({
-  id: who.id,
-  userId: who.id,
-  userName: who.name,
+const checkin = (f: TestFriend, me: { id: string; name: string }): Checkin => ({
+  id: f.id,
+  userId: f.id,
+  userName: shown(f),
   badges: worn(f),
   drink: f.drink,
   place: f.place || undefined,
@@ -70,84 +80,92 @@ const checkin = (f: TestFriend, me: { id: string; name: string }, who = { id: TE
     : [],
 });
 
-/** Mixes the test friend into what the screens ask for, and keeps their part away from the network. */
+/** Mixes the test friends into what the screens ask for, and keeps their part away from the network. */
 export function withTestFriend(real: Api, me: () => { id: string; name: string }): Partial<Api> {
-  const on = async () => ((await testing()) ? getTestFriend() : undefined);
+  const all = async () => ((await testing()) ? getTestFriends() : []);
+  const one = async (id: string) => (await getTestFriends()).find((f) => f.id === id);
+  const isTest = (id: string) => id.startsWith(TEST_ID);
+  const clearGone = async () => {
+    for (const f of await all()) if (f.gone) await setTestFriend(f.id, { gone: undefined });
+  };
   return {
     friends: async () => {
-      const [list, f] = await Promise.all([real.friends(), on()]);
-      return f ? [...list, friend(f)] : list;
+      const [list, test] = await Promise.all([real.friends(), all()]);
+      return [...list, ...test.map(friend)];
     },
     activeCheckins: async () => {
-      const [list, f] = await Promise.all([real.activeCheckins(), on()]);
-      if (!f) return list;
-      const kind = f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts;
-      const mine = list.map((c) => (c.userId === me().id && kind ? { ...c, responses: [...c.responses, { userId: TEST_ID, name: shown(f), kind }] } : c));
-      if (!checkedIn(f)) return mine;
-      // Together with you: everybody stands where your own check-in is, so that they show up as one group.
-      const spot = f.mates ? (list.find((c) => c.userId === me().id)?.position ?? { lat: 50.1109, lng: 8.6821 }) : undefined;
-      const people = [checkin(f, me()), ...MATES.slice(0, f.mates ?? 0).map((name, i) => checkin(f, me(), { id: `${TEST_ID}${i + 2}`, name }))];
-      return [...people.map((c) => (spot ? { ...c, position: spot } : c)), ...mine];
+      const [list, test] = await Promise.all([real.activeCheckins(), all()]);
+      const theirs = (f: TestFriend) => (f.asks ? (f.decided === undefined ? ('ask' as const) : f.decided ? ('coming' as const) : ('declined' as const)) : f.reacts);
+      const mine = list.map((c) =>
+        c.userId === me().id
+          ? { ...c, responses: [...c.responses, ...test.flatMap((f) => { const kind = theirs(f); return kind ? [{ userId: f.id, name: shown(f), kind }] : []; })] }
+          : c,
+      );
+      const spot = list.find((c) => c.userId === me().id)?.position ?? { lat: 50.1109, lng: 8.6821 };
+      return [...test.filter(checkedIn).map((f) => (f.together ? { ...checkin(f, me()), position: spot } : checkin(f, me()))), ...mine];
     },
     moods: async () => {
-      const [list, f] = await Promise.all([real.moods(), on()]);
-      return f?.mood ? [...list, { userId: TEST_ID, mine: false, name: shown(f), emoji: f.mood, until: Date.now() + HOUR }] : list;
+      const [list, test] = await Promise.all([real.moods(), all()]);
+      return [...list, ...test.filter((f) => f.mood).map((f) => ({ userId: f.id, mine: false, name: shown(f), emoji: f.mood, until: Date.now() + HOUR }))];
     },
     scolds: async () => {
-      const [state, f] = await Promise.all([real.scolds(), on()]);
-      return f?.scolds ? { ...state, today: [...state.today, shown(f)] } : state;
+      const [state, test] = await Promise.all([real.scolds(), all()]);
+      return { ...state, today: [...state.today, ...test.filter((f) => f.scolds).map(shown)] };
     },
     gone: async () => {
-      const [list, f] = await Promise.all([real.gone(), on()]);
-      return f?.gone && Date.now() - f.gone < HOUR ? [{ userId: TEST_ID, name: shown(f), at: f.gone, mine: true }, ...list] : list;
+      const [list, test] = await Promise.all([real.gone(), all()]);
+      const left = test.filter((f) => f.gone && Date.now() - f.gone < HOUR);
+      return [...left.map((f) => ({ userId: f.id, name: shown(f), at: f.gone!, mine: true })), ...list];
     },
     respond: async (id, kind, emoji) => {
-      if (id !== TEST_ID) return real.respond(id, kind, emoji);
-      const f = await setTestFriend({ answer: kind ?? undefined, answerEmoji: emoji });
+      if (!isTest(id)) return real.respond(id, kind, emoji);
+      await setTestFriend(id, { answer: kind ?? undefined, answerEmoji: emoji });
+      const f = await one(id);
       // Their answer rings like a real one. Without permission it just shows in the list.
-      if (kind === 'ask' && f.says !== 'open')
-        await ringMyself({ kind: f.says === 'yes' ? 'accepted' : 'declined', from: TEST_ID, name: f.name, drink: f.drink, place: f.place, at: Date.now() });
+      if (f && kind === 'ask' && f.says !== 'open')
+        await ringMyself({ kind: f.says === 'yes' ? 'accepted' : 'declined', from: id, name: f.name, drink: f.drink, place: f.place, at: Date.now() });
     },
     decide: async (id, userId, ok) => {
-      if (userId !== TEST_ID) return real.decide(id, userId, ok);
-      await setTestFriend({ decided: ok });
+      if (!isTest(userId)) return real.decide(id, userId, ok);
+      await setTestFriend(userId, { decided: ok });
     },
     report: async (id) => {
-      if (!id.startsWith(TEST_ID)) return real.report(id);
-      await setTestFriend({ since: 0 });
+      if (!isTest(id)) return real.report(id);
+      await setTestFriend(id, { since: 0 });
     },
     ungone: async () => {
-      if (await on()) await setTestFriend({ gone: undefined });
+      await clearGone();
       await real.ungone();
     },
     dismissGone: async () => {
-      if (await on()) await setTestFriend({ gone: undefined });
+      await clearGone();
       await real.dismissGone();
     },
     dismissScolds: async () => {
-      if (await on()) await setTestFriend({ scolds: false });
+      for (const f of await all()) if (f.scolds) await setTestFriend(f.id, { scolds: false });
       await real.dismissScolds();
     },
     scold: async (id) => {
-      if (id !== TEST_ID) return real.scold(id);
+      if (!isTest(id)) return real.scold(id);
     },
     zimmermann: async (id) => {
-      if (id !== TEST_ID) return real.zimmermann(id);
-      await setTestFriend({ gone: Date.now() });
+      if (!isTest(id)) return real.zimmermann(id);
+      await setTestFriend(id, { gone: Date.now() });
     },
     friendHistory: async (id) => {
-      if (id !== TEST_ID) return real.friendHistory(id);
-      return [{ key: 'test:1', mine: true, drink: 'Bier', place: 'Stammkneipe', at: Date.now() - 24 * HOUR, with: [] }];
+      if (!isTest(id)) return real.friendHistory(id);
+      return [{ key: `${id}:1`, mine: true, drink: 'Bier', place: 'Stammkneipe', at: Date.now() - 24 * HOUR, with: [] }];
     },
     setNickname: async (id, nickname) => {
-      if (id !== TEST_ID) return real.setNickname(id, nickname);
-      await setTestFriend({ nickname: nickname.trim().slice(0, 40) || undefined });
+      if (!isTest(id)) return real.setNickname(id, nickname);
+      await setTestFriend(id, { nickname: nickname.trim().slice(0, 40) || undefined });
     },
     setPhone: async (id, phone) => {
-      if (id !== TEST_ID) return real.setPhone(id, phone);
+      if (!isTest(id)) return real.setPhone(id, phone);
     },
     removeFriend: async (id) => {
-      if (id !== TEST_ID) return real.removeFriend(id);
+      if (!isTest(id)) return real.removeFriend(id);
+      await removeTestFriend(id);
     },
   };
 }

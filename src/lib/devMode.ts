@@ -12,6 +12,8 @@ const apply = (on: boolean) => {
 AsyncStorage.getItem('devQuiet').then((v) => apply(!!v));
 
 export const setTestMode = async (on: boolean) => {
+  // Test friends start with everything switched off each time.
+  if (on) await AsyncStorage.multiRemove(['testFriend', 'testFriends']);
   if (on) await AsyncStorage.setItem('devQuiet', '1');
   else await AsyncStorage.removeItem('devQuiet');
   apply(on);

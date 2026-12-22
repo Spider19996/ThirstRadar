@@ -15,7 +15,7 @@ import { BASE_DRINKS } from '@/lib/drinks';
 import { getBody, getDrinks, getNotifyName, setAbv, setNotifyName, getHome, setBody, setHome as storeHome, getSpots } from '@/lib/prefs';
 import { validBody, type Body } from '@/lib/promille';
 import type { PushNote } from '@/data/push';
-import { checkedIn, getTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
+import { addTestFriend, checkedIn, getTestFriends, removeTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
 import { DEBUG_KEY } from '@/lib/oldBrowsers';
 import { EmojiPicker } from '@/ui/EmojiPicker';
@@ -541,29 +541,43 @@ const flip = (since: number) => (since ? 0 : Date.now());
 
 /** Rings this device a few seconds later, as the test friend. */
 async function testRing(kind: PushNote['kind'], friend: TestFriend) {
-  const rang = await ringMyself({ kind, from: 'test', name: friend.name, drink: kind === 'mood' ? friend.mood || '🥳' : friend.drink, place: friend.place, at: Date.now() });
+  const rang = await ringMyself({ kind, from: friend.id, name: friend.name, drink: kind === 'mood' ? friend.mood || '🥳' : friend.drink, place: friend.place, at: Date.now() });
   if (!rang) notice(t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
 }
 
 function TestFriendSettings() {
-  const [friend, setFriend] = useState<TestFriend>();
+  const [friends, setFriends] = useState<TestFriend[]>([]);
+  const [tab, setTab] = useState('test');
   useEffect(() => {
-    getTestFriend().then(setFriend);
+    getTestFriends().then(setFriends);
   }, []);
+  const friend = friends.find((f) => f.id === tab) ?? friends[0];
   if (!friend) return null;
-  const change = async (c: Partial<TestFriend>) => setFriend(await setTestFriend(c));
+  const change = async (c: Partial<TestFriend>) => setFriends(await setTestFriend(friend.id, c));
   // What would ring from a real friend rings from this one too.
   const ring = (kind: PushNote['kind']) => testRing(kind, friend);
   const toggle = (on: boolean, label: string, press: () => void) => <Button title={`${on ? '✓ ' : ''}${label}`} secondary selected={on} onPress={press} />;
   return (
     <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
-      <Input value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {friends.map((f) => (
+          <Chip key={f.id} label={f.name || '…'} selected={f.id === friend.id} onPress={() => setTab(f.id)} />
+        ))}
+        <Chip
+          label="＋"
+          onPress={async () => {
+            const next = await addTestFriend();
+            setFriends(next);
+            setTab(next[next.length - 1].id);
+          }}
+        />
+      </View>
+      <Input key={friend.id} value={friend.name} placeholder={t('Name')} onChangeText={(name) => change({ name })} />
       {toggle(checkedIn(friend), t('Ist gerade eingecheckt'), async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); if (!on) await ring('checkin'); })}
       <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
-      <Input value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
-      <T dim>{t('Weitere Test-Freunde, die mit ihm anstoßen')}</T>
-      <Choices value={friend.mates ?? 0} options={[[0, t('Keine')], [1, t('1 weiterer')], [2, t('2 weitere')]]} onChange={(mates) => change({ mates })} />
-      {!!friend.mates && <T dim>{t('Sie stehen dort, wo dein eigener Check-in ist, und erscheinen unter „Übersicht“ als eine Gruppe. Checke dich also selbst auch ein.')}</T>}
+      <Input key={`place-${friend.id}`} value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
+      {toggle(!!friend.together, t('Steht bei dir'), () => change({ together: !friend.together }))}
+      {friend.together && <T dim>{t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}</T>}
       {checkedIn(friend) && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
       <T dim>{t('Auf deinen Check-in')}</T>
       <Choices
@@ -593,10 +607,11 @@ function TestFriendSettings() {
       {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
       {/* The same menu as for your own mood. */}
       <EmojiPicker store="moodFavorites" selected={(emoji) => friend.mood === emoji} onPick={async (emoji) => {
-        const next = await setTestFriend({ mood: friend.mood === emoji ? '' : emoji });
-        setFriend(next);
-        if (next.mood) await testRing('mood', next);
+        const mood = friend.mood === emoji ? '' : emoji;
+        await change({ mood });
+        if (mood) await testRing('mood', { ...friend, mood });
       }} />
+      {friend.id !== friends[0].id && <Button title={t('Test-Freund entfernen')} secondary onPress={async () => { setFriends(await removeTestFriend(friend.id)); setTab(friends[0].id); }} />}
     </Group>
   );
 }
@@ -686,7 +701,7 @@ function FriendWishes() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [off, setOff] = useState<Record<string, string[]>>({});
   useEffect(() => {
-    api.friends().then((all) => setFriends(all.filter((f) => f.state === 'friend' && f.id !== 'test')));
+    api.friends().then((all) => setFriends(all.filter((f) => f.state === 'friend' && !f.id.startsWith('test'))));
     api.friendOff().then(setOff);
   }, []);
   if (friends.length === 0) return null;
