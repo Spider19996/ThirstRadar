@@ -6,14 +6,14 @@ export type Drink = { name: string; ml: number; abv: number; family?: string };
 // name, ml, percent, icon. The first of each list is the basic one, the rest are its kinds.
 type Row = [string, number, number, string];
 const FAMILIES: Row[][] = [
-  [['Bier', 500, 5, '🍺'], ['Pils', 500, 4.9, '🍺'], ['Helles', 500, 5, '🍺'], ['Weizen', 500, 5.4, '🍺'], ['Dunkel', 500, 5, '🍺'], ['Schwarzbier', 500, 4.8, '🍺'], ['Bock', 500, 6.8, '🍺'], ['Kölsch / Alt', 200, 4.8, '🍺'], ['Radler', 500, 2.5, '🍋']],
-  [['Wein', 200, 12, '🍷'], ['Weißwein', 200, 12, '🥂'], ['Rotwein', 200, 13, '🍷'], ['Rosé', 200, 12, '🍷'], ['Weinschorle', 250, 6, '🍷'], ['Glühwein', 200, 10, '🍷']],
-  [['Sekt', 100, 11, '🥂'], ['Prosecco', 100, 11, '🥂'], ['Champagner', 100, 12, '🍾']],
-  [['Cocktail', 300, 12, '🍹'], ['Mojito', 300, 10, '🍹'], ['Caipirinha', 250, 15, '🍹'], ['Aperol Spritz', 200, 9, '🍊']],
-  [['Longdrink', 300, 8, '🍸'], ['Gin Tonic', 300, 9, '🍸'], ['Wodka Energy', 300, 8, '🍸'], ['Cola-Rum', 300, 9, '🍸']],
-  [['Likör', 40, 20, '🍸'], ['Kräuterlikör', 40, 35, '🌿']],
-  [['Schnaps', 40, 38, '🥃'], ['Wodka', 40, 40, '🥃'], ['Korn', 20, 32, '🥃'], ['Tequila', 40, 38, '🌵'], ['Obstler', 20, 40, '🍐'], ['Whisky', 40, 40, '🥃']],
-  [['Alkoholfrei', 330, 0, '🥤'], ['Wasser', 330, 0, '💧'], ['Limo / Cola', 330, 0, '🥤'], ['Saft', 250, 0, '🧃'], ['Energy', 250, 0, '⚡'], ['Kaffee', 200, 0, '☕'], ['Tee', 250, 0, '🫖'], ['Alkoholfreies Bier', 500, 0, '🍺']],
+  [['Bier', 500, 5, '🍺'], ['Pils', 500, 4.9, '🌼'], ['Helles', 500, 5, '☀️'], ['Export', 500, 5.3, '🚢'], ['Weizen', 500, 5.4, '🌾'], ['Kellerbier', 500, 5.2, '🛢️'], ['Märzen', 500, 5.8, '🎪'], ['Dunkel', 500, 5, '🌙'], ['Schwarzbier', 500, 4.8, '🖤'], ['Bock', 500, 6.8, '🐐'], ['Kölsch / Alt', 200, 4.8, '⛪'], ['IPA', 330, 6.5, '🐘'], ['Radler', 500, 2.5, '🚲']],
+  [['Wein', 200, 12, '🍷'], ['Weißwein', 200, 12, '🍇'], ['Rotwein', 200, 13, '🍒'], ['Rosé', 200, 12, '🌹'], ['Weinschorle', 250, 6, '💦'], ['Glühwein', 200, 10, '🎄'], ['Apfelwein', 250, 6, '🍎'], ['Cider', 330, 4.5, '🍏']],
+  [['Sekt', 100, 11, '🥂'], ['Prosecco', 100, 11, '✨'], ['Champagner', 100, 12, '🍾'], ['Hugo', 200, 7, '🌸']],
+  [['Cocktail', 300, 12, '🍹'], ['Mojito', 300, 10, '🌱'], ['Caipirinha', 250, 15, '🍈'], ['Aperol Spritz', 200, 9, '🍊'], ['Piña Colada', 300, 13, '🍍'], ['Margarita', 150, 18, '🧂'], ['Sex on the Beach', 300, 11, '🏖️'], ['Long Island Iced Tea', 300, 20, '🗽'], ['Moscow Mule', 250, 10, '🐴']],
+  [['Longdrink', 300, 8, '🍸'], ['Gin Tonic', 300, 9, '🧊'], ['Wodka Energy', 300, 8, '🔋'], ['Wodka Lemon', 300, 9, '🍋'], ['Cola-Rum', 300, 9, '🏴‍☠️'], ['Whisky Cola', 300, 9, '🤠']],
+  [['Likör', 40, 20, '🍶'], ['Kräuterlikör', 40, 35, '🌿'], ['Pfefferminzlikör', 20, 18, '🍃'], ['Sahnelikör', 40, 17, '🐮']],
+  [['Schnaps', 40, 38, '🥃'], ['Wodka', 40, 40, '🥔'], ['Korn', 20, 32, '🌽'], ['Tequila', 40, 38, '🌵'], ['Obstler', 20, 40, '🍐'], ['Whisky', 40, 40, '🪵'], ['Rum', 40, 40, '🦜'], ['Gin', 40, 40, '🫐'], ['Ouzo', 40, 38, '🏛️']],
+  [['Alkoholfrei', 330, 0, '🚗'], ['Wasser', 330, 0, '💧'], ['Limo / Cola', 330, 0, '🥤'], ['Apfelschorle', 330, 0, '🫧'], ['Saft', 250, 0, '🧃'], ['Energy', 250, 0, '⚡'], ['Kaffee', 200, 0, '☕'], ['Tee', 250, 0, '🫖'], ['Alkoholfreies Bier', 500, 0, '🍻']],
 ];
 
 export const BASE_DRINKS: Drink[] = FAMILIES.flatMap(([[base, ...rest], ...kinds]) => [
