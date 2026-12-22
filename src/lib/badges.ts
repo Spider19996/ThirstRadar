@@ -814,22 +814,44 @@ export const colorSamples = () => [...new Map(badges([]).map((b) => [b.rarity, b
 export const BADGE_ICONS = new Set(known.map((b) => b.icon));
 // The badge whose name is worn and, if chosen, the one the effect comes from.
 export const MAX_WORN = 2;
-/** The worn badge with its name, e.g. "🤝 Angestoßen". */
+/**
+ * An effect that no level of the badge stands for travels behind the icons as `#`, the colour, how it was
+ * reached (level, age or points) and `*` if it was not chosen by hand. Older versions skip it.
+ */
+export const effectToken = (rarity: number, way: 'level' | 'age' | 'points', auto: boolean) => `#${rarity}${way[0]}${auto ? '*' : ''}`;
+export const readToken = (icons?: string[]) => {
+  const m = icons?.map((i) => /^#([0-6])([lap])(\*?)$/.exec(i)).find(Boolean);
+  return m ? { rarity: Number(m[1]), way: ({ l: 'level', a: 'age', p: 'points' } as const)[m[2] as 'l' | 'a' | 'p'], auto: !!m[3] } : undefined;
+};
+/** Only known badges, and at most one valid effect behind them. */
+export const wornIcons = (v: unknown): string[] => {
+  if (!Array.isArray(v)) return [];
+  const list = v.filter((i): i is string => typeof i === 'string');
+  const icons = list.filter((i) => BADGE_ICONS.has(i)).slice(0, MAX_WORN);
+  const token = list.find((i) => readToken([i]));
+  return icons.length && token ? [...icons, token] : icons;
+};
+/** The worn badge with its name, e.g. "🤝 Angestoßen", and a mark if its effect came by age or points. */
 export const wornLabel = (icons?: string[]) => {
   const badge = icons?.[0] ? badges([]).find((b) => b.icon === icons[0]) : undefined;
-  return badge ? `${badge.icon} ${badge.title}` : '';
+  const way = finest(icons)?.way;
+  return badge ? `${badge.icon} ${badge.title}${way === 'age' ? ' ⏳' : way === 'points' ? ' 💎' : ''}` : '';
 };
 /**
- * The badge the looks come from: the one chosen for the effect, else the rarest of the worn one's series
- * that the wearer has reached. So an older name can be worn with a finer effect.
+ * Where the looks come from: the effect reached by age or points, the level chosen for it, else the
+ * rarest level of the worn one's series that the wearer has. So an older name can be worn with a finer effect.
  */
-export const finest = (icons?: string[], unlocked: string[] = []) => {
+export const finest = (icons?: string[], unlocked: string[] = []): { rarity: number; color: string; icon: string; way?: 'age' | 'points' } | undefined => {
   const worn = icons?.[0] ? known.find((b) => b.icon === icons[0]) : undefined;
-  const chosen = icons?.[1] ? known.find((b) => b.icon === icons[1]) : undefined;
   if (!worn) return undefined;
-  // Only levels of the same series count, whatever a friend's app sends.
-  if (chosen?.series === worn.series) return chosen;
-  return known.filter((b) => b.series === worn.series && unlocked.includes(b.icon)).reduce((best, b) => (b.rarity > best.rarity ? b : best), worn);
+  const series = known.filter((b) => b.series === worn.series);
+  const token = readToken(icons);
+  // Only what is above the whole series can come from age or points, whatever a friend's app sends.
+  const above = !!token && series.every((b) => b.rarity < token.rarity);
+  if (token && above === (token.way !== 'level')) return { rarity: token.rarity, color: COLORS[token.rarity], icon: worn.icon, way: token.way === 'level' ? undefined : token.way };
+  const chosen = series.find((b) => b.icon === icons?.[1]);
+  if (chosen) return chosen;
+  return series.filter((b) => unlocked.includes(b.icon)).reduce((best, b) => (b.rarity > best.rarity ? b : best), worn);
 };
 /** The colour of the worn badge, so that others see how rare it is. White takes the text colour: on a light theme it could not be read. */
 export const wornColor = (icons?: string[], unlocked?: string[]) => {
@@ -841,8 +863,17 @@ export const wornEffect = (icons?: string[], unlocked?: string[]) => {
   const badge = finest(icons, unlocked);
   return badge ? { rarity: badge.rarity, color: badge.color } : undefined;
 };
-/** What the wearer did for it. */
-export const wornStory = (icons?: string[]) => {
-  const badge = icons?.[0] ? badges([]).find((b) => b.icon === icons[0]) : undefined;
-  return badge ? { title: `${badge.icon} ${badge.title}`, text: `${badge.goal}\n${badge.level} · ${badge.category}` } : undefined;
+/** What the wearer did for it, and how they came by its effect. */
+export const wornStory = (icons?: string[], unlocked?: string[]) => {
+  const all = badges([]);
+  const badge = icons?.[0] ? all.find((b) => b.icon === icons[0]) : undefined;
+  if (!badge) return undefined;
+  const looks = finest(icons, unlocked)!;
+  const held: Record<number, string> = { 1: t('6 Monate'), 2: t('6 Monate'), 3: t('6 Monate'), 4: t('1 Jahr'), 5: t('2 Jahre'), 6: t('3 Jahre') };
+  const effect =
+    looks.way === 'age' ? t('⏳ Effekt durch Alter verdient: mindestens {time} im Besitz', { time: held[looks.rarity] })
+    : looks.way === 'points' ? t('💎 Effekt mit Punkten veredelt')
+    : looks.icon !== badge.icon ? t('Effekt: erreicht mit {name}', { name: all.find((b) => b.icon === looks.icon)!.title })
+    : '';
+  return { title: `${badge.icon} ${badge.title}`, text: [badge.goal, `${badge.level} · ${badge.category}`, effect].filter(Boolean).join('\n') };
 };

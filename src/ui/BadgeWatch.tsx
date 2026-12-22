@@ -5,9 +5,10 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
-import { badges } from '@/lib/badges';
-import { badgeInput, getEarned, pastDates, setEarned } from '@/lib/badgeState';
+import { badges, finest, readToken } from '@/lib/badges';
+import { badgeInput, getEarned, getRefined, pastDates, setEarned } from '@/lib/badgeState';
 import { t } from '@/lib/i18n';
+import { dress } from '@/lib/refine';
 import { useSession } from '@/lib/session';
 import { useColors } from '.';
 
@@ -65,8 +66,16 @@ export function BadgeWatch() {
         }
         // What you wear has to hold now, whether or not this device saw you earn it. Not on the very
         // first look, when a new device may not have everything yet.
-        const off = !!before && me.badges.some((icon) => !icons.includes(icon));
+        const off = !!before && me.badges.some((icon) => !icon.startsWith('#') && !icons.includes(icon));
+        const worn = all.find((b) => b.icon === me.badges[0]);
         if (off) await api.setBadges([]);
+        else if (worn && (readToken(me.badges)?.auto ?? me.badges.length === 1)) {
+          // Without a choice the finest effect is worn, also one that has just come with age. It is taken
+          // back only for a lost badge, not because this device is behind.
+          const next = dress(all, worn, earned, await getRefined());
+          const rarity = (list: string[]) => finest(list, icons)?.rarity ?? 0;
+          if (lost.length ? next.join() !== me.badges.join() : rarity(next) > rarity(me.badges)) await api.setBadges(next);
+        }
         await api.setUnlocked(icons);
         const lines = [
           ...newly.map((b) => t('🎉 Neues Abzeichen: {name}', { name: `${b.icon} ${b.title}` })),

@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Chooses the effect of a worn badge, and refines it with points. Also used by the developer settings.
+import { Text, View } from 'react-native';
+
+import { finest, readToken, type Badge } from '@/lib/badges';
+import { locale, t } from '@/lib/i18n';
+import { agedAt, cost, dress, lastLevel, points, refinable, ways, type Refined } from '@/lib/refine';
+import { Chip, confirm, explain, notice, useColors } from '.';
+
+// The colours of the effects, as in the legend.
+const DOTS = ['⚪', '🟡', '🟢', '🔵', '🔴', '🟣', '🟠'];
+
+export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefine }: {
+  all: Badge[]; badge: Badge; worn: string[]; earned: Record<string, number>; refined: Refined;
+  onWear: (icons: string[]) => unknown;
+  /** Buys this colour and wears it. */
+  onRefine: (rarity: number) => unknown;
+}) {
+  const colors = useColors();
+  const reach = ways(all, badge, earned, refined);
+  const token = readToken(worn);
+  // The colour chosen by hand; without one the finest is worn.
+  const chosen = token ? (token.auto ? undefined : token.rarity) : worn[1] ? finest(worn)?.rarity : undefined;
+  /** A colour not reached yet: says what is missing, and sells it if it can be bought. */
+  const offer = (wanted: number) => {
+    const last = lastLevel(all, badge);
+    if (!refinable(last)) {
+      const level = all.some((b) => b.series === badge.series && b.rarity === wanted);
+      return notice(level || last.rarity === 6 ? t('Diese Stufe hast du bei diesem Abzeichen noch nicht.') : t('Erreiche erst die letzte Stufe dieses Abzeichens. Danach kannst du es veredeln.'));
+    }
+    // Yellow and green come along with blue.
+    const rarity = Math.max(wanted, 3);
+    const have = points(all, refined);
+    const values = { cost: cost(all, badge, earned, refined, rarity), have, date: new Date(agedAt(earned[last.icon] ?? Date.now(), rarity)).toLocaleDateString(locale()) };
+    const text = `${t('Durch Alter kommt diese Stufe am {date} von allein.', values)}\n${t('Sofort kostet sie {cost} Punkte, du hast {have}.', values)}`;
+    if (values.cost > have) return explain(`${DOTS[rarity]} ${t('Noch nicht freigeschaltet')}`, text);
+    confirm(`${DOTS[rarity]} ${t('Veredeln?')}`, `${text} ${t('Ausgegebene Punkte gibt es nicht zurück.')}`, t('Für {cost} Punkte veredeln', values), () => onRefine(rarity));
+  };
+  return (
+    <>
+      <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Effekt')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <Chip label={t('Automatisch')} selected={chosen === undefined} onPress={() => onWear(dress(all, badge, earned, refined))} />
+        {/* Every colour is shown; those not reached yet are greyed out and say what is missing. */}
+        {DOTS.map((dot, rarity) => {
+          const way = reach[rarity].way;
+          return <Chip key={dot} label={`${dot}${way === 'age' ? ' ⏳' : way === 'points' ? ' 💎' : ''}`} dim={!way} selected={chosen === rarity} onPress={() => (way ? onWear(dress(all, badge, earned, refined, rarity)) : offer(rarity))} />;
+        })}
+      </View>
+    </>
+  );
+}

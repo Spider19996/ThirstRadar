@@ -224,7 +224,7 @@ export default function Home() {
                   {mine ? t('Du') : c.userName}
                   <Text style={{ color: colors.dim, fontSize: 14, fontWeight: '400' }}>{` (${time(c.createdAt)})`}</Text>
                 </Text>
-                {!!wornLabel(c.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(c.badges)!; explain(story.title, story.text); }} style={{ color: wornColor(c.badges, have) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges, have), textShadowRadius: !noEffects && (wornEffect(c.badges, have)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
+                {!!wornLabel(c.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(c.badges, have)!; explain(story.title, story.text); }} style={{ color: wornColor(c.badges, have) ?? colors.text, fontSize: 12, fontWeight: '700', textShadowColor: wornColor(c.badges, have), textShadowRadius: !noEffects && (wornEffect(c.badges, have)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(c.badges)}</Text>}
                 <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, marginTop: 4 }}>{`${drinkIcon(c.drink)} ${t(c.drink)}${c.place ? ` · ${c.place}` : ''}`}</Text>
               </View>
               <Pressable

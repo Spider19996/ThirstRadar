@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { mergeRefined } from '@/lib/refine';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createLink, createNostrApi, type Store } from './nostr';
@@ -17,7 +18,7 @@ const local = (name: string): Store => ({
 });
 
 // Home, places, own drinks, glass sizes and body data, which your other devices should have too.
-const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned', 'pinnedBadges', 'tour', 'visitHours'];
+const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned', 'pinnedBadges', 'refined', 'tour', 'visitHours'];
 const extras: Store = {
   get: async () => {
     const values = await Promise.all(SYNCED.map(async (name) => [name, await AsyncStorage.getItem(name)]));
@@ -26,6 +27,9 @@ const extras: Store = {
   },
   set: async (v) => {
     const values = JSON.parse(v);
+    // A device that is behind must not undo what was paid for elsewhere.
+    const own = await AsyncStorage.getItem('refined');
+    if (own && values.refined) values.refined = JSON.stringify(mergeRefined(JSON.parse(own), JSON.parse(values.refined)));
     for (const name of SYNCED) if (values[name]) await AsyncStorage.setItem(name, values[name]);
     // The tutorial is shown once per account, so its progress comes along.
     if (values.tour) await loadTour();

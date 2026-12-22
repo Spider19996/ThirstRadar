@@ -88,7 +88,7 @@ export default function Friends() {
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{f.name}
                 {!!f.ownName && <Text style={{ fontWeight: '300', color: colors.dim }}>{` (${f.ownName})`}</Text>}
               </Text>
-              {!!wornLabel(f.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(f.badges)!; explain(story.title, story.text); }} style={{ color: wornColor(f.badges, f.unlocked) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges, f.unlocked), textShadowRadius: !noEffects && (wornEffect(f.badges, f.unlocked)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
+              {!!wornLabel(f.badges) && <Text numberOfLines={1} accessibilityRole="button" onPress={() => { const story = wornStory(f.badges, f.unlocked)!; explain(story.title, story.text); }} style={{ color: wornColor(f.badges, f.unlocked) ?? colors.text, fontSize: 13, fontWeight: '700', textShadowColor: wornColor(f.badges, f.unlocked), textShadowRadius: !noEffects && (wornEffect(f.badges, f.unlocked)?.rarity ?? 0) >= 4 ? 8 : 0 }}>{wornLabel(f.badges)}</Text>}
               {!!details(f, friends) && <Text numberOfLines={2} style={{ color: colors.dim, fontSize: 13 }}>{details(f, friends)}</Text>}
             </View>
           </View>

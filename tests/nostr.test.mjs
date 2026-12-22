@@ -105,6 +105,10 @@ test('friends, check-in, answer, restore and block without a server', async () =
   await robin.api.setBadges(['🤝', '<script>', '🤝']);
   // The second one names where the effect comes from, which may be the worn badge itself.
   assert.deepEqual((await anna.api.friends())[0].badges, ['🤝', '🤝']);
+  // An effect by age or points travels along.
+  await robin.api.setBadges(['🤝', '#5a']);
+  assert.deepEqual((await anna.api.friends())[0].badges, ['🤝', '#5a']);
+  await robin.api.setBadges(['🤝', '🤝']);
   assert.equal(wornLabel(['🤝']), '🤝 Anstoßer');
   await robin.api.checkIn({ drink: 'Bier', hours: 1 });
   const short = (await anna.api.activeCheckins()).find((c) => Date.parse(c.expiresAt) - Date.parse(c.createdAt) === 3_600_000);

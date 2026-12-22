@@ -37,6 +37,7 @@ import { downloadBackup, pickBackup, restoreBackup } from '@/lib/backup';
 import { MenuGroup } from '@/ui/Menu';
 import { LinkDevice } from '@/ui/Devices';
 import { Address, Spots } from '@/ui/Spots';
+import { RefineTest } from '@/ui/RefineTest';
 import { testArrival } from '@/ui/SpotWatch';
 import { meters, SPOT_RADIUS, spotKey, type Spot } from '@/lib/geo';
 import { Avatar } from '@/ui/Avatar';
@@ -660,6 +661,7 @@ function Developer() {
       {quiet && <TestFriendSettings />}
       <NotificationTest />
       <LocationTest />
+      <RefineTest />
       <Group title={t('Fehleranzeige')} info={<T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>}>
         <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);

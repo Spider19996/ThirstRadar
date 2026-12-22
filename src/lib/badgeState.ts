@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/data';
 import type { LogEntry, Position, Profile } from '@/data/types';
 import { badges, type Facts } from './badges';
+import type { Refined } from './refine';
 import { getBody, getHome, getSpots } from './prefs';
 
 export async function badgeInput(me: Profile) {
@@ -16,6 +17,13 @@ export async function badgeInput(me: Profile) {
 export type Earned = Record<string, number>;
 export const getEarned = async (): Promise<Earned | null> => JSON.parse((await AsyncStorage.getItem('earned')) || 'null');
 export const setEarned = (e: Earned) => AsyncStorage.setItem('earned', JSON.stringify(e));
+
+/** Effects bought with points. */
+export const getRefined = async (): Promise<Refined> => JSON.parse((await AsyncStorage.getItem('refined')) || '{}');
+export async function setRefined(r: Refined) {
+  await AsyncStorage.setItem('refined', JSON.stringify(r));
+  api.syncSettings().catch(console.warn);
+}
 
 /** For badges reached before dates were kept: replay the history and note the first day each one holds. */
 export function pastDates(log: LogEntry[], home: Position | null, icons: string[]): Earned {
