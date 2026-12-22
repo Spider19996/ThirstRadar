@@ -28,7 +28,7 @@ import { whatsappUrl } from '@/lib/whatsapp';
 import { Avatar } from '@/ui/Avatar';
 import { EmojiPicker } from '@/ui/EmojiPicker';
 import { DrinkPicker } from '@/ui/DrinkPicker';
-import { Mood } from '@/ui/Mood';
+import { useMood } from '@/ui/Mood';
 import { InstallHint } from '@/ui/InstallHint';
 import { RelayHint } from '@/ui/RelayHint';
 import { Promille, usePromilleText } from '@/ui/Promille';
@@ -38,7 +38,7 @@ import { Framed } from '@/ui/Framed';
 import { Chevron } from '@/ui/Chevron';
 import { Meetups } from '@/ui/Meetups';
 import { Feed } from '@/ui/Feed';
-import { Loading, useLooking } from '@/ui/Loading';
+import { Loading, useLooking, Updating } from '@/ui/Loading';
 import { Nobody } from '@/ui/Nobody';
 import { onTourClose, setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
@@ -82,6 +82,7 @@ export default function Home() {
   const [gone, reloadGone] = useData<{ userId: string; name: string; at: number; mine: boolean }[]>(loadGone, []);
   const [drink, setDrink] = useState('Bier');
   const [more, setMore] = useState(false);
+  const mood = useMood(() => setMore(false));
   const colors = useColors();
   const maxWidth = useContentWidth();
   const wide = useWide();
@@ -208,7 +209,9 @@ export default function Home() {
       {view === 'feed' && <Feed />}
       {view === 'now' && (
         <View testID="tour-feed">
-          <Mood title={t('Gerade unterwegs')} busy={checkins.length > 0} onOpen={() => setMore(false)}>{!checkins.length && (looking || !loaded ? <Loading text={t('Schaue nach, wer unterwegs ist …')} /> : <Nobody />)}</Mood>
+          {mood.others}
+          {checkins.length > 0 && looking && <Updating />}
+          {!checkins.length && (looking || !loaded ? <Loading text={t('Schaue nach, wer unterwegs ist …')} /> : <Nobody />)}
         </View>
       )}
       {view === 'now' && atOneSpot(checkins.filter((c, i, all) => all.findIndex((o) => o.userId === c.userId) === i)).map((group) => {
@@ -400,9 +403,12 @@ export default function Home() {
       })}
         {/* The bar below reaches up over the list, so its round corners show the list and not a black gap. */}
         {wide && view === 'now' && <View style={{ height: 20 }} />}
+        {/* Room to scroll the last card out from under the floating button. */}
+        {view === 'now' && <View style={{ height: 48 }} />}
         </Screen>
       </View>
 
+      {view === 'now' && !more && mood.floating}
       {view === 'now' && (
       <View style={{ backgroundColor: more ? colors.card : colors.bg, padding: 6, gap: 8, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '100%', borderRadius: wide ? 20 : 0, marginTop: wide ? -20 : 0, marginBottom: wide ? 16 : 0 }}>
         {/* As tall as its content; it only scrolls when even the whole screen is too small. */}

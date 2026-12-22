@@ -36,7 +36,6 @@ export function Promille({ changed }: { changed: number }) {
   const sober = body ? soberAt(sips, body, now) : undefined;
   return (
     <View style={{ gap: 12 }}>
-      <T big>{`🌡️ ${t('Promille')}`}</T>
       <Card>
       {!body ? (
         <Button title={t('Promille schätzen: Körperdaten angeben')} secondary onPress={() => router.push({ pathname: '/settings/[section]', params: { section: 'body' } })} />

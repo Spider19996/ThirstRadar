@@ -2,10 +2,11 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
 import { Tabs } from 'expo-router/js-tabs';
-import { Image, Text, View } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 
 import { useColors } from '@/ui';
 import { useTestMode } from '@/lib/devMode';
+import { useView, VIEWS } from '@/lib/views';
 import { useWide } from '@/ui/layout';
 import { Sidebar } from '@/ui/Sidebar';
 import { Tour } from '@/ui/Tour';
@@ -20,6 +21,23 @@ export default function TabsLayout() {
   const wide = useWide();
   const testing = useTestMode();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The bar names what you are looking at, so that no page needs a heading of its own.
+  const [now] = useView<string>('now', 'now');
+  const [friends] = useView<string>('friends', 'list');
+  const [history] = useView<string>('history', 'Verlauf');
+  const [count] = useView<string>('friendCount', '');
+  const viewName = (page: keyof typeof VIEWS, view: string) => t(VIEWS[page].items.find(([v]) => v === view)![2]);
+  const heading = (title: string) => ({
+    // App icon and name, with the page in bold behind it. One line: a long title gets smaller.
+    headerTitle: () => (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: width - 16 }}>
+        <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 26, height: 26 }} />
+        <Text numberOfLines={1} style={{ color: c.text, fontSize: 16 }}>{t('DurstRadar')} ·</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: c.text, fontWeight: '800', fontSize: Math.min(18, (width - 150) / (title.length * 0.6)) }}>{title}</Text>
+      </View>
+    ),
+  });
   // Wide screens get a sidebar; it says where you are, so the header can go.
   const side = wide ? ({ tabBarPosition: 'left', headerShown: false } as const) : {};
   return (
@@ -32,21 +50,13 @@ export default function TabsLayout() {
       headerTitleAlign: 'center',
       // Lower than the usual bar; the screens below need the room.
       headerStyle: { height: 46 + insets.top },
-      // App icon and name, with the page behind it.
-      headerTitle: ({ children }) => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 26, height: 26 }} />
-          <Text numberOfLines={1} style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{t('DurstRadar')}</Text>
-          <Text numberOfLines={1} style={{ color: c.dim, fontSize: 16 }}>· {children}</Text>
-        </View>
-      ),
       ...side,
     }}>
-      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tour-page-index', title: t('Übersicht'), tabBarIcon: icon('🍺') }} />
-      <Tabs.Screen name="map" options={{ tabBarButtonTestID: 'tour-page-map', title: t('Karte'), tabBarIcon: icon('🗺️') }} />
-      <Tabs.Screen name="friends" options={{ tabBarButtonTestID: 'tour-page-friends', title: t('Freunde'), tabBarIcon: icon('👥') }} />
-      <Tabs.Screen name="history" options={{ tabBarButtonTestID: 'tour-page-history', title: t('Logbuch'), tabBarIcon: icon('📖') }} />
-      <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tour-page-profile', title: t('Profil'), tabBarIcon: icon('⚙️') }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tour-page-index', title: t('Übersicht'), tabBarIcon: icon('🍺'), ...heading(viewName('index', now)) }} />
+      <Tabs.Screen name="map" options={{ tabBarButtonTestID: 'tour-page-map', title: t('Karte'), tabBarIcon: icon('🗺️'), ...heading(t('Karte')) }} />
+      <Tabs.Screen name="friends" options={{ tabBarButtonTestID: 'tour-page-friends', title: t('Freunde'), tabBarIcon: icon('👥'), ...heading(friends === 'list' ? t('Freundesliste ({n})', { n: count }) : viewName('friends', friends)) }} />
+      <Tabs.Screen name="history" options={{ tabBarButtonTestID: 'tour-page-history', title: t('Logbuch'), tabBarIcon: icon('📖'), ...heading(viewName('history', history)) }} />
+      <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tour-page-profile', title: t('Profil'), tabBarIcon: icon('⚙️'), ...heading(t('Profil')) }} />
     </Tabs>
       <Tour />
     </View>

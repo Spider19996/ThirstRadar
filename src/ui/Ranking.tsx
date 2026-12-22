@@ -62,7 +62,7 @@ export function Ranking({ log, friends }: { log: LogEntry[]; friends: Friend[] }
   return (
     <>
       <View testID="tour-ranking">
-      <Info title={t('Rangliste')}>
+      <Info>
         <Card>
           <T dim>{beer
             ? t('Gezählt wird jeder Biereintrag in diesem Monat. Wer den Verlauf nicht teilt, hat keine Zahl.')

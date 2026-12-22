@@ -67,10 +67,7 @@ export function Feed() {
 
   return (
     <View style={{ gap: 12 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <T big>{t('🖼️ Bilder')}</T>
-        </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
         {!draft && <Chip testID="tour-post" icon="＋" label={t('Bild posten')} onPress={() => choose().catch(showError)} />}
       </View>
       {draft && (

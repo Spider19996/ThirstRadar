@@ -159,7 +159,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   return (
     <>
       <View testID="tour-badges">
-      <Info title={t('Deine Abzeichen')}>
+      <Info>
         <Card>
           {([
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],

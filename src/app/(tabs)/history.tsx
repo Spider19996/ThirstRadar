@@ -71,12 +71,9 @@ export default function History() {
     <Screen>
       {view === 'Verlauf' ? (
         <>
-          <Info title={t('Verlauf')}>
+          <Info beside={<View testID="tour-entry"><Button title={t('＋ Nachtragen')} onPress={() => router.push('/entry')} /></View>}>
             <T dim>{t('Der Verlauf wird verschlüsselt gesichert und mit deinen anderen Geräten abgeglichen.')}</T>
           </Info>
-          <View testID="tour-entry">
-            <Button title={t('＋ Nachtragen')} onPress={() => router.push('/entry')} />
-          </View>
           {entries.length === 0 && <T dim>{t('Noch keine Einträge.')}</T>}
           {entries.map((e) => (
             <Card key={e.key}>

@@ -296,13 +296,13 @@ const styles = StyleSheet.create({
   input: { borderRadius: 12, padding: 12, fontSize: 16 },
 });
 
-/** Explanations hide behind ⓘ at the top right; `title` stands beside it. */
-export function Info({ title, children }: { title?: string; children: ReactNode }) {
+/** Explanations hide behind ⓘ at the top right; `beside` shares its line. */
+export function Info({ beside, children }: { beside?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>{!!title && <T big>{title}</T>}</View>
+        <View style={{ flex: 1 }}>{beside}</View>
         <Chip icon="ⓘ" label={t('Erklärung')} selected={open} onPress={() => setOpen(!open)} />
       </View>
       {open && children}
@@ -314,7 +314,7 @@ export function Info({ title, children }: { title?: string; children: ReactNode 
 export function Group({ title, info, children }: { title: string; /** One text, or one per paragraph. Required, so that no block goes without. */ info: string | string[]; children: ReactNode }) {
   return (
     <Card>
-      <Info title={title}>{[info].flat().map((text) => <T key={text} dim>{text}</T>)}</Info>
+      <Info beside={<T big>{title}</T>}>{[info].flat().map((text) => <T key={text} dim>{text}</T>)}</Info>
       {children}
     </Card>
   );

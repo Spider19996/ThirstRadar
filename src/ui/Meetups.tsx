@@ -26,10 +26,7 @@ export function Meetups() {
   };
   return (
     <>
-      <View testID="tour-plans" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <T big>{t('📅 Verabredungen')}</T>
-        </View>
+      <View testID="tour-plans" style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
         <Chip testID="tour-plan-add" icon="＋" label={t('Verabreden')} onPress={() => router.push('/meetup' as Href)} />
       </View>
       {list.length === 0 && (looking ? <Loading text={t('Lädt …')} /> : <T dim>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</T>)}
