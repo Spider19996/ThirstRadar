@@ -106,6 +106,7 @@ export const nl: Record<string, string> = {
   'Farben, Bilder und Effekte': 'Kleuren, afbeeldingen en effecten',
   'Testmodus und Test-Freunde': 'Testmodus en testvrienden',
   'Schlüssel, Geräte, Einladungscode, Abmelden': 'Sleutel, apparaten, uitnodigingscode, afmelden',
+  'Frage beim Ankommen': 'Vraag bij aankomst',
   'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen. Auch den Namen einer früheren Stufe; den Effekt wählst du aus allen Farben, die du bei diesem Abzeichen erreicht hast.': 'Badges gaan over tijd samen en afwisseling, niet over hoeveelheid. Je kunt er een naast je naam dragen. Je kunt ook de naam van een eerder niveau kiezen, en het effect uit alle kleuren die je met deze badge hebt behaald.',
   'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Tik op de zoekfunctie: je vindt elke badge op naam of doel. Met 📌 zet je er een vast die je wilt halen.',
   'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'Je kunt de tutorial uitzetten of opnieuw starten onder “Taal en tutorial”. Hij verschijnt eenmaal per account, op al je apparaten.',

@@ -85,17 +85,6 @@ export function Spots() {
         </View>
       ))}
       </Group>
-      <Group title={t('Erneut fragen nach')} info={<T dim>{t('So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.')}</T>}>
-        <Choices<number>
-          value={hours}
-          options={[...[4, 8, 12, 24].map((h): [number, string] => [h, `${h} h`]), [0, t('Nie')]]}
-          onChange={async (h) => {
-            setHours(h);
-            await setVisitHours(h);
-            await api.syncSettings();
-          }}
-        />
-      </Group>
       <Group title={t('Ort hinzufügen')}>
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
       <Icons value={icon} onChange={setIcon} />
@@ -114,6 +103,18 @@ export function Spots() {
           <Map html={page} onPick={(p) => add(p, false).catch(showError)} />
         </View>
       )}
+      </Group>
+      <Group title={t('Frage beim Ankommen')} info={<T dim>{t('So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.')}</T>}>
+        <T dim>{t('Erneut fragen nach')}</T>
+        <Choices<number>
+          value={hours}
+          options={[...[4, 8, 12, 24].map((h): [number, string] => [h, `${h} h`]), [0, t('Nie')]]}
+          onChange={async (h) => {
+            setHours(h);
+            await setVisitHours(h);
+            await api.syncSettings();
+          }}
+        />
       </Group>
     </>
   );

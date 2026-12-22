@@ -106,6 +106,7 @@ export const en: Record<string, string> = {
   'Farben, Bilder und Effekte': 'Colours, pictures and effects',
   'Testmodus und Test-Freunde': 'Test mode and test friends',
   'Schlüssel, Geräte, Einladungscode, Abmelden': 'Key, devices, invite code, sign out',
+  'Frage beim Ankommen': 'Question on arrival',
   'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen. Auch den Namen einer früheren Stufe; den Effekt wählst du aus allen Farben, die du bei diesem Abzeichen erreicht hast.': 'Badges are for time together and variety, not for the amount. You can wear one next to your name. You can also pick the name of an earlier level, and choose the effect from all colours you have reached with this badge.',
   'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Tap the search: you find every badge by name or goal. With 📌 you pin one you want to reach.',
   'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'You can switch the tutorial off or restart it under “Language and tutorial”. It appears once per account, on all your devices.',

@@ -106,6 +106,7 @@ export const es: Record<string, string> = {
   'Farben, Bilder und Effekte': 'Colores, imágenes y efectos',
   'Testmodus und Test-Freunde': 'Modo de prueba y amigos de prueba',
   'Schlüssel, Geräte, Einladungscode, Abmelden': 'Clave, dispositivos, código de invitación, cerrar sesión',
+  'Frage beim Ankommen': 'Pregunta al llegar',
   'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen. Auch den Namen einer früheren Stufe; den Effekt wählst du aus allen Farben, die du bei diesem Abzeichen erreicht hast.': 'Las insignias premian el tiempo juntos y la variedad, no la cantidad. Puedes llevar una junto a tu nombre. También puedes elegir el nombre de un nivel anterior y el efecto entre todos los colores que has alcanzado con esta insignia.',
   'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Toca la búsqueda: encuentras cada insignia por nombre o meta. Con 📌 fijas una que quieras conseguir.',
   'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'Puedes desactivar o reiniciar el tutorial en “Idioma y tutorial”. Aparece una vez por cuenta, en todos tus dispositivos.',

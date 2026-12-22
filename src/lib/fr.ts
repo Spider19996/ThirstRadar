@@ -106,6 +106,7 @@ export const fr: Record<string, string> = {
   'Farben, Bilder und Effekte': 'Couleurs, images et effets',
   'Testmodus und Test-Freunde': 'Mode test et amis de test',
   'Schlüssel, Geräte, Einladungscode, Abmelden': 'Clé, appareils, code d’invitation, déconnexion',
+  'Frage beim Ankommen': 'Question à l’arrivée',
   'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen. Auch den Namen einer früheren Stufe; den Effekt wählst du aus allen Farben, die du bei diesem Abzeichen erreicht hast.': 'Les badges récompensent le temps passé ensemble et la variété, pas la quantité. Tu peux en porter un à côté de ton nom. Tu peux aussi choisir le nom d’un niveau précédent, et l’effet parmi toutes les couleurs que tu as atteintes avec ce badge.',
   'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel. Mit 📌 pinnst du eines an, das du erreichen willst.': 'Touche la recherche : tu trouves chaque badge par nom ou objectif. Avec 📌, tu épingles celui que tu veux atteindre.',
   'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.': 'Tu peux désactiver ou relancer le tutoriel sous « Langue et tutoriel ». Il apparaît une fois par compte, sur tous tes appareils.',
