@@ -65,6 +65,32 @@
         document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
       })();
     </script>
+    <script id="again">
+      // When one of the app's files does not arrive, nothing would ever show. So the page loads again, less and less often.
+      (function () {
+        var waiting;
+        var empty = function () {
+          var root = document.getElementById('root');
+          return !root || !root.textContent;
+        };
+        addEventListener(
+          'error',
+          function (e) {
+            if (waiting || !e.target || e.target.tagName !== 'SCRIPT' || !empty()) return;
+            var tries = 3;
+            try {
+              tries = Number(sessionStorage.getItem('startTries')) || 0;
+              sessionStorage.setItem('startTries', tries + 1);
+            } catch (e) {}
+            waiting = setTimeout(function () {
+              waiting = 0;
+              if (empty()) location.reload();
+            }, [1000, 3000, 10000][tries] || 30000);
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
 
   <body>
@@ -80,6 +106,9 @@
         if (!document.getElementById('root').textContent) return;
         watch.disconnect();
         document.getElementById('start').remove();
+        try {
+          sessionStorage.removeItem('startTries');
+        } catch (e) {}
       }).observe(document.getElementById('root'), { childList: true, subtree: true, characterData: true });
     </script>
   </body>
