@@ -1847,4 +1847,5 @@ export const nl: Record<string, string> = {
   '{n} m entfernt · du bist dort': '{n} m verderop · je bent er',
   '{n} m entfernt': '{n} m verderop',
   'Ankunft testen': 'Aankomst testen',
+  'Bei dir zu Hause fragt die App nie.': 'Bij jou thuis vraagt de app nooit.',
 };

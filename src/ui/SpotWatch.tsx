@@ -7,9 +7,9 @@ import { Modal, ScrollView, View } from 'react-native';
 
 import { api } from '@/data';
 import { drinkIcon } from '@/lib/drinks';
-import { enterSpots, type Spot } from '@/lib/geo';
+import { enterSpots, meters, SPOT_RADIUS, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
-import { addSip, getInside, getSpots, setInside } from '@/lib/prefs';
+import { addSip, getHome, getInside, getSpots, setInside } from '@/lib/prefs';
 import { playSound } from '@/lib/sounds';
 import { Button, celebrate, T, useColors } from '.';
 import { DrinkPicker } from './DrinkPicker';
@@ -82,7 +82,10 @@ export function SpotWatch() {
           if (coords.accuracy > 200) return;
           const { inside, entered } = enterSpots(spots, await getInside(), { lat: coords.latitude, lng: coords.longitude });
           await setInside(inside);
-          if (entered[0]) await announce(entered[0]).catch(console.warn);
+          // Never at home, also not for a place of yours next to it.
+          const home = await getHome();
+          const away = entered.find((s) => !home || meters(s, home) > SPOT_RADIUS);
+          if (away) await announce(away).catch(console.warn);
         },
         console.warn,
         { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },

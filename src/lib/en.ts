@@ -1849,4 +1849,5 @@ export const en: Record<string, string> = {
   '{n} m entfernt · du bist dort': '{n} m away · you are there',
   '{n} m entfernt': '{n} m away',
   'Ankunft testen': 'Test arrival',
+  'Bei dir zu Hause fragt die App nie.': 'The app never asks at your home.',
 };
