@@ -39,7 +39,10 @@ export type TestFriend = {
 };
 
 const EMPTY: TestFriend = { id: TEST_ID, name: 'Max Muster', since: 0, drink: 'Bier', place: 'Stammkneipe', mood: '', asks: false, scolds: false, says: 'open' };
-const NAMES = ['Lena Test', 'Tim Test'];
+const NAMES = [
+  'Anna Stich', 'Bernd Zapfhahn', 'Claire Grube', 'Ernst Haft', 'Frank Reich', 'Rosa Schorle', 'Kai Pirinha', 'Johannes Beer', 'Marga Rita', 'Gin Toni',
+  'Peter Silie', 'Wanda Promille', 'Hugo Sprizz', 'Theo Retisch', 'Ali Mente', 'Paul Aner', 'Weißbier Waldi', 'Rainer Wein', 'Susi Sorglos', 'Durst-Dieter',
+];
 
 export async function getTestFriends(): Promise<TestFriend[]> {
   const stored: TestFriend[] = JSON.parse((await AsyncStorage.getItem('testFriends')) || '[]');
@@ -53,7 +56,10 @@ export const setTestFriend = async (id: string, change: Partial<TestFriend>) => 
 export async function addTestFriend() {
   const list = await getTestFriends();
   const n = Math.max(...list.map((f) => Number(f.id.slice(TEST_ID.length)) || 1)) + 1;
-  return save([...list, { ...EMPTY, id: `${TEST_ID}${n}`, name: NAMES[n - 2] ?? `Test ${n}` }]);
+  // A name nobody in the list has yet, picked at random.
+  const free = NAMES.filter((name) => !list.some((f) => f.name === name));
+  const name = free[Math.floor(Math.random() * free.length)] ?? `Test ${n}`;
+  return save([...list, { ...EMPTY, id: `${TEST_ID}${n}`, name }]);
 }
 export const removeTestFriend = async (id: string) => save((await getTestFriends()).filter((f) => f.id !== id));
 
