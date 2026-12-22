@@ -141,11 +141,11 @@ export default function Friends() {
           )}
           {/* Below the text: on phones the buttons would cover it. */}
           {f.state === 'friend' && (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
               <Chip wide label={t('📖 Verlauf')} onPress={() => router.push({ pathname: '/friend/[id]', params: { id: f.id } })} />
               {/* Without a number yet, the tap asks for it. */}
-              <Chip wide label="💬 WhatsApp" onPress={() => (f.phone ? Linking.openURL(whatsappUrl(f.phone)) : (setEditing(undefined), setNumber({ id: f.id, phone: '' })))} />
+              <Chip wide label={f.phone ? '💬 WhatsApp' : t('💬 WhatsApp einrichten')} onPress={() => (f.phone ? Linking.openURL(whatsappUrl(f.phone)) : (setEditing(undefined), setNumber({ id: f.id, phone: '' })))} />
             </View>
           )}
         </Card>
