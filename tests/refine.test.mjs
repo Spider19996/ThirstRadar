@@ -76,7 +76,7 @@ test('friends see how an effect was reached, and nonsense is ignored', () => {
   const { icon } = single(0);
   assert.match(wornLabel([icon, '#5a']), /⏳$/);
   assert.match(wornLabel([icon, '#5p*']), /💎$/);
-  assert.match(wornStory([icon, '#5a']).text, /2 Jahre/);
+  assert.match(wornStory([icon, '#5a']).text, /⏳.*2 (Jahre|years)/);
   assert.match(wornStory([icon, '#5p']).text, /💎/);
   assert.deepEqual(wornIcons([icon, '<b>', '#9a', '#5x', 7]), [icon]);
   assert.deepEqual(wornIcons(['#5a']), []);
