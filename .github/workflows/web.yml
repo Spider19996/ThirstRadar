@@ -4,15 +4,27 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-# One publication at a time; a newer push replaces the waiting one.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 permissions:
   contents: read
   pages: write
   id-token: write
 jobs:
+  # A newer run stops older ones that are still going. A job of its own, so that the build does not wait for it.
+  cancel-older:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=$GITHUB_REF_NAME&per_page=30" \
+            --jq ".workflow_runs[] | select(.status != \"completed\" and .run_number < $GITHUB_RUN_NUMBER) | .id" |
+            while read -r id; do
+              # It may have finished in the meantime.
+              gh api --silent -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" || true
+            done
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -42,6 +54,10 @@ jobs:
   # A job of its own, so that a failed publication can be repeated without building again.
   deploy:
     needs: build
+    # One publication at a time.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
