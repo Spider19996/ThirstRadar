@@ -14,11 +14,21 @@ export const rememberedLayer = () => {
   }
 };
 
-/** `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
+/** What is switched off on the map, kept the same way: 'crowd', 'names', 'me', 'home', 'spots'. */
+export const rememberedHidden = (): string[] => {
+  try {
+    const hidden: unknown = JSON.parse(localStorage.getItem('mapHidden') || '[]');
+    return Array.isArray(hidden) ? hidden.filter((h): h is string => typeof h === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+
+/** `switches`: everything on the map can be shown and hidden one by one. `own`: your places, with a button of their own. `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
 export function mapHtml(
   markers: Marker[],
   focus?: Marker,
-  { pick = false, navigate = false, me, pin = false }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number }; pin?: boolean } = {},
+  { pick = false, navigate = false, me, pin = false, own = [], switches = false }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number }; pin?: boolean; own?: { lat: number; lng: number; name: string; icon: string; home?: boolean }[]; switches?: boolean } = {},
 ) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
   const data = JSON.stringify(groupMarkers(markers)).replace(/</g, '\\u003c');
@@ -29,7 +39,7 @@ export function mapHtml(
 <style>${leafletCss}</style>
 <script>${leafletJs}</script>
 <style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
-<style>#find{position:absolute;bottom:26px;left:8px;right:8px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid ${c.accent};border-radius:12px;font-size:16px;background:${c.card};color:${c.text}}#find button{border:0;border-radius:12px;background:${c.accent};color:${c.onAccent};font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#hits{margin:0 0 4px;padding:0;max-height:40vh;overflow:auto;list-style:none;background:${c.card};color:${c.text};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}.leaflet-bar a,.leaflet-bar a:hover,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip,.leaflet-container .leaflet-control-attribution,.leaflet-control-attribution a{background:${c.card};color:${c.text};border-color:${c.bg}}.leaflet-tooltip-top:before{border-top-color:${c.card}}</style>
+<style>#find{position:absolute;bottom:26px;left:8px;right:8px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid ${c.accent};border-radius:12px;font-size:16px;background:${c.card};color:${c.text}}#find button{border:0;border-radius:12px;background:${c.accent};color:${c.onAccent};font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#hits{margin:0 0 4px;padding:0;max-height:40vh;overflow:auto;list-style:none;background:${c.card};color:${c.text};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}.leaflet-bar a,.leaflet-bar a:hover,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip,.leaflet-container .leaflet-control-attribution,.leaflet-control-attribution a{background:${c.card};color:${c.text};border-color:${c.bg}}.leaflet-tooltip-top:before{border-top-color:${c.card}}.leaflet-tooltip-bottom:before{border-bottom-color:${c.card}}.leaflet-bar a.leaflet-disabled,.leaflet-bar a.leaflet-disabled:hover{background:${c.card};color:${c.dim}}.leaflet-bar a.places{font-size:16px}.leaflet-bar a.places.off{filter:grayscale(1);color:${c.dim}}.leaflet-bar a.places.off span{opacity:.4}.nonames .leaflet-tooltip{display:none}.leaflet-control-layers label{font:15px/28px sans-serif}.leaflet-control-layers input{accent-color:${c.accent}}</style>
 </head><body><div id="find"><ul id="hits"></ul><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div></div><div id="map"></div><script>
 const markers = ${data};
 const map = L.map('map', { attributionControl: false });
@@ -48,7 +58,7 @@ const names = ${JSON.stringify([t('Karte'), t('Satellit'), t('Gelände')])};
 // The page has no storage of its own (it is sandboxed): the app around it keeps the choice.
 const chosenLayer = ${JSON.stringify(rememberedLayer())};
 (layers[chosenLayer] || layers['Karte']).addTo(map);
-L.control.layers({ [names[0]]: layers['Karte'], [names[1]]: layers['Satellit'], [names[2]]: layers['Gelände'] }).addTo(map);
+const choice = L.control.layers({ [names[0]]: layers['Karte'], [names[1]]: layers['Satellit'], [names[2]]: layers['Gelände'] }).addTo(map);
 map.on('baselayerchange', (e) => { if (!window.ReactNativeWebView) window.parent.postMessage(JSON.stringify({ layer: Object.keys(layers).find((k) => layers[k] === e.layer) }), '*'); });
 const icon = L.divIcon({ className: 'pin', html: '🍺', iconSize: [36, 36], iconAnchor: [18, 30] });
 const post = (p) => {
@@ -56,12 +66,31 @@ const post = (p) => {
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(data);
   else window.parent.postMessage(data, '*');
 };
+// What can be switched off, each in a group of its own.
+const hidden = new Set(${JSON.stringify(switches ? rememberedHidden().filter((h) => !(focus && h === 'crowd')) : []).replace(/</g, '\\u003c')});
+const groups = { crowd: L.layerGroup(), names: L.layerGroup(), me: L.layerGroup(), home: L.layerGroup(), spots: L.layerGroup() };
+// The names are no layer: they hide by a class on the map.
+groups.names.on('add', () => map.getContainer().classList.remove('nonames'));
+groups.names.on('remove', () => map.getContainer().classList.add('nonames'));
+if (hidden.has('names')) map.getContainer().classList.add('nonames');
 for (const m of markers) {
   const text = document.createElement('b');
   text.textContent = m.labels.slice(0, 5).join('\\n') + (m.labels.length > 5 ? '\\n+ ' + (m.labels.length - 5) + ' ${t('weitere')}' : '');
   const pin = L.divIcon({ className: 'pin', html: m.icon + (m.count > 1 ? '<i>' + m.count + '</i>' : ''), iconSize: [36, 36], iconAnchor: [18, 30] });
-  const marker = L.marker([m.lat, m.lng], { icon: pin }).addTo(map).bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -24], interactive: ${navigate} });
+  const marker = L.marker([m.lat, m.lng], { icon: pin }).addTo(groups.crowd).bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -24], interactive: ${navigate} });
   if (${navigate}) marker.on('click', () => post(marker.getLatLng()));
+}
+// Your own places: their names stand below the pin, so that a friend who is there keeps the room above.
+const own = ${JSON.stringify(own.map(({ lat, lng, name, icon, home }) => ({ lat, lng, name, icon, home: !!home }))).replace(/</g, '\\u003c')};
+for (const o of own) {
+  const text = document.createElement('span');
+  text.textContent = o.name;
+  const face = document.createElement('span');
+  face.textContent = o.icon;
+  const marker = L.marker([o.lat, o.lng], { icon: L.divIcon({ className: 'pin', html: face, iconSize: [36, 36], iconAnchor: [18, 30] }), zIndexOffset: -500 })
+    .bindTooltip(text, { permanent: true, direction: 'bottom', offset: [0, 6], interactive: ${navigate} });
+  if (${navigate}) marker.on('click', () => post(marker.getLatLng()));
+  marker.addTo(o.home ? groups.home : groups.spots);
 }
 if (focus) map.setView(focus, 17);
 else if (markers.length) map.fitBounds(markers.map((m) => [m.lat, m.lng]), { padding: [60, 60], maxZoom: 16 });
@@ -71,7 +100,47 @@ else map.setView([51.2, 10.4], 6);
 if (${!!me}) {
   const self = L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 41],
     html: '<svg width="30" height="42" viewBox="0 0 30 42"><path d="M15 41C11 33 2 24 2 15a13 13 0 0 1 26 0c0 9-9 18-13 26z" fill="#1a73e8" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' });
-  L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, zIndexOffset: -1000, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(map);
+  L.marker(${JSON.stringify(me ? [me.lat, me.lng] : null)}, { icon: self, zIndexOffset: -1000, title: ${JSON.stringify(t('Dein Standort'))}, keyboard: false }).addTo(groups.me);
+}
+for (const [id, group] of Object.entries(groups)) if (!hidden.has(id)) group.addTo(map);
+if (${switches}) {
+  const titles = ${JSON.stringify({ crowd: t('Gerade unterwegs'), names: t('Namen'), me: t('Dein Standort'), home: t('Zuhause'), spots: t('Meine Orte') })};
+  const mine = [own.some((o) => o.home) && 'home', own.some((o) => !o.home) && 'spots'].filter(Boolean);
+  for (const id of ['crowd', 'names', 'me', ...mine]) choice.addOverlay(groups[id], titles[id]);
+  let draw = () => {};
+  map.on('overlayadd overlayremove', (e) => {
+    const id = Object.keys(groups).find((k) => groups[k] === e.layer);
+    if (e.type === 'overlayadd') hidden.delete(id); else hidden.add(id);
+    draw();
+    if (!window.ReactNativeWebView) window.parent.postMessage(JSON.stringify({ hidden: [...hidden] }), '*');
+  });
+  // One tap for home and places together.
+  if (mine.length) {
+    const toggle = L.control({ position: 'topleft' });
+    toggle.onAdd = () => {
+      const bar = L.DomUtil.create('div', 'leaflet-bar');
+      const button = L.DomUtil.create('a', 'places', bar);
+      button.href = '#';
+      button.setAttribute('role', 'button');
+      button.title = ${JSON.stringify(t('Meine Orte ein- oder ausblenden'))};
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML = '<span>📍</span>';
+      const shown = () => mine.some((id) => map.hasLayer(groups[id]));
+      draw = () => {
+        button.classList.toggle('off', !shown());
+        button.setAttribute('aria-pressed', String(shown()));
+      };
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(button, 'click', (e) => {
+        L.DomEvent.preventDefault(e);
+        const hide = shown();
+        for (const id of mine) if (hide) groups[id].remove(); else groups[id].addTo(map);
+      });
+      draw();
+      return bar;
+    };
+    toggle.addTo(map);
+  }
 }
 // The pin can be set by tapping and moved by dragging.
 let chosen;

@@ -39,6 +39,7 @@ const PAGES: Record<string, Step[]> = {
   '/map': [
     { text: 'Auf der Karte siehst du, wo deine Freunde gerade sind. Tippe auf einen Pin, um dich hinführen zu lassen.' },
     { text: 'Nur wer beim Bescheidsagen einen Ort mitschickt, erscheint hier. Mit den Schaltern oben rechts wechselst du zwischen Karte, Satellit und Gelände.' },
+    { text: 'Der Knopf 📍 oben links blendet dein Zuhause und deine eigenen Orte ein oder aus, nur du siehst sie. Im Menü oben rechts schaltest du alles einzeln: wer unterwegs ist, Namen, deinen Standort und deine Orte.' },
     { text: 'Tippe auf „Freunde“: Dort verwaltest du deine Freunde.', target: 'tour-page-friends' },
   ],
   '/friends': [
