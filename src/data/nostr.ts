@@ -197,7 +197,7 @@ function trim(s: State) {
 }
 
 /** A yes makes them one of the party, a no stays visible to them only. */
-function decided(s: State, c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {
+function decided(c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {
   if (c) c.responses = [...c.responses.filter((r) => r.userId !== user), { userId: user, name, kind: ok ? 'coming' : 'declined', at }];
 }
 
@@ -726,7 +726,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     // Only what was there when it was tapped away: somebody may have left since.
     if (m.t === 'goneSeen') s.gone = Object.fromEntries(Object.entries(s.gone ?? {}).filter(([, g]) => g.at > m.at));
     if (m.t === 'scoldsSeen') s.scoldsSeen = Math.max(s.scoldsSeen ?? 0, Math.min(m.at, Date.now()));
-    if (m.t === 'decision') decided(s, s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
+    if (m.t === 'decision') decided(s.checkins[`${me}:${m.id}`], m.user, m.name, m.ok, m.at);
     if (m.t === 'response') {
       const c = s.checkins[`${m.to}:${m.id}`];
       if (c) c.responses = [...c.responses.filter((r) => r.userId !== me), ...(m.kind === 'none' ? [] : [{ userId: me, name: s.name, kind: m.kind, at: m.at, ...emojiOf(m) }])];
@@ -872,7 +872,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
     if (m.t === 'decision') {
       const c = s.checkins[`${from}:${text(m.id, 20)}`];
       if (!c) return;
-      decided(s, c, text(m.user, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.ok === true, m.at);
+      decided(c, text(m.user, 64), clean(text(m.name, 40)) || t('Neuer Kontakt'), m.ok === true, m.at);
     }
     if (m.t === 'response') {
       const c = s.checkins[`${me}:${m.id}`];
@@ -1800,7 +1800,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
         }
         await toMyDevices(sk, s, note, MAX_HOURS * 3600).catch(() => {});
         await tell(sk, s, note, friendPubkeys(s).filter((pk) => pk !== userId));
-        decided(s, c, userId, asked.name, ok, Date.now());
+        decided(c, userId, asked.name, ok, Date.now());
         countJoined(s, me);
         await shareHistory(sk, s);
         await wake(s, [userId], { kind: ok ? 'accepted' : 'declined', from: me, name: s.name, drink: c.drink, place: c.place, at: Date.now() });

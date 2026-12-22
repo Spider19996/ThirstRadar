@@ -10,6 +10,9 @@ import { Chip, confirm, explain, notice, useColors } from '.';
 // The colours of the effects, as in the legend.
 const DOTS = ['⚪', '🟡', '🟢', '🔵', '🔴', '🟣', '🟠'];
 
+/** Read when asked, outside of rendering. */
+const today = () => Date.now();
+
 export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefine }: {
   all: Badge[]; badge: Badge; worn: string[]; earned: Record<string, number>; refined: Refined;
   onWear: (icons: string[]) => unknown;
@@ -31,7 +34,7 @@ export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefi
     // Yellow and green come along with blue.
     const rarity = Math.max(wanted, 3);
     const have = points(all, refined);
-    const values = { cost: cost(all, badge, earned, refined, rarity), have, date: new Date(agedAt(earned[last.icon] ?? Date.now(), rarity)).toLocaleDateString(locale()) };
+    const values = { cost: cost(all, badge, earned, refined, rarity), have, date: new Date(agedAt(earned[last.icon] ?? today(), rarity)).toLocaleDateString(locale()) };
     const text = `${t('Durch Alter kommt diese Stufe am {date} von allein.', values)}\n${t('Sofort kostet sie {cost} Punkte, du hast {have}.', values)}`;
     if (values.cost > have) return explain(`${DOTS[rarity]} ${t('Noch nicht freigeschaltet')}`, text);
     confirm(`${DOTS[rarity]} ${t('Veredeln?')}`, `${text} ${t('Ausgegebene Punkte gibt es nicht zurück.')}`, t('Für {cost} Punkte veredeln', values), () => onRefine(rarity));

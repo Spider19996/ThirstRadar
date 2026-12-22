@@ -36,13 +36,16 @@ export async function addressOf(p: Position): Promise<string> {
 
 /** The address of `p`, once it is known. */
 export function useAddress(p: Position | null | undefined) {
-  const [text, setText] = useState('');
+  // With the place it belongs to, so that the address of an earlier one is never shown.
+  const [found, setFound] = useState({ at: '', text: '' });
+  const lat = p?.lat;
+  const lng = p?.lng;
+  const at = p ? `${lat},${lng}` : '';
   useEffect(() => {
-    setText('');
-    if (!p) return;
+    if (lat === undefined || lng === undefined) return;
     let stale = false;
-    addressOf(p).then((a) => !stale && setText(a), () => {});
+    addressOf({ lat, lng }).then((text) => !stale && setFound({ at: `${lat},${lng}`, text }), () => {});
     return () => void (stale = true);
-  }, [p?.lat, p?.lng]);
-  return text;
+  }, [lat, lng]);
+  return found.at === at ? found.text : '';
 }

@@ -8,8 +8,8 @@ import { MIN_RELAYS, type Change } from '@/data/relays';
 import { t } from '@/lib/i18n';
 import { Button, Chip, confirm, Group, Input, notice, T, useColors } from '@/ui';
 
-export const RED = '#ef4444';
-export const GREEN = '#22c55e';
+const RED = '#ef4444';
+const GREEN = '#22c55e';
 export const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** What it is on the left, how it stands on the right. */
