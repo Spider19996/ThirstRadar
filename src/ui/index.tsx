@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from '@/lib/i18n';
+import { note } from '@/lib/errorLog';
 import { useEffectsOff } from '@/lib/effects';
 import { useTheme } from '@/lib/theme';
 import { randomToast } from '@/lib/toasts';
@@ -19,6 +20,7 @@ type Dialog = { title: string; message: string; confirmLabel?: string; action?: 
 let openDialog: (d: Dialog) => void = () => {};
 
 export function showError(e: unknown) {
+  note('warning', `Shown: ${e instanceof Error ? e.message : String(e)}`, e instanceof Error ? e.stack : undefined);
   openDialog({
     title: t('Hoppla'), message: e instanceof Error ? e.message : String(e), copyable: true,
   });

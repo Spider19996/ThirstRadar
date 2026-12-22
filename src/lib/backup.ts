@@ -3,13 +3,14 @@
 // unless you move the file yourself. It contains the secret key: whoever has the file is you.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { LOG_KEYS } from './errorLog';
 import { t } from './i18n';
 
 const FORMAT = 'durstradar-backup';
 
 /** Everything the app keeps on this device: accounts, diary, places, settings. */
 export async function collectBackup() {
-  const keys = await AsyncStorage.getAllKeys();
+  const keys = (await AsyncStorage.getAllKeys()).filter((key) => !LOG_KEYS.includes(key));
   const pairs = await AsyncStorage.multiGet(keys);
   return { format: FORMAT, version: 1, at: new Date().toISOString(), data: Object.fromEntries(pairs.filter(([, v]) => v !== null)) as Record<string, string> };
 }

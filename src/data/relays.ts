@@ -5,9 +5,16 @@ import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event
 import { SimplePool, useWebSocketImplementation as setWebSocket } from 'nostr-tools/pool';
 
 import { BUILT_IN_SERVERS, KNOWN_SERVERS, type Servers } from '../lib/blossom.ts';
+import { noteSocket } from '../lib/errorLog.ts';
 
 /** Sending into a connection that has just closed does nothing but fill the console; the library does it a lot after a hang-up. */
 class QuietSocket extends WebSocket {
+  constructor(url: string | URL, protocols?: string | string[]) {
+    super(url, protocols);
+    let opened = false;
+    this.addEventListener('open', () => { opened = true; });
+    this.addEventListener('close', (e) => { if (!e.wasClean) noteSocket(String(url), e.code, opened); });
+  }
   send(data: Parameters<WebSocket['send']>[0]) {
     if (this.readyState <= WebSocket.OPEN) super.send(data);
   }

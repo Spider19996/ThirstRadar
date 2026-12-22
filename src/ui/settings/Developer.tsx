@@ -11,6 +11,7 @@ import { getSpots } from '@/lib/prefs';
 import { PushNote } from '@/data/push';
 import { addTestFriend, checkedIn, getTestFriends, removeTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
+import { isLogging, setLogging } from '@/lib/errorLog';
 import { DEBUG_KEY } from '@/lib/oldBrowsers';
 import { EmojiPicker } from '@/ui/EmojiPicker';
 import { DrinkPicker } from '@/ui/DrinkPicker';
@@ -167,6 +168,7 @@ export function Developer() {
         ]}
       />
       <MenuGroup heading="Verbindung" entries={[['relays', '🛰️', 'Relays', 'Erreichbarkeit, Tempo und Kopien'], ['pictures', '🖼️', 'Bildserver', 'Wo die großen Bilder liegen']]} />
+      <MenuGroup heading="Fehlersuche" entries={[['errorlog', '📝', 'Fehlerprotokoll', isLogging() ? 'Zeichnet gerade auf' : 'Fehler und Warnungen über Tage mitschreiben']]} />
       <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
         <Toggle label={t('Fehler anzeigen')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);
@@ -181,6 +183,7 @@ export function Developer() {
           confirm(t('Entwickler-Menü deaktivieren?'), t('Der Testmodus wird dabei ausgeschaltet. Das Menü kommt wieder, wenn du sieben Mal auf den Text unten im Profil tippst.'), t('Deaktivieren'), async () => {
             // Nothing hidden may stay switched on.
             await set(false);
+            setLogging(false);
             await AsyncStorage.removeItem('devMode');
             if (debugView) {
               localStorage.removeItem(DEBUG_KEY);
