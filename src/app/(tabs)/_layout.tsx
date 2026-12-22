@@ -33,9 +33,9 @@ export default function TabsLayout() {
     headerTitle: () => (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: width - 16 }}>
         <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 26, height: 26 }} />
-        {/* Both the same size, so it reads as one line; only the weight sets the page apart. */}
-        <Text numberOfLines={1} style={{ color: c.text, fontSize: size(title) }}>{t('DurstRadar')} ·</Text>
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: c.text, fontWeight: '800', fontSize: size(title) }}>{title}</Text>
+        {/* Both the same size, so it reads as one line; the name in bold, the page in normal weight. */}
+        <Text numberOfLines={1} style={{ color: c.text, fontWeight: '800', fontSize: size(title) }}>{t('DurstRadar')} ·</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: c.text, fontSize: size(title) }}>{title}</Text>
       </View>
     ),
   });
