@@ -75,7 +75,7 @@ export function LinkDevice() {
     );
   };
   return (
-    <Group title={t('Am PC anmelden')} info={<T dim>{t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}</T>}>
+    <Group title={t('Am PC anmelden')} info={t('Öffne dort die Web-App und wähle „Mit dem Handy anmelden“.')}>
       <Button
         title={t('🚪 Alle anderen Geräte abmelden')}
         secondary

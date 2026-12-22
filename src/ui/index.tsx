@@ -303,10 +303,10 @@ export function Info({ title, children }: { title?: string; children: ReactNode 
 }
 
 /** One block of a settings page: a card with its heading, the explanation behind ⓘ. */
-export function Group({ title, info, children }: { title: string; info?: ReactNode; children: ReactNode }) {
+export function Group({ title, info, children }: { title: string; /** One text, or one per paragraph. Required, so that no block goes without. */ info: string | string[]; children: ReactNode }) {
   return (
     <Card>
-      {info ? <Info title={title}>{info}</Info> : <T big>{title}</T>}
+      <Info title={title}>{[info].flat().map((text) => <T key={text} dim>{text}</T>)}</Info>
       {children}
     </Card>
   );

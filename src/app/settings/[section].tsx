@@ -62,7 +62,7 @@ function Me() {
   const [name, setName] = useState(me.name);
   return (
     <>
-      <Group title={t('Profilbild')}>
+      <Group title={t('Profilbild')} info={t('Deine Freunde sehen es neben deinem Namen.')}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Avatar data={me.avatar} big={me.avatarBig} size={96} />
         </View>
@@ -80,7 +80,7 @@ function Me() {
         />
         {me.avatar && <Button title={t('Entfernen')} secondary onPress={() => api.setAvatar(null)} />}
       </Group>
-      <Group title={t('Dein Name')}>
+      <Group title={t('Dein Name')} info={t('So heißt du bei deinen Freunden. Sie können dir für sich auch einen Nickname geben.')}>
         <Input placeholder={t('Dein Name')} value={name} onChangeText={setName} maxLength={40} />
         <Button
           title={t('Name speichern')}
@@ -118,7 +118,7 @@ function Home() {
     getHome().then(setHome);
   }, []);
   return (
-    <Group title={t('Zuhause')} info={<T dim>{home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}</T>}>
+    <Group title={t('Zuhause')} info={home ? t('Gespeichert. Nur deine eigenen Geräte bekommen es.') : t('Noch nicht festgelegt. Nötig für die Zuhause-Abzeichen.')}>
       {home && <Address at={home} />}
       <Button title={t('🏠 Hier ist mein Zuhause')} secondary onPress={async () => save(await currentPosition())} />
       <Button
@@ -137,7 +137,7 @@ function Home() {
 }
 
 function PushSettings() {
-  return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
+  return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')} info={t('Damit dein Gerät klingelt, wenn Freunde etwas trinken oder dir antworten, musst du Benachrichtigungen einmal erlauben.')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
     ? t('Auf dem iPhone gibt es Benachrichtigungen nur in der App auf dem Home-Bildschirm (ab iOS 16.4): in Safari auf „Teilen“ → „Zum Home-Bildschirm“ tippen und DurstRadar von dort öffnen. Dort meldest du dich mit deinem Schlüssel neu an.')
     : t('Auf diesem Gerät sind keine Benachrichtigungen möglich.')}</T></Group>;
 }
@@ -159,7 +159,7 @@ function Notify() {
   }, []);
   return (
     <>
-      <Group title={t('Benachrichtigungen')}>
+      <Group title={t('Benachrichtigungen')} info={t('Damit dein Gerät klingelt, wenn Freunde etwas trinken oder dir antworten, musst du Benachrichtigungen einmal erlauben.')}>
         <T dim>{granted ? t('Erlaubt.') : t('Nicht erlaubt.')}</T>
         {!granted && (
           <Button
@@ -171,7 +171,7 @@ function Notify() {
           />
         )}
       </Group>
-      <Group title={t('Welcher Name steht in der Benachrichtigung?')}>
+      <Group title={t('Welcher Name steht in der Benachrichtigung?')} info={t('Gilt nur für Freunde, denen du einen Nickname gegeben hast.')}>
         <Choices
           value={mode}
           options={[['nickname', t('Nickname (von dir vergeben)')], ['username', t('Nutzername (den der Freund gewählt hat)')]]}
@@ -194,11 +194,11 @@ function Look() {
   const noEffects = useEffectsOff();
   return (
     <>
-      <Group title={t('Modus')}>
+      <Group title={t('Modus')} info={t('„Automatisch“ folgt der Einstellung deines Geräts. „OLED“ ist ganz schwarz und spart auf solchen Bildschirmen Strom.')}>
         <Choices value={theme} options={[['', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')], ['oled', t('OLED')], ['custom', t('🎨 Eigene Farben')]]} onChange={(v) => (v === 'custom' ? chooseColors(getCustom()) : chooseTheme(v))} />
       </Group>
       {theme === 'custom' && <OwnColors />}
-      <Group title={t('Bilder und Effekte')}>
+      <Group title={t('Bilder und Effekte')} info={t('Gilt nur für das, was du auf diesem Gerät siehst.')}>
         <Toggle label={t('Profilbilder anzeigen')} on={!hidden} onPress={() => setAvatarsHidden(!hidden)} />
         <Toggle label={t('Abzeichen-Effekte anzeigen')} on={!noEffects} onPress={() => setEffectsOff(!noEffects)} />
       </Group>
@@ -211,10 +211,10 @@ function LanguageAndTour() {
   const tour = useTour();
   return (
     <>
-      <Group title={t('Sprache')}>
+      <Group title={t('Sprache')} info={t('„Automatisch“ nimmt die Sprache deines Geräts. Gilt nur für dieses Gerät.')}>
         <Choices value={lang} options={[['', t('Automatisch')], ...LANGUAGES]} onChange={chooseLang} />
       </Group>
-      <Group title={t('Tutorial')} info={<T dim>{t('Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.')}</T>}>
+      <Group title={t('Tutorial')} info={t('Eine kurze Einführung beim ersten Öffnen jeder Seite. Sie läuft nur auf diesem Gerät, deine Freunde bekommen nichts davon.')}>
         <Toggle label={t('Tutorial anzeigen')} on={!tour?.off} onPress={() => setTourOff(!tour?.off)} />
         <Button title={t('Tutorial zurücksetzen')} secondary onPress={async () => { await resetTour(); setView('now', 'now'); router.navigate('/'); }} />
       </Group>
@@ -229,7 +229,7 @@ function OwnSound() {
     hasSound().then(setHas);
   }, []);
   return (
-    <Group title={t('Ton beim Bescheid sagen')} info={<T dim>{t('Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.')}</T>}>
+    <Group title={t('Ton beim Bescheid sagen')} info={t('Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.')}>
       <Button title={has ? t('Anderen Ton wählen') : t('Ton wählen')} secondary onPress={async () => setHas((await chooseSound(t('Die Datei ist zu groß. Nimm eine bis 1 MB.'), t('Das ist keine Audiodatei.'))) || has)} />
       {has && <Button title={t('▶ Anhören')} secondary onPress={() => playSound()} />}
       {has && <Button title={t('Ton entfernen')} secondary onPress={async () => (await removeSound(), setHas(false))} />}
@@ -257,7 +257,7 @@ function OwnColors() {
     </View>
   );
   return (
-    <Group title={t('Deine Farben')} info={<T dim>{t('Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.')}</T>}>
+    <Group title={t('Deine Farben')} info={t('Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.')}>
       {field('bg', t('Hintergrund'))}
       {field('accent', t('Hervorhebung'))}
       {field('card', t('Boxen'))}
@@ -283,8 +283,7 @@ function Duration({ setting, fallback, title, text, choices }: { setting: string
     AsyncStorage.getItem(setting).then((h) => h && setHours(Number(h)));
   }, [setting]);
   return (
-    <Group title={title}>
-      <T dim>{text}</T>
+    <Group title={title} info={text}>
       <Choices
         value={hours}
         options={choices.map((h) => [h, t('{n} Std.', { n: h })])}
@@ -301,10 +300,9 @@ function Privacy() {
   const me = useSession()!;
   return (
     <>
-      <Duration setting="visibleHours" fallback={2} choices={[1, 2, 4, 8]} title={t('🍻 Wie lange sehen Freunde deinen Check-in?')} text={t('Danach verschwindet er bei ihnen von selbst.')} />
-      <Duration setting="moodHours" fallback={4} choices={[2, 4, 8, 24]} title={t('🙂 Wie lange bleibt deine Stimmung stehen?')} text={t('Danach wird sie von selbst entfernt.')} />
-      <Group title={t('📖 Dürfen Freunde deinen Verlauf sehen?')}>
-        <T dim>{t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}</T>
+      <Duration setting="visibleHours" fallback={2} choices={[1, 2, 4, 8]} title={t('Wie lange sehen Freunde deinen Check-in?')} text={t('Danach verschwindet er bei ihnen von selbst.')} />
+      <Duration setting="moodHours" fallback={4} choices={[2, 4, 8, 24]} title={t('Wie lange bleibt deine Stimmung stehen?')} text={t('Danach wird sie von selbst entfernt.')} />
+      <Group title={t('Dürfen Freunde deinen Verlauf sehen?')} info={t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}>
         <Toggle label={t('Freunde sehen meinen Verlauf')} on={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       </Group>
     </>
@@ -377,7 +375,7 @@ function Backup() {
   }, [me.id]);
   return (
     <>
-      <Group title={t('Konto sichern')} info={<T dim>{t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}</T>}>
+      <Group title={t('Konto sichern')} info={t('Nur mit diesem Schlüssel kommst du wieder in dein Konto. Wer ihn hat, ist du. Niemand kann ihn zurücksetzen.')}>
         {backup && (
           <>
             <Button title={t('⬇️ Schlüsseldatei herunterladen')} onPress={() => downloadKey(me.name, backup)} />
@@ -392,7 +390,7 @@ function Backup() {
           </>
         )}
       </Group>
-      <Group title={t('Alles auf diesem Gerät sichern')} info={<T dim>{t('Eine Datei mit allen Daten dieses Geräts: Konten samt Schlüssel, Verlauf, Orte und Einstellungen. Sie bleibt bei dir und wird nirgends hochgeladen. Wer die Datei hat, ist du: bewahre sie sicher auf.')}</T>}>
+      <Group title={t('Alles auf diesem Gerät sichern')} info={t('Eine Datei mit allen Daten dieses Geräts: Konten samt Schlüssel, Verlauf, Orte und Einstellungen. Sie bleibt bei dir und wird nirgends hochgeladen. Wer die Datei hat, ist du: bewahre sie sicher auf.')}>
         <Button title={t('⬇️ Sicherung herunterladen')} onPress={downloadBackup} />
         <Button
           title={t('⬆️ Sicherung wiederherstellen')}
@@ -419,7 +417,7 @@ function Devices() {
 function InviteCode() {
   const me = useSession()!;
   return (
-    <Group title={t('Einladungscode')} info={<T dim>{t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}</T>}>
+    <Group title={t('Einladungscode')} info={t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}>
       <Toggle label={t('Nach jeder Anfrage neuer Code')} on={!me.keepCode} onPress={() => api.setKeepCode(!me.keepCode)} />
     </Group>
   );
@@ -427,7 +425,7 @@ function InviteCode() {
 
 function Leave() {
   return (
-    <Group title={t('Abmelden und löschen')}>
+    <Group title={t('Abmelden und löschen')} info={t('Abmelden entfernt dein Konto von diesem Gerät. Mit deinem Schlüssel kommst du wieder hinein, also sichere ihn vorher. Löschen trägt dich auch bei deinen Freunden aus.')}>
       <Button title={t('Abmelden')} secondary onPress={() => confirm(t('Abmelden?'), t('Ohne gesicherten Schlüssel ist dein Konto danach weg.'), t('Abmelden'), () => api.signOut())} />
       <Button title={t('Konto löschen')} danger onPress={() => confirm(t('Konto löschen?'), t('Es wird auf diesem Handy gelöscht und bei deinen Freunden ausgetragen.'), t('Endgültig löschen'), () => api.deleteAccount())} />
     </Group>
@@ -444,7 +442,7 @@ function Accounts() {
     await action();
   };
   return (
-    <Group title={t('Konten auf diesem Gerät')} info={<T dim>{t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}</T>}>
+    <Group title={t('Konten auf diesem Gerät')} info={t('Jedes hat eigene Freunde und einen eigenen Verlauf. Benachrichtigungen kommen für alle.')}>
       {list.map((a) => (
         <Button key={a.id} title={a.name ?? t('Ohne Namen')} secondary selected={a.active} onPress={() => (a.active ? undefined : change(() => switchAccount(a.id)))} />
       ))}
@@ -483,7 +481,7 @@ function BodyData() {
   );
   return (
     <>
-      <Group title={t('Deine Angaben')} info={<T dim>{t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}</T>}>
+      <Group title={t('Deine Angaben')} info={t('Nur für die Promille-Schätzung. Nur deine eigenen Geräte bekommen die Angaben, verschlüsselt.')}>
       <Choices value={form.sex} options={[['m', t('Männlich')], ['f', t('Weiblich')], ['x', t('Keine Angabe')]]} onChange={(sex) => setForm({ ...form, sex })} />
       {field('weight', t('Gewicht in kg'), 30, 300)}
       {field('height', t('Größe in cm'), 120, 230)}
@@ -524,7 +522,7 @@ function DrinkStrength() {
     getDrinks().then((all) => setAbvs(Object.fromEntries(all.filter((d) => d.abv > 0 || BASE_DRINKS.some((b) => b.name === d.name && b.abv > 0)).map((d) => [d.name, String(d.abv)]))));
   }, []);
   return (
-    <Group title={t('Alkoholgehalt')} info={<T dim>{t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}</T>}>
+    <Group title={t('Alkoholgehalt')} info={t('Wie viel Alkohol in % steckt in deinen Getränken? Nur für die Promille-Schätzung.')}>
       {Object.entries(abvs).map(([name, value]) => (
         <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -598,7 +596,7 @@ function TestFriendSettings() {
           <Toggle label={t('Testmodus')} on={quiet} onPress={() => setTestMode(!quiet)} />
         </Card>
       )}
-      <Group title={t('Test-Freund')} info={<T dim>{t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}</T>}>
+      <Group title={t('Test-Freund')} info={t('Den gibt es nur auf diesem Gerät. Stell ein, was er gerade tut, und probier es unter „Übersicht“ und „Freunde“ aus. Jede Aktion benachrichtigt dich nach 5 Sekunden, wie bei einem echten Freund.')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {friends.map((f, i) => (
             <FriendTab
@@ -623,17 +621,16 @@ function TestFriendSettings() {
       </Group>
       <Choices value={part} options={[['checkin', '🍻 ' + t('Check-in')], ['reacts', '💬 ' + t('Reaktionen')], ['badge', '🏅 ' + t('Abzeichen')], ['mood', '🙂 ' + t('Stimmung')]]} onChange={setPart} />
       {part === 'checkin' && (
-        <Group title={t('Check-in')}>
+        <Group title={t('Check-in')} info={[t('Was er trinkt und wo. Beim Einchecken klingelt es bei dir.'), `${t('Steht bei dir')}: ${t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}`]}>
           <Toggle label={t('Ist gerade eingecheckt')} on={checkedIn(friend)} onPress={async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); if (!on) await ring('checkin'); }} />
           <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
           <Input key={`place-${friend.id}`} value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
           <Toggle label={t('Steht bei dir')} on={!!friend.together} onPress={() => change({ together: !friend.together })} />
-          {friend.together && <T dim>{t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}</T>}
           {checkedIn(friend) && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
         </Group>
       )}
       {part === 'reacts' && (
-        <Group title={t('Reaktionen')}>
+        <Group title={t('Reaktionen')} info={t('Wie er auf deinen Check-in und deine Fragen reagiert.')}>
           <T dim>{t('Auf deinen Check-in')}</T>
           <Choices
             value={friend.reacts ?? ''}
@@ -654,7 +651,7 @@ function TestFriendSettings() {
         </Group>
       )}
       {part === 'badge' && (
-        <Group title={t('Abzeichen')}>
+        <Group title={t('Abzeichen')} info={t('Was er am Namen trägt. Mit erfundenem Alter und erfundenen Punkten probierst du das Veredeln aus, deine eigenen Punkte bleiben unberührt.')}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label={t('Nichts')} selected={!friend.badge} onPress={() => change({ badge: undefined, refine: undefined })} />
             {colorSamples().map((b) => (
@@ -665,7 +662,7 @@ function TestFriendSettings() {
         </Group>
       )}
       {part === 'mood' && (
-        <Group title={t('Stimmung')}>
+        <Group title={t('Stimmung')} info={t('Das Emoji an seinem Namen. Ein neues klingelt bei dir.')}>
           {!!friend.mood && <Chip label={`${friend.mood} ✕`} selected onPress={() => change({ mood: '' })} />}
           {/* The same menu as for your own mood. */}
           <EmojiPicker store="moodFavorites" selected={(emoji) => friend.mood === emoji} onPick={async (emoji) => {
@@ -685,10 +682,9 @@ function Developer() {
   const debugView = !!localStorage.getItem(DEBUG_KEY);
   return (
     <>
-      <Card>
-        <Toggle label={t('Testmodus')} on={quiet} onPress={() => set(!quiet)} />
-        <T dim>{t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}</T>
-      </Card>
+      <Group title={t('Testmodus')} info={t('Im Testmodus sehen deine Freunde nichts von dem, was du auf diesem Gerät tust: keine Check-ins, keine Einträge, keine Stimmung, keine Benachrichtigungen.')}>
+        <Toggle label={t('Eingeschaltet')} on={quiet} onPress={() => set(!quiet)} />
+      </Group>
       <MenuGroup
         heading="Ausprobieren"
         entries={[
@@ -697,14 +693,13 @@ function Developer() {
           ['testlocation', '📡', 'Standort testen', 'Position, Entfernung und Ankunft'],
         ]}
       />
-      <Card>
-        <Toggle label={t('Fehleranzeige')} on={debugView} onPress={() => {
+      <Group title={t('Fehleranzeige')} info={t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}>
+        <Toggle label={t('Eingeschaltet')} on={debugView} onPress={() => {
           if (debugView) localStorage.removeItem(DEBUG_KEY);
           else localStorage.setItem(DEBUG_KEY, '1');
           location.reload();
         }} />
-        <T dim>{t('Zeigt Fehler und jedes Antippen unten auf dem Bildschirm, für einen Screenshot. Die Seite lädt dabei neu.')}</T>
-      </Card>
+      </Group>
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
@@ -732,7 +727,7 @@ function NotificationTest() {
     notice(rang ? t('Abgeschickt. In etwa 5 Sekunden sollte die Benachrichtigung ankommen.') : t('Für eine Test-Benachrichtigung erlaube erst Benachrichtigungen.'));
   };
   return (
-    <Group title={t('Benachrichtigung testen')} info={<T dim>{t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}</T>}>
+    <Group title={t('Benachrichtigung testen')} info={t('„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.')}>
       <T dim>{t('Benachrichtigungen: {state} · Push: {push}', {
         state: !('Notification' in window) ? '–' : Notification.permission === 'granted' ? t('erlaubt') : Notification.permission === 'denied' ? t('blockiert') : t('noch nicht gefragt'),
         push: webPushPossible() ? '✓' : '✕',
@@ -765,7 +760,7 @@ function LocationTest() {
       ),
     );
   return (
-    <Group title={t('Standort testen')} info={<T dim>{t('Zeigt, wo dich die App gerade sieht und wie weit deine Orte entfernt sind. „Ankunft testen“ öffnet die Frage wie beim Ankommen, ohne etwas zu senden.')}</T>}>
+    <Group title={t('Standort testen')} info={t('Zeigt, wo dich die App gerade sieht und wie weit deine Orte entfernt sind. „Ankunft testen“ öffnet die Frage wie beim Ankommen, ohne etwas zu senden.')}>
       <Button title={t('📡 Standort abfragen')} onPress={locate} />
       {here && (
         <>
@@ -798,7 +793,7 @@ function FriendWishes() {
   }, []);
   if (friends.length === 0) return null;
   return (
-    <Group title={t('Pro Freund')} info={<T dim>{t('Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.')}</T>}>
+    <Group title={t('Pro Freund')} info={t('Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.')}>
       {friends.map((f) => (
         <View key={f.id} style={{ gap: 6 }}>
           <T>{f.name}</T>
@@ -837,7 +832,7 @@ function Wishes() {
     await api.setNotifyWishes(next);
   };
   return (
-    <Group title={t('Wann soll es klingeln?')}>
+    <Group title={t('Wann soll es klingeln?')} info={t('Gilt für alle Freunde. Was hier aus ist, siehst du trotzdem in der App, es klingelt nur nicht.')}>
       <Toggle label={t('Bei Alkoholfreiem')} on={!wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
       <Toggle label={t('Bei jedem Getränk am selben Ort')} on={!wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
       <Toggle label={t('Bei neuer Stimmung')} on={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />

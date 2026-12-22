@@ -61,7 +61,7 @@ export default function NewMeetup() {
   }, [me?.name]);
   return (
     <Screen>
-      <Group title={key ? t('Verabredung ändern') : t('Neue Verabredung')} info={<T dim>{t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}</T>}>
+      <Group title={key ? t('Verabredung ändern') : t('Neue Verabredung')} info={t('Alle deine Freunde bekommen eine Benachrichtigung und können zusagen. Du siehst, wer kommt.')}>
         <Input placeholder={t('Was? z. B. Grillen')} value={title} onChangeText={setTitle} maxLength={60} />
         {(
           <View style={{ gap: 6 }}>

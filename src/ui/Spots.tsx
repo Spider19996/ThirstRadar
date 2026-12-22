@@ -45,11 +45,11 @@ export function Spots() {
 
   return (
     <>
-      <Group title={t('Meine Orte')} info={<>
-        <T dim>{t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.')}</T>
-        <T dim>{t('Kommst du an einem deiner Orte an, fragt dich die App, was du trinkst, und sagt auf Wunsch deinen Freunden Bescheid. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.')}</T>
-        <T dim>{t('Bei dir zu Hause fragt die App nie.')}</T>
-      </>}>
+      <Group title={t('Meine Orte')} info={[
+        t('Diese Orte stehen auch beim Nachtragen zur Schnellauswahl bereit, zum Beispiel „Bei Anna“.'),
+        t('Kommst du an einem deiner Orte an, fragt dich die App, was du trinkst, und sagt auf Wunsch deinen Freunden Bescheid. Das geht nur, solange sie geöffnet ist: Im Hintergrund darf eine Web-App deinen Standort nicht sehen.'),
+        t('Bei dir zu Hause fragt die App nie.'),
+      ]}>
       {spots.length === 0 && <T dim>{t('Noch keine Orte gespeichert.')}</T>}
       {spots.map((s) => (
         <View key={spotKey(s)} style={{ gap: 8 }}>
@@ -85,7 +85,7 @@ export function Spots() {
         </View>
       ))}
       </Group>
-      <Group title={t('Ort hinzufügen')}>
+      <Group title={t('Ort hinzufügen')} info={t('Gib dem Ort einen Namen und ein Emoji. Dann nimm deinen jetzigen Standort oder tippe die Stelle auf der Karte an.')}>
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />
       <Icons value={icon} onChange={setIcon} />
       <Button title={t('📍 Ich bin gerade dort')} onPress={async () => add(await currentPosition(), true)} />
@@ -104,7 +104,7 @@ export function Spots() {
         </View>
       )}
       </Group>
-      <Group title={t('Frage beim Ankommen')} info={<T dim>{t('So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.')}</T>}>
+      <Group title={t('Frage beim Ankommen')} info={t('So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.')}>
         <T dim>{t('Erneut fragen nach')}</T>
         <Choices<number>
           value={hours}
