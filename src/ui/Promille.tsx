@@ -45,9 +45,9 @@ export function Promille({ changed }: { changed: number }) {
           {sober && value >= 0.05 ? ` ${t('(nüchtern gegen {time} Uhr)', { time: clock(sober) })}` : ''}
         </T>
       )}
+      {body && now > 0 && <Curve sips={sips} body={body} now={now} />}
       {sips.length > 0 && (
         <>
-          {body && <Curve sips={sips} body={body} now={now} />}
           <T dim>{t('{drinks} in 24 h. Grobe Schätzung, kann deutlich abweichen. Nie zum Entscheiden, ob du fahren darfst.', {
             drinks: sips.length === 1 ? t('1 alkoholisches Getränk') : t('{n} alkoholische Getränke', { n: sips.length }),
           })}</T>
@@ -70,8 +70,10 @@ function Curve({ sips, body, now }: { sips: Sip[]; body: Body; now: number }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const [touched, setTouched] = useState<number>();
-  const start = Math.min(...sips.map((s) => s.at));
-  const end = Math.max(soberAt(sips, body, now) ?? now, now + 60_000);
+  // With nothing to draw yet: a flat line from six hours ago to six hours ahead.
+  const idle = 6 * 3_600_000;
+  const start = sips.length ? Math.min(...sips.map((s) => s.at)) : now - idle;
+  const end = sips.length ? Math.max(soberAt(sips, body, now) ?? now, now + 60_000) : now + idle;
   // Evenly spaced, plus the moments just before and after each drink, so that the steps are sharp.
   const times = [...new Set([...Array.from({ length: 61 }, (_, i) => start + ((end - start) * i) / 60), ...sips.flatMap((s) => [s.at - 1, s.at]), now])]
     .filter((at) => at >= start && at <= end)
