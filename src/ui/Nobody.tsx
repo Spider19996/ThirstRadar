@@ -22,8 +22,8 @@ export function Nobody() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-  const there = fourOClock(now, pick, locale().startsWith('de'));
-  const line = there && t('irgendwo ist’s immer schon vier, z. B. in {place} – {time}.', { place: `${flag(there.code)} ${there.city}`, time: there.time });
+  const there = fourOClock(now, pick, locale());
+  const line = there && t('irgendwo ist’s immer schon vier, z. B. in {place} – {time}.', { place: `${flag(there.code)} ${there.country}`, time: there.time });
   // Wraps after the first comma if it has to wrap at all: the rest moves down as one piece, and only breaks itself where even that is too wide.
   const cut = line ? line.indexOf(',') + 1 : 0;
   return (
@@ -36,7 +36,7 @@ export function Nobody() {
         // The sentence in a card of its own, as each friend has one; the call stands where the buttons would.
         <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 12 }}>
           <Text style={{ color: c.text, fontSize: 16, lineHeight: 24, textAlign: 'center' }}>
-            {t('Egal, wie spät es in Deutschland ist,')} {line.slice(0, cut)}{' '}
+            {t('Egal, wie spät es in Deutschland ist,')}{'\n'}{line.slice(0, cut)}{' '}
             {/* Web only, which the types do not know. */}
             <Text style={{ display: 'inline-block' } as object}>{line.slice(cut).trim()}</Text>
           </Text>
