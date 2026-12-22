@@ -26,15 +26,16 @@ export default function TabsLayout() {
   const [now] = useView<string>('now', 'now');
   const [friends] = useView<string>('friends', 'list');
   const [history] = useView<string>('history', 'Verlauf');
-  const [count] = useView<string>('friendCount', '');
   const viewName = (page: keyof typeof VIEWS, view: string) => t(VIEWS[page].items.find(([v]) => v === view)![2]);
+  const size = (title: string) => Math.min(18, (width - 60) / ((title.length + 13) * 0.57));
   const heading = (title: string) => ({
     // App icon and name, with the page in bold behind it. One line: a long title gets smaller.
     headerTitle: () => (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: width - 16 }}>
         <Image source={require('../../../assets/images/logo-app.webp')} style={{ width: 26, height: 26 }} />
-        <Text numberOfLines={1} style={{ color: c.text, fontSize: 16 }}>{t('DurstRadar')} ·</Text>
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: c.text, fontWeight: '800', fontSize: Math.min(18, (width - 150) / (title.length * 0.6)) }}>{title}</Text>
+        {/* Both the same size, so it reads as one line; only the weight sets the page apart. */}
+        <Text numberOfLines={1} style={{ color: c.text, fontSize: size(title) }}>{t('DurstRadar')} ·</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: c.text, fontWeight: '800', fontSize: size(title) }}>{title}</Text>
       </View>
     ),
   });
@@ -54,7 +55,7 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tour-page-index', title: t('Übersicht'), tabBarIcon: icon('🍺'), ...heading(viewName('index', now)) }} />
       <Tabs.Screen name="map" options={{ tabBarButtonTestID: 'tour-page-map', title: t('Karte'), tabBarIcon: icon('🗺️'), ...heading(t('Karte')) }} />
-      <Tabs.Screen name="friends" options={{ tabBarButtonTestID: 'tour-page-friends', title: t('Freunde'), tabBarIcon: icon('👥'), ...heading(friends === 'list' ? t('Freundesliste ({n})', { n: count }) : viewName('friends', friends)) }} />
+      <Tabs.Screen name="friends" options={{ tabBarButtonTestID: 'tour-page-friends', title: t('Freunde'), tabBarIcon: icon('👥'), ...heading(viewName('friends', friends)) }} />
       <Tabs.Screen name="history" options={{ tabBarButtonTestID: 'tour-page-history', title: t('Logbuch'), tabBarIcon: icon('📖'), ...heading(viewName('history', history)) }} />
       <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tour-page-profile', title: t('Profil'), tabBarIcon: icon('⚙️'), ...heading(t('Profil')) }} />
     </Tabs>

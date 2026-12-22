@@ -2,7 +2,7 @@
 import { t } from '@/lib/i18n';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
@@ -12,7 +12,7 @@ import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
 import { shareNotifyNames } from '@/lib/webPush';
 import { setSubpage } from '@/lib/tour';
-import { setView as keep, useView } from '@/lib/views';
+import { useView } from '@/lib/views';
 import { useContentWidth } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Loading, useLooking } from '@/ui/Loading';
@@ -49,10 +49,6 @@ export default function Friends() {
 
   const leftWithoutAWord = ({ id, name }: Friend) =>
     confirm(t('{name} auszeichnen?', { name }), t('{name} ist abgehauen, ohne was zu sagen? Alle deine Freunde sehen das, und es zählt für die Zimmermann-Abzeichen.', { name }), t('Auszeichnen'), async () => { await api.zimmermann(id); notice(t('{name} wurde ausgezeichnet.', { name })); });
-
-  // For the heading in the top bar.
-  const count = friends.filter((f) => f.state === 'friend').length;
-  useEffect(() => keep('friendCount', String(count)), [count]);
 
   if (!loaded || (!friends.length && looking)) return <Screen><Loading text={t('Lädt …')} /></Screen>;
 
