@@ -1875,4 +1875,7 @@ export const it: Record<string, string> = {
   '„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.': '«Diretto» non richiede server: se non arriva nulla, il browser o il sistema blocca le notifiche. «Tramite il server push» segue la stessa via usata con gli amici.',
   '🔔 Direkt': '🔔 Diretto',
   '☁️ Über den Push-Server': '☁️ Tramite il server push',
+  'Die Freigabe fehlt.': 'Manca l’autorizzazione.',
+  'Die Suche hat zu lange gedauert.': 'La ricerca ha richiesto troppo tempo.',
+  'Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.': 'Il browser non riesce a determinare la posizione. Su un PC senza GPS serve un servizio di localizzazione.',
 };

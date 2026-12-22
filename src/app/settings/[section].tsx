@@ -708,7 +708,10 @@ function LocationTest() {
           setHere({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy });
           done();
         },
-        (error) => fail(new Error(t('Standort nicht gefunden: {reason}', { reason: error.message }))),
+        // Some browsers send no text along; the code says which of the three it was.
+        (error) => fail(new Error(t('Standort nicht gefunden: {reason}', {
+          reason: error.code === 1 ? t('Die Freigabe fehlt.') : error.code === 3 ? t('Die Suche hat zu lange gedauert.') : t('Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.'),
+        }))),
         { enableHighAccuracy: true, timeout: 20_000 },
       ),
     );

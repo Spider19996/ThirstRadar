@@ -1875,4 +1875,7 @@ export const nl: Record<string, string> = {
   '„Direkt“ braucht keinen Server: Kommt nichts, blockiert dein Browser oder System die Meldungen. „Über den Push-Server“ nimmt den Weg wie bei Freunden.': '„Direct” heeft geen server nodig: komt er niets, dan blokkeert je browser of systeem de meldingen. „Via de pushserver” gaat dezelfde weg als bij vrienden.',
   '🔔 Direkt': '🔔 Direct',
   '☁️ Über den Push-Server': '☁️ Via de pushserver',
+  'Die Freigabe fehlt.': 'De toestemming ontbreekt.',
+  'Die Suche hat zu lange gedauert.': 'Het zoeken duurde te lang.',
+  'Dein Browser kann die Position nicht ermitteln. Am PC ohne GPS braucht er dafür einen Ortungsdienst.': 'Je browser kan de positie niet bepalen. Op een pc zonder GPS heeft hij daar een locatiedienst voor nodig.',
 };
