@@ -22,7 +22,7 @@ export function useView<V extends string>(page: string, initial: V) {
 
 /** The views of each page, for the sidebar: key, icon and name. Every view's tab has the test ID `tour-tab-<page>-<view>`, which the tutorial points at. */
 export const VIEWS: Record<string, { page: string; items: readonly (readonly [view: string, icon: string, label: string])[] }> = {
-  index: { page: 'now', items: [['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen'], ['feed', '🖼️', 'Bilder']] },
+  index: { page: 'now', items: [['level', '🌡️', 'Promille'], ['now', '🍻', 'Gerade unterwegs'], ['plans', '📅', 'Verabredungen'], ['feed', '🖼️', 'Bilder']] },
   friends: { page: 'friends', items: [['list', '👥', 'Freunde'], ['add', '＋', 'Freund hinzufügen']] },
   history: { page: 'history', items: [['Verlauf', '🕘', 'Verlauf'], ['Karte', '📍', 'Karte'], ['Rangliste', '🏆', 'Rangliste'], ['Abzeichen', '🏅', 'Abzeichen']] },
 };

@@ -39,6 +39,10 @@ export type Spot = Position & { name: string; icon?: string };
 export const SPOT_RADIUS = 100;
 export const spotKey = (s: Spot) => `${s.lat},${s.lng}`;
 
+/** The closest of your places that you are at, if any. */
+export const spotAt = (spots: Spot[], here: Position) =>
+  spots.filter((s) => meters(s, here) <= SPOT_RADIUS).sort((a, b) => meters(a, here) - meters(b, here))[0];
+
 /** `inside` holds the spots you were at last time, so that each visit is announced once. */
 export function enterSpots(spots: Spot[], inside: string[], here: Position) {
   // Leaving takes a bit more than arriving: a jumping position must not announce twice.

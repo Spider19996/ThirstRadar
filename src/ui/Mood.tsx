@@ -9,7 +9,7 @@ import type { Mood as Feeling } from '@/data/types';
 import { t } from '@/lib/i18n';
 import { clock } from '@/lib/dates';
 import { useData } from '@/lib/useData';
-import { Card, Plus, T, useColors } from '.';
+import { Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
 import { Updating } from './Loading';
 
@@ -41,10 +41,11 @@ export function Mood({ title, children, busy, onOpen }: { title: string; childre
 
   const others = moods.filter((m) => !m.mine);
   return (
-    <Card>
+    // No card around it: the heading stands free, as on the other tabs.
+    <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T big>{title}</T>
+          <T big>{`🍻 ${title}`}</T>
           {busy && <Updating />}
         </View>
         <Pressable
@@ -56,7 +57,7 @@ export function Mood({ title, children, busy, onOpen }: { title: string; childre
             if (!open) onOpen?.();
             setOpen(!open);
           }}
-          style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          style={{ borderRadius: 999, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{mine ? `${mine.emoji} ${clock(mine.until)}` : '🙂'}</Text>
           {!mine && <Plus size={13} color={colors.text} />}
         </Pressable>
@@ -64,19 +65,19 @@ export function Mood({ title, children, busy, onOpen }: { title: string; childre
       {others.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {others.map((m) => (
-            <View key={m.userId} style={{ borderRadius: 999, backgroundColor: colors.bg, paddingHorizontal: 12, paddingVertical: 4 }}>
+            <View key={m.userId} style={{ borderRadius: 999, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 4 }}>
               <Text style={{ color: colors.text, fontSize: 14 }}>{`${m.emoji} ${m.name}`}</Text>
             </View>
           ))}
         </View>
       )}
       {open && (
-        <View style={{ gap: 8, borderRadius: 12, backgroundColor: colors.bg, padding: 10 }}>
+        <View style={{ gap: 8, borderRadius: 12, backgroundColor: colors.card, padding: 10 }}>
           <T dim>{t('🙂 Stimmung zeigen')}</T>
           <EmojiPicker store="moodFavorites" selected={(emoji) => mine?.emoji === emoji} onPick={(emoji) => set(mine?.emoji === emoji ? null : emoji)} />
         </View>
       )}
       {children}
-    </Card>
+    </View>
   );
 }

@@ -137,12 +137,12 @@ export function DialogHost() {
   );
 }
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, tight }: { children: ReactNode; /** Closer to the edges, for lists of cards. */ tight?: boolean }) {
   const c = useColors();
   const maxWidth = useContentWidth();
   const wide = useWide();
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.screen, { maxWidth }, wide && { paddingTop: 32 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[styles.screen, tight && styles.tightScreen, { maxWidth }, wide && { paddingTop: 32 }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );
@@ -153,14 +153,14 @@ export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; 
   return <Text style={[{ color: dim ? c.dim : c.text, fontSize: 16 }, big && styles.big]}>{children}</Text>;
 }
 
-export function Card({ children, effect, fill }: { children: ReactNode; effect?: { rarity: number; color: string }; /** Takes the room that is left in a column. */ fill?: boolean }) {
+export function Card({ children, effect, fill, tight }: { children: ReactNode; tight?: boolean; effect?: { rarity: number; color: string }; /** Takes the room that is left in a column. */ fill?: boolean }) {
   const card = useColors().card;
   const off = useEffectsOff();
-  if (!effect || off) return <View style={[styles.card, { backgroundColor: card }, fill && { flex: 1 }]}>{children}</View>;
+  if (!effect || off) return <View style={[styles.card, tight && styles.tightCard, { backgroundColor: card }, fill && { flex: 1 }]}>{children}</View>;
   return (
     <Shine rarity={effect.rarity} color={effect.color}>
       {/* The colour as a thin wash over the card, so that text stays readable in every theme. */}
-      <View style={[styles.card, { backgroundColor: card, borderWidth: 2, borderColor: effect.color }]}>
+      <View style={[styles.card, tight && styles.tightCard, { backgroundColor: card, borderWidth: 2, borderColor: effect.color }]}>
         <View style={{ position: 'absolute', inset: 0, borderRadius: 14, backgroundColor: effect.color, opacity: 0.14, pointerEvents: 'none' }} />
         {children}
       </View>
@@ -239,12 +239,14 @@ export function Button({ title, onPress, onLongPress, secondary, selected, small
 }
 
 /** Small action inside a card. With only an icon, `label` is what screen readers say. */
-export function Chip({ icon, label, onPress, selected, wide, color, dim, testID }: {
+export function Chip({ icon, label, onPress, selected, wide, color, dim, raised, testID }: {
   testID?: string; icon?: string; label: string; onPress: () => unknown; selected?: boolean; wide?: boolean;
   /** A filled button in this colour. */
   color?: string;
   /** Greyed out, though a tap still says why. */
   dim?: boolean;
+  /** In the card's colour, to show on the page itself. */
+  raised?: boolean;
 }) {
   const c = useColors();
   return (
@@ -255,8 +257,8 @@ export function Chip({ icon, label, onPress, selected, wide, color, dim, testID 
       accessibilityState={{ selected }}
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       style={({ pressed }) => ({
-        flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: color ?? (selected ? c.accent : c.bg), opacity: dim ? 0.3 : pressed ? 0.6 : 1,
+        flex: wide ? 1 : undefined, minWidth: 40, paddingHorizontal: wide ? 2 : 10, minHeight: 36, paddingVertical: 4, borderRadius: raised ? 16 : 10, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: color ?? (selected ? c.accent : raised ? c.card : c.bg), opacity: dim ? 0.3 : pressed ? 0.6 : 1,
       })}>
       {icon === '＋' ? (
         <Plus color={color ? '#fff' : selected ? c.onAccent : c.text} />
@@ -281,6 +283,8 @@ export function Input(props: TextInputProps) {
 
 const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, width: '100%', alignSelf: 'center' },
+  tightScreen: { padding: 8, gap: 10 },
+  tightCard: { padding: 10 },
   big: { fontSize: 24, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { borderRadius: 24, padding: 22, gap: 14, width: '100%', maxWidth: 420 },

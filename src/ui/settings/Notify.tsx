@@ -7,9 +7,9 @@ import { api } from '@/data';
 import { NOTIFY_GROUPS, type Friend, type NotifyWishes } from '@/data/types';
 import { askForNotifications } from '@/lib/device';
 import { getNotifyName, setNotifyName } from '@/lib/prefs';
-import { chooseSound, hasSound, playSound, removeSound } from '@/lib/sounds';
+import { canSetVolume, chooseSound, getVolume, hasSound, playSound, removeSound, setVolume } from '@/lib/sounds';
 import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
-import { Button, Chip, Choices, Group, T, Toggle } from '@/ui';
+import { Button, Chip, Choices, Group, T, Toggle, useColors } from '@/ui';
 
 function PushSettings() {
   return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')} info={t('Damit dein Gerät klingelt, wenn Freunde etwas trinken oder dir antworten, musst du Benachrichtigungen einmal erlauben.')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
@@ -66,12 +66,36 @@ function Notify() {
 /** A sound from this device for "Bescheid sagen". */
 function OwnSound() {
   const [has, setHas] = useState(false);
+  const [loudness, setLoudness] = useState(1);
+  const colors = useColors();
   useEffect(() => {
     hasSound().then(setHas);
+    getVolume().then(setLoudness);
   }, []);
   return (
     <Group title={t('Ton beim Bescheid sagen')} info={t('Eine Audiodatei von diesem Gerät, bis 1 MB. Sie bleibt auf diesem Gerät und wird nicht an Freunde geschickt.')}>
       <Button title={has ? t('Anderen Ton wählen') : t('Ton wählen')} secondary onPress={async () => setHas((await chooseSound(t('Die Datei ist zu groß. Nimm eine bis 1 MB.'), t('Das ist keine Audiodatei.'))) || has)} />
+      {has && canSetVolume() && (
+        <View style={{ gap: 4 }}>
+          <T dim>{`${t('Lautstärke')}: ${Math.round(loudness * 100)} %`}</T>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(loudness * 100)}
+            aria-label={t('Lautstärke')}
+            onChange={(e) => {
+              const value = Number(e.target.value) / 100;
+              setLoudness(value);
+              void setVolume(value);
+            }}
+            // Heard as soon as the finger lets go.
+            onPointerUp={() => playSound()}
+            style={{ width: '100%', accentColor: colors.accent }}
+          />
+        </View>
+      )}
       {has && <Button title={t('▶ Anhören')} secondary onPress={() => playSound()} />}
       {has && <Button title={t('Ton entfernen')} secondary onPress={async () => (await removeSound(), setHas(false))} />}
     </Group>

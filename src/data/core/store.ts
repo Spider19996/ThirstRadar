@@ -25,7 +25,7 @@ export function createStore({ keyStore, data }: { keyStore: Store; data: Store }
     const hex = await keyStore.get();
     return hex ? fromHex(hex) : null;
   };
-  /** Stored names are checked on every read, so that older ones disappear too. */
+  /** Stored names and texts are checked on every read, so that older ones disappear too. */
   const load = async (): Promise<State> => {
     const stored = await data.get();
     const s: State = { ...empty(), ...JSON.parse(stored || '{}') };
@@ -38,6 +38,21 @@ export function createStore({ keyStore, data }: { keyStore: Store; data: Store }
     for (const c of Object.values(s.checkins)) {
       c.userName = clean(c.userName) || t('Neuer Kontakt');
       for (const r of c.responses) r.name = clean(r.name) || t('Neuer Kontakt');
+      c.drink = clean(c.drink) || '…';
+      c.place &&= clean(c.place) || undefined;
+    }
+    for (const g of Object.values(s.gone ?? {})) g.name = clean(g.name) || t('Neuer Kontakt');
+    for (const p of Object.values(s.posts ?? {})) p.caption &&= clean(p.caption) || undefined;
+    for (const [key, m] of Object.entries(s.meetups ?? {})) {
+      // A plan without a title is none.
+      if (isRude(m.title)) delete s.meetups![key];
+      m.hostName = clean(m.hostName) || t('Neuer Kontakt');
+      m.place &&= clean(m.place) || undefined;
+      for (const r of Object.values(m.rsvps)) r.name = clean(r.name) || t('Neuer Kontakt');
+    }
+    for (const e of [...s.log, ...Object.values(s.histories).flatMap((h) => h.entries)]) {
+      e.drink = clean(e.drink) || '…';
+      e.place &&= clean(e.place) || undefined;
     }
     return s;
   };

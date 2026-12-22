@@ -6,12 +6,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const KEY = 'checkinSound';
 /** The browser keeps about 5 MB per site, and the file is stored as text. */
 const MAX_BYTES = 1_000_000;
+const VOLUME_KEY = 'checkinVolume';
 let audio: HTMLAudioElement | undefined;
+let volume = 1;
 
 /** Gets the chosen sound ready, so that `playSound` can start at once. */
 async function loadSound() {
   const data = await AsyncStorage.getItem(KEY);
+  volume = Number((await AsyncStorage.getItem(VOLUME_KEY)) ?? 1);
   audio = data ? new Audio(data) : undefined;
+  if (audio) audio.volume = volume;
   audio?.load();
   return !!data;
 }
@@ -20,6 +24,22 @@ async function loadSound() {
 void loadSound().catch(() => {});
 
 export const hasSound = () => AsyncStorage.getItem(KEY).then((d) => !!d);
+
+export const getVolume = () => AsyncStorage.getItem(VOLUME_KEY).then((v) => Number(v ?? 1));
+
+/** From 0 to 1. */
+export async function setVolume(value: number) {
+  volume = value;
+  if (audio) audio.volume = value;
+  await AsyncStorage.setItem(VOLUME_KEY, String(value));
+}
+
+/** iPhones and iPads leave the loudness to their buttons and ignore what a page asks for. */
+export function canSetVolume() {
+  const probe = new Audio();
+  probe.volume = 0.5;
+  return probe.volume === 0.5;
+}
 
 /** Plays it, if there is one. Never gets in the way of what the tap is for. */
 export function playSound() {
