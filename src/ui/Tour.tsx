@@ -69,8 +69,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Abzeichen gibt es fürs Zusammensein und für Abwechslung, nicht für die Menge. Eines kannst du am Namen tragen.', target: 'tour-tab-history-Abzeichen', look: true },
     { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst.' },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search', look: true },
-    { text: 'Unter „Erhaltene als Liste“ siehst du alle erspielten Abzeichen und sortierst sie, zum Beispiel nach Datum oder Schwierigkeit.', target: 'tour-badge-list', look: true },
-    { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast.', target: 'tour-badge-filter', look: true },
+    { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.', target: 'tour-badge-filter', look: true },
     { text: 'Tippe auf „Profil“: Dort stellst du alles ein.', target: 'tour-page-profile' },
   ],
   '/profile': [

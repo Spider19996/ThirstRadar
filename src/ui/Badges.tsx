@@ -83,6 +83,16 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const place = (category: string) => Object.keys(icons).indexOf(category);
   const shown = onlyEarned ? all.filter((b) => b.have >= b.need) : all;
   const found = needle ? shown.filter((b) => `${b.title} ${b.goal} ${b.category} ${b.level}`.toLowerCase().includes(needle)) : [];
+  const date = (b: (typeof all)[number]) => input.earned[b.icon] ?? 0;
+  const order: Record<Sort, (a: (typeof all)[number], b: (typeof all)[number]) => number> = {
+    new: (a, b) => date(b) - date(a) || byDifficulty(b, a),
+    old: (a, b) => date(a) - date(b) || byDifficulty(a, b),
+    hard: (a, b) => byDifficulty(b, a),
+    easy: byDifficulty,
+    name: (a, b) => a.title.localeCompare(b.title, locale()),
+    category: (a, b) => place(a.category) - place(b.category) || byDifficulty(a, b),
+  };
+  const sorted = (needle ? found : all).filter((b) => b.have >= b.need).sort(order[sort]);
   // `tier` is the whole series when it has several levels; the button shows them on their own.
   const card = (b: (typeof all)[number], tier?: typeof all) => {
     const unlocked = b.have >= b.need;
@@ -123,45 +133,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
   };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
 
-  if (list) {
-    const date = (b: (typeof all)[number]) => input.earned[b.icon] ?? 0;
-    const order: Record<Sort, (a: (typeof all)[number], b: (typeof all)[number]) => number> = {
-      new: (a, b) => date(b) - date(a) || byDifficulty(b, a),
-      old: (a, b) => date(a) - date(b) || byDifficulty(a, b),
-      hard: (a, b) => byDifficulty(b, a),
-      easy: byDifficulty,
-      name: (a, b) => a.title.localeCompare(b.title, locale()),
-      category: (a, b) => place(a.category) - place(b.category) || byDifficulty(a, b),
-    };
-    const have = all.filter((b) => b.have >= b.need).sort(order[sort]);
-    return (
-      <>
-        <Button title={t('‹ Zurück')} secondary onPress={() => setList(false)} />
-        <T big>{t('Deine erhaltenen Abzeichen ({n})', { n: have.length })}</T>
-        <Choices<Sort>
-          value={sort}
-          onChange={setSort}
-          options={[['new', t('Neueste')], ['old', t('Älteste')], ['hard', t('Schwerste')], ['easy', t('Leichteste')], ['name', t('Name')], ['category', t('Kategorie')]]}
-        />
-        {have.length === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
-        {have.map((b) => {
-          const on = worn.includes(b.icon);
-          return (
-            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 10, backgroundColor: colors.card, borderLeftWidth: 4, borderColor: b.color }}>
-              <Text style={{ fontSize: 26 }}>{b.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
-                <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
-              </View>
-              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
-            </View>
-          );
-        })}
-      </>
-    );
-  }
-
   if (levels) {
     const tier = all.filter((b) => seriesOf(b) === levels).sort((a, b) => a.need - b.need);
     return (
@@ -199,11 +170,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
         style={{ height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
-      <View testID="tour-badge-list">
-        <Button title={t('📋 Erhaltene als Liste')} secondary onPress={() => setList(true)} />
-      </View>
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
-      {!needle && !open && wearing && (
+      {!list && !needle && !open && wearing && (
         <Card effect={wearing.rarity >= 1 ? { rarity: wearing.rarity, color: wearing.color } : undefined}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 30 }}>{wearing.icon}</Text>
@@ -216,7 +184,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           </View>
         </Card>
       )}
-      {!needle && !open && (
+      {!list && !needle && !open && (
         <Card>
           <T>{t('📌 Angepinnt')}</T>
           {goals.length === 0 && <T dim>{t('Pinne Abzeichen an, die du erreichen willst.')}</T>}
@@ -242,19 +210,48 @@ export function Badges({ log }: { log: LogEntry[] }) {
           accessibilityLabel={t('Filter')}
           accessibilityState={{ expanded: filter }}
           onPress={() => setFilter(!filter)}
-          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: filter || onlyEarned ? colors.accent : colors.card }}>
-          <Funnel color={filter || onlyEarned ? colors.onAccent : colors.text} />
+          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: filter || onlyEarned || list ? colors.accent : colors.card }}>
+          <Funnel color={filter || onlyEarned || list ? colors.onAccent : colors.text} />
         </Pressable>
       </View>
       {filter && (
         <Card>
           <Toggle label={t('Nur erhaltene Abzeichen anzeigen')} on={onlyEarned} onPress={() => setOnlyEarned(!onlyEarned)} />
+          <Toggle label={t('Erhaltene als Liste')} on={list} onPress={() => setList(!list)} />
+          {list && (
+            <>
+              <T dim>{t('Sortieren nach')}</T>
+              <Choices<Sort>
+                value={sort}
+                onChange={setSort}
+                options={[['new', t('Neueste')], ['old', t('Älteste')], ['hard', t('Schwerste')], ['easy', t('Leichteste')], ['name', t('Name')], ['category', t('Kategorie')]]}
+              />
+            </>
+          )}
         </Card>
       )}
-      {onlyEarned && done(all) === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
+      {(onlyEarned || list) && done(all) === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
-      {found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
-      {!needle && !open && (
+      {!list && found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
+      {list && (
+        <View style={{ gap: 8 }}>
+        {sorted.map((b) => {
+          const on = worn.includes(b.icon);
+          return (
+            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 10, backgroundColor: colors.card, borderLeftWidth: 4, borderColor: b.color }}>
+              <Text style={{ fontSize: 26 }}>{b.icon}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
+                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
+                <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => api.setBadges(on ? [] : [b.icon])} />
+            </View>
+          );
+        })}
+        </View>
+      )}
+      {!list && !needle && !open && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {
             const list = all.filter((b) => b.category === category);
@@ -275,7 +272,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           })}
         </View>
       )}
-      {!needle && !!open && (
+      {!list && !needle && !!open && (
         <>
           <Button title={t('‹ Alle Kategorien')} secondary onPress={() => setOpen(undefined)} />
           <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
