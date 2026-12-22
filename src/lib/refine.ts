@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lifting the effect of a badge above its own colour: by age, or with points. See PLAN.md.
+// Lifting the effect of a badge above its own colour: by age, or with points.
 import { effectToken, type Badge } from './badges.ts';
 
 /** What an earned badge gives, by its own colour. Refining never gives any. */

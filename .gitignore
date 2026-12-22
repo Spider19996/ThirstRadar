@@ -64,3 +64,6 @@ key.properties
 *.base64
 *keystore*.txt
 *.jks.*
+
+# Local planning notes
+PLAN.md
