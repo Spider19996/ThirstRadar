@@ -53,7 +53,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Tippe auf „Logbuch“: Dort steht, was du erlebt hast.', target: 'tour-page-history' },
   ],
   '/history': [
-    { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit „Nachtragen“ nach.', target: 'tour-entry', look: true },
+    { text: 'Das Logbuch ist dein Tagebuch: Jeder Check-in wird mit Zeit und Ort gespeichert. Vergessenes trägst du mit dem ＋ nach.', target: 'tour-entry', look: true },
     { text: 'Dein Verlauf wird verschlüsselt gesichert. Deine Freunde sehen ihn nur, wenn du es unter Profil → Privatsphäre erlaubst.' },
     { text: 'Tippe auf 📍 Karte: Dort siehst du alle Einträge mit Ort auf der Karte.', target: 'tour-tab-history-Karte' },
   ],

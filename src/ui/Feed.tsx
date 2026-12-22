@@ -16,6 +16,7 @@ import { useData } from '@/lib/useData';
 import { Avatar } from './Avatar';
 import { Frame } from './Frame';
 import { Loading, useLooking } from './Loading';
+import { Pair } from './Pair';
 import { Photo, savePicture } from './Photo';
 import { Button, Card, Chip, confirm, Input, showError, useColors } from '.';
 
@@ -163,39 +164,27 @@ function Entry({ post, width, reload }: { post: Post; width: number; reload: () 
           </View>
         )}
         {/* One button in two halves; on a friend's picture there is only the first. */}
-        <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 999, backgroundColor: colors.card }}>
-          <Half icon="💾" label={t('Speichern')} onPress={() => savePicture(post.picture, `durstradar-${post.id}`)} />
-          {post.mine && (
-            <>
-              <View style={{ width: 1, height: 20, backgroundColor: colors.text, opacity: 0.3 }} />
-              <Half
-                icon="❌"
-                label={t('Löschen')}
-                onPress={() =>
-                  confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
-                    await api.deletePost(post.key);
-                    await forgetPicture(post.picture.x);
-                    await reload();
-                  })
-                }
-              />
-            </>
-          )}
+        <View style={{ position: 'absolute', right: 6, bottom: 6 }}>
+          <Pair
+            color={colors.card}
+            halves={[
+              { icon: '💾', label: t('Speichern'), onPress: () => savePicture(post.picture, `durstradar-${post.id}`) },
+              ...(post.mine
+                ? [{
+                    icon: '❌',
+                    label: t('Löschen'),
+                    onPress: () =>
+                      confirm(t('Bild löschen?'), t('Es verschwindet auch bei deinen Freunden.'), t('Löschen'), async () => {
+                        await api.deletePost(post.key);
+                        await forgetPicture(post.picture.x);
+                        await reload();
+                      }),
+                  }]
+                : []),
+            ]}
+          />
         </View>
       </View>
     </Frame>
-  );
-}
-
-function Half({ icon, label, onPress }: { icon: string; label: string; onPress: () => unknown }) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => Promise.resolve(onPress()).catch(showError)}
-      style={({ pressed }) => ({ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-      <Text style={{ color: colors.text, fontSize: 15 }}>{icon}</Text>
-    </Pressable>
   );
 }
