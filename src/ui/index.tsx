@@ -259,7 +259,7 @@ export function Chip({ icon, label, onPress, selected, wide, narrow, color, dim,
       accessibilityState={{ selected }}
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       style={({ pressed }) => ({
-        flexGrow: wide ? 1 : undefined, flexShrink: wide ? 1 : undefined, flexBasis: wide ? 'auto' : undefined, minWidth: narrow ? 30 : 40, paddingHorizontal: wide ? 2 : narrow ? 4 : 10, minHeight: 36, paddingVertical: 4, borderRadius: raised ? 16 : 10, alignItems: 'center', justifyContent: 'center',
+        flexGrow: wide ? 1 : undefined, flexShrink: wide ? 1 : undefined, flexBasis: wide ? 'auto' : undefined, minWidth: narrow ? 30 : 40, paddingHorizontal: wide ? 2 : narrow ? 4 : 10, minHeight: 36, paddingVertical: 4, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
         backgroundColor: color ?? (selected ? c.accent : raised ? c.card : c.bg), opacity: dim ? 0.3 : pressed ? 0.6 : 1,
       })}>
       {icon === '＋' ? (

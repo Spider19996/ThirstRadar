@@ -570,7 +570,7 @@ function JoinChip({ label, short, selected, color, raised, onPress }: { color?: 
       accessibilityState={{ selected }}
       onPress={() => Promise.resolve(onPress()).catch(showError)}
       onLayout={(e) => setRoom(e.nativeEvent.layout.width - 8)}
-      style={({ pressed }) => ({ flex: 1, height: 36, paddingHorizontal: 4, borderRadius: raised ? 16 : 10, alignItems: 'center', justifyContent: 'center', backgroundColor: color ?? (selected ? colors.accent : raised ? colors.card : colors.bg), opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, height: 36, paddingHorizontal: 4, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: color ?? (selected ? colors.accent : raised ? colors.card : colors.bg), opacity: pressed ? 0.6 : 1 })}>
       <Text numberOfLines={small ? 2 : 1} style={[style, { color: color ? '#fff' : selected ? colors.onAccent : colors.text, textAlign: 'center' }, small && { fontSize: 11, lineHeight: 13 }]}>{text}</Text>
       {/* Out of sight, only to be measured. */}
       <View aria-hidden pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 0, overflow: 'hidden', opacity: 0 }}>
@@ -590,7 +590,7 @@ function CheersChip({ mug, label, compact, selected, open, raised, onPress, onMo
   const half = (pressed: boolean) => ({ minHeight: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }) as const;
   const text = { color: ink, fontSize: 15, fontWeight: '600' } as const;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: raised ? 16 : 10, backgroundColor: selected ? colors.accent : raised ? colors.card : colors.bg }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 999, backgroundColor: selected ? colors.accent : raised ? colors.card : colors.bg }}>
       <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [half(pressed), { minWidth: 40, paddingHorizontal: 10 }]}>
         <Text style={text}>{compact ? mug : `${mug} ${label}`}</Text>
       </Pressable>
