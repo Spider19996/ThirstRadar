@@ -10,8 +10,8 @@ import { currentPosition } from '@/lib/device';
 import { spotKey, type Spot } from '@/lib/geo';
 import { t } from '@/lib/i18n';
 import { mapHtml } from '@/lib/mapHtml';
-import { getInside, getSpots, setInside, setSpots } from '@/lib/prefs';
-import { Button, Chip, Group, Input, showError, T } from '.';
+import { getInside, getSpots, getVisitHours, setInside, setSpots, setVisitHours } from '@/lib/prefs';
+import { Button, Chip, Choices, Group, Input, showError, T } from '.';
 import { EmojiPicker } from './EmojiPicker';
 import { Map } from './Map';
 
@@ -22,8 +22,10 @@ export function Spots() {
   const [page, setPage] = useState<string>();
   // Editing a place: a new name, and the pin can be moved on the map.
   const [edit, setEdit] = useState<{ spot: Spot; name: string; icon: string; position: Position; map: boolean }>();
+  const [hours, setHours] = useState(8);
   useEffect(() => {
     getSpots().then(setList);
+    getVisitHours().then(setHours);
   }, []);
 
   const save = async (next: Spot[]) => {
@@ -82,6 +84,17 @@ export function Spots() {
           )}
         </View>
       ))}
+      </Group>
+      <Group title={t('Erneut fragen nach')} info={<T dim>{t('So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.')}</T>}>
+        <Choices<number>
+          value={hours}
+          options={[4, 8, 12, 24].map((h): [number, string] => [h, `${h} h`])}
+          onChange={async (h) => {
+            setHours(h);
+            await setVisitHours(h);
+            await api.syncSettings();
+          }}
+        />
       </Group>
       <Group title={t('Ort hinzufügen')}>
       <Input placeholder={t('Name des Ortes, z. B. Stammkneipe')} value={name} onChangeText={setName} maxLength={60} />

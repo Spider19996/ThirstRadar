@@ -1848,4 +1848,6 @@ export const fr: Record<string, string> = {
   '{n} m entfernt': 'à {n} m',
   'Ankunft testen': 'Tester l’arrivée',
   'Bei dir zu Hause fragt die App nie.': 'Chez toi, l’app ne demande jamais.',
+  'Erneut fragen nach': 'Redemander après',
+  'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'L’app doit ne pas t’avoir vu à un lieu pendant ce temps avant d’y redemander.',
 };

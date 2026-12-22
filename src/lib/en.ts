@@ -1850,4 +1850,6 @@ export const en: Record<string, string> = {
   '{n} m entfernt': '{n} m away',
   'Ankunft testen': 'Test arrival',
   'Bei dir zu Hause fragt die App nie.': 'The app never asks at your home.',
+  'Erneut fragen nach': 'Ask again after',
+  'So lange muss die App dich nicht an einem Ort gesehen haben, bis sie dort wieder fragt.': 'This is how long the app must not have seen you at a place before it asks there again.',
 };

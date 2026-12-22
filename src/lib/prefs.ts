@@ -17,8 +17,9 @@ export const setHome = (p: Position | null) => write('home', p);
 export const getSpots = () => read<Spot[]>('spots', []);
 export const setSpots = (spots: Spot[]) => write('spots', spots);
 /** A visit is over when the app has not seen you there for this long: closed, it cannot see you leave. */
-const VISIT_MS = 4 * 3_600_000;
-export const getInside = async () => (Date.now() - (await read('spotsSeen', 0)) < VISIT_MS ? read<string[]>('spotsInside', []) : []);
+export const getVisitHours = () => read<number>('visitHours', 8);
+export const setVisitHours = (hours: number) => write('visitHours', hours);
+export const getInside = async () => (Date.now() - (await read('spotsSeen', 0)) < (await getVisitHours()) * 3_600_000 ? read<string[]>('spotsInside', []) : []);
 export async function setInside(keys: string[]) {
   await write('spotsInside', keys);
   await write('spotsSeen', Date.now());
