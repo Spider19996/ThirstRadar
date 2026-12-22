@@ -29,8 +29,8 @@ export function Loading({ text }: { text: string }) {
       {/* Built as when nobody is out, the mug standing where the flag does. */}
       <Card tight>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <View style={{ transform: [{ scale: 0.45 }] }}>
+          <View style={{ width: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ transform: [{ scale: 0.6 }], height: 76, marginVertical: -16 }}>
               <Mug />
             </View>
           </View>
