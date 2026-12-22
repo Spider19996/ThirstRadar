@@ -163,7 +163,7 @@ export async function probe(url: string): Promise<number | undefined> {
     const relay = await pool.ensureRelay(url, { connectionTimeout: 5000 });
     return await new Promise((done) => {
       const late = setTimeout(() => done(undefined), 5000);
-      relay.subscribe([{ kinds: [KIND], authors: [RELAY_ADMIN], limit: 1 }], { eoseTimeout: 10_000, oneose: () => { clearTimeout(late); done(Date.now() - from); } });
+      relay.subscribe([{ kinds: [KIND], authors: [RELAY_ADMIN], limit: 1 }], { onevent: () => {}, eoseTimeout: 10_000, oneose: () => { clearTimeout(late); done(Date.now() - from); } });
     });
   } catch {
     return undefined;

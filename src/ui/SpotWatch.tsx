@@ -87,7 +87,8 @@ export function SpotWatch() {
           const away = entered.find((s) => !home || meters(s, home) > SPOT_RADIUS);
           if (away) await announce(away).catch(console.warn);
         },
-        console.warn,
+        // Not found this time, which is normal indoors and on computers.
+        () => {},
         { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
       );
     };

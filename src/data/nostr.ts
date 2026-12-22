@@ -1388,6 +1388,7 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
             listedAt: list && list.at * 1000,
             refused: no.length,
             reason: reasons.get(url),
+            left: !defaultRelays.includes(url) && list?.whole ? leftOn(url).length : undefined,
             until: !defaultRelays.includes(url) && readOut?.[url] ? readOut[url] + READ_OUT : undefined,
           };
         }),
@@ -1408,6 +1409,19 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
       // What was new among it is shown the usual way.
       await refresh(sk);
     },
+    dropRelay: (name) =>
+      queued(async () => {
+        const url = oldRelays.find((u) => u.replace(/^wss?:\/\//, '') === name);
+        const s = await load();
+        if (!url || !s.readOut?.[url] || leftOn(url).length) return false;
+        s.readOut[url] = Date.now() - READ_OUT;
+        await save(s);
+        readFrom = stillRead(s);
+        holds.delete(url);
+        live.get(url)?.close();
+        live.delete(url);
+        return true;
+      }),
     async resume() {
       round++;
       looked = false;

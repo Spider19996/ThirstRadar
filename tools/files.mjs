@@ -17,6 +17,6 @@ const first = files.filter((f) => /\/(_layout|index)-\w+\.js$/.test(f)).map((f) 
 if (!first.length) throw new Error('the first screen is not among the files');
 writeFileSync(
   page,
-  html.replace('</title>', `</title>\n    ${first.join('')}`).replace('src="start/', `src="${base}/start/`).replace('</body>', `<script type="application/json" id="files">${JSON.stringify(files.sort())}</script>\n</body>`),
+  html.replace('</title>', `</title>\n    ${first.join('')}`).replace('url(start/', `url(${base}/start/`).replace('</body>', `<script type="application/json" id="files">${JSON.stringify(files.sort())}</script>\n</body>`),
 );
 console.log(`${files.length} files`);

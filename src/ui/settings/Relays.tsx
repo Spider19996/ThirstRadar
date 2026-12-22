@@ -8,10 +8,10 @@ import { adminKey, allRelays } from '@/data/relayChoice';
 import { keeps, KNOWN_RELAYS, nameOf, probe, urlOf } from '@/data/relays';
 import type { RelayReport } from '@/data/types';
 import { t } from '@/lib/i18n';
-import { Button, Group } from '@/ui';
+import { Button, confirm, Group, T } from '@/ui';
 import { Line, Next, Server, Swap, time } from './Servers';
 
-function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; total: number; first: boolean }) {
+function Relay({ relay, total, first, onDrop }: { relay: RelayReport['relays'][number]; total: number; first: boolean; onDrop?: () => unknown }) {
   const down = relay.downSince !== undefined;
   const state = down ? t('Nicht erreichbar') : relay.ms === undefined ? t('Noch nicht gefragt') : t('{n} ms', { n: relay.ms });
   const about = relay.readOnly
@@ -25,7 +25,14 @@ function Relay({ relay, total, first }: { relay: RelayReport['relays'][number]; 
       {!!relay.missing && !relay.readOnly && <Line label={t('Fehlen noch')} value={String(relay.missing)} bad />}
       {!!relay.refused && <Line label={t('Nimmt es nicht an')} value={String(relay.refused)} />}
       {!relay.readOnly && !!relay.reason && (!!relay.missing || !!relay.refused) && <Line label={t('Letzter Grund')} value={relay.reason} />}
+      {!!relay.left && <Line label={t('Noch nicht sicher kopiert')} value={String(relay.left)} bad />}
       <Line label={t('Zuletzt ganz gelesen')} value={relay.listedAt ? time(relay.listedAt) : '–'} />
+      {onDrop && relay.readOnly && (relay.until && !relay.left
+        ? <Button title={t('Jetzt entfernen')} secondary onPress={() => confirm(t('{name} jetzt entfernen?', { name: relay.name }), t('Alles von dort liegt schon auf den anderen Relays. Nur wenn ein Freund noch eine alte App-Version hat und etwas allein dorthin schickt, kommt es auf diesem Gerät nicht mehr an.'), t('Jetzt entfernen'), async () => {
+            if (!(await api.dropRelay(relay.name))) throw new Error(t('Dort liegt noch etwas, das den anderen fehlt. Drück erst „Prüfen und abgleichen“.'));
+            await onDrop();
+          })} />
+        : <T dim>{t('Entfernen geht, sobald alles kopiert ist. Drück dafür oben „Prüfen und abgleichen“.')}</T>)}
     </Server>
   );
 }
@@ -55,7 +62,7 @@ export function Relays() {
   const used = report.relays.filter((r) => !r.readOnly);
   const old = report.relays.filter((r) => r.readOnly);
   const up = used.filter((r) => r.downSince === undefined).length;
-  const list = (relays: typeof used) => <View>{relays.map((r, i) => <Relay key={r.name} relay={r} total={report.messages} first={!i} />)}</View>;
+  const list = (relays: typeof used) => <View>{relays.map((r, i) => <Relay key={r.name} relay={r} total={report.messages} first={!i} onDrop={operator ? look : undefined} />)}</View>;
   return (
     <>
       <Group title={t('{n} von {total} erreichbar', { n: up, total: used.length })} info={[t('Relays sind die Briefkästen, über die alles verschlüsselt zu deinen Freunden kommt. Jede Nachricht geht an alle, und gelesen wird zuerst, was am schnellsten antwortet.'), ...(operator ? [t('„Prüfen und abgleichen“ fragt jedes Relay nach deinem ganzen Postfach und kopiert, was einem fehlt.')] : [])]}>

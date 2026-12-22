@@ -793,13 +793,21 @@ test('copying goes on when a relay hangs up or refuses old messages, and a relay
   assert.equal(report.single, 0);
   assert.deepEqual([by(7784).missing, by(7785).missing, by(7785).refused, by(7785).reason], [0, 0, 150, 'Event timestamp too old (72 hours)']);
   assert.ok(by(7783).until > Date.now() + 13 * 86_400_000);
+  assert.equal(by(7783).left, 0);
   // Two weeks later it is no longer read.
   const state = JSON.parse(await data.get());
   state.readOut['ws://localhost:7783'] -= 15 * 86_400_000;
   await data.set(JSON.stringify(state));
   const later = createNostrApi({ keyStore: key, data, defaultRelays: ['ws://localhost:7784', 'ws://localhost:7785', 'ws://localhost:7786'], oldRelays: ['ws://localhost:7783'], reuseMs: 60_000 });
   await later.friends();
-  assert.deepEqual((await later.relayReport()).relays.map((r) => r.name), ['localhost:7784', 'localhost:7785', 'localhost:7786']);
+  const used = ['localhost:7784', 'localhost:7785', 'localhost:7786'];
+  assert.deepEqual((await later.relayReport()).relays.map((r) => r.name), used);
+  // Or at once by hand, but never one in use, and it stays away.
+  assert.equal(await app.dropRelay('localhost:7784'), false);
+  assert.equal(await app.dropRelay('localhost:7783'), true);
+  assert.deepEqual((await app.relayReport()).relays.map((r) => r.name), used);
+  await app.checkRelays();
+  assert.deepEqual((await app.relayReport()).relays.map((r) => r.name), used);
   for (const { server } of [old, one, two, three]) {
     for (const socket of server.clients) socket.terminate();
     server.close();

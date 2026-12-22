@@ -72,7 +72,8 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-    <div id="start"><img src="start/logo-4.webp" width="180" height="180" alt="" /></div>
+    <!-- A background and not an <img>: browsers draw a thin frame around one that has no picture yet. -->
+    <div id="start"><div style="width: 180px; height: 180px; background: url(start/logo-4.webp) center / contain no-repeat"></div></div>
     <script>
       // The logo goes as soon as the app shows something.
       new MutationObserver(function (_, watch) {
