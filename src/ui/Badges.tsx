@@ -165,7 +165,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
             ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
             ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens bis Orange. Oder du wartest: Blau kommt nach 6 Monaten, Rot nach 1 Jahr, Lila nach 2 und Orange nach 3 Jahren. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
-            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander, ein Tag reicht bis 6 Uhr morgens.'],
+            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.'],
             ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
           ] as const).map(([head, text]) => (
             <View key={head}>

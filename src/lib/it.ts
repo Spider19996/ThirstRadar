@@ -1382,7 +1382,7 @@ export const it: Record<string, string> = {
   'An 7 Tagen am Stück etwas Alkoholisches eingetragen': 'Registrato qualcosa di alcolico per 7 giorni di fila',
   'An 14 Tagen am Stück etwas Alkoholisches eingetragen': 'Registrato qualcosa di alcolico per 14 giorni di fila',
   'An 30 Tagen am Stück etwas Alkoholisches eingetragen': 'Registrato qualcosa di alcolico per 30 giorni di fila',
-  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander, ein Tag reicht bis 6 Uhr morgens.': 'Tutto viene contato in totale, le pause vanno bene. Solo le serie contano i giorni di fila; un giorno dura fino alle 6 del mattino.',
+  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.': 'Tutto viene contato in totale, le pause vanno bene. Solo le serie contano i giorni di fila. Quello che bevi prima delle 6 del mattino conta per quel giorno o per la sera prima, a seconda di cosa dà la serie più lunga.',
   '‹ Zurück': '‹ Indietro',
   'Alkoholiker': 'Alcolico',
   'An 180 Tagen am Stück etwas Alkoholisches eingetragen': 'Registrato qualcosa di alcolico per 180 giorni di fila',

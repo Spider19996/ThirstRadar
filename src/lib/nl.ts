@@ -1382,7 +1382,7 @@ export const nl: Record<string, string> = {
   'An 7 Tagen am Stück etwas Alkoholisches eingetragen': '7 dagen op rij iets alcoholisch gelogd',
   'An 14 Tagen am Stück etwas Alkoholisches eingetragen': '14 dagen op rij iets alcoholisch gelogd',
   'An 30 Tagen am Stück etwas Alkoholisches eingetragen': '30 dagen op rij iets alcoholisch gelogd',
-  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander, ein Tag reicht bis 6 Uhr morgens.': 'Alles wordt in totaal geteld, pauzes mogen. Alleen reeksen tellen dagen op rij; een dag duurt tot 6 uur ’s ochtends.',
+  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.': 'Alles wordt in totaal geteld, pauzes mogen. Alleen reeksen tellen dagen op rij. Wat je vóór 6 uur ’s ochtends drinkt, telt voor die dag of voor de avond ervoor, net wat de langste reeks geeft.',
   '‹ Zurück': '‹ Terug',
   'Alkoholiker': 'Alcoholisch',
   'An 180 Tagen am Stück etwas Alkoholisches eingetragen': '180 dagen op rij iets alcoholisch gelogd',

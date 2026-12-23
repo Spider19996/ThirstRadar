@@ -66,7 +66,7 @@ const advent = (d: Date) => {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[] };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
@@ -110,13 +110,21 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const alcoholic = met.flatMap((e) => e.drinks).filter((name) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0));
   const spirits = distinct(alcoholic);
   const families = distinct(alcoholic.map(familyOf));
-  // The most days in a row with alcohol. A day lasts until six in the morning, so that one long night is one day.
-  const boozed = [...new Set(log.filter((e) => BASE_DRINKS.some((d) => d.name === e.drink && d.abv > 0)).map((e) => {
-    const d = new Date(e.at - 6 * 3_600_000);
-    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const strong = (name: string) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0) || !!facts?.strong?.includes(name);
+  // The most days in a row with alcohol, by the date the log shows. What was drunk before six in the morning may count
+  // for the evening before instead, whichever makes the longer row, but never for both. Two halves a day: until six, and after.
+  const halves = [...new Set(log.filter((e) => strong(e.drink)).map((e) => {
+    const d = new Date(e.at);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 43_200_000 + Number(d.getHours() >= 6);
   }))].sort((a, b) => a - b);
-  let streak = 0;
-  for (let i = 0, run = 0; i < boozed.length; i++) streak = Math.max(streak, (run = i && boozed[i] === boozed[i - 1] + 1 ? run + 1 : 1));
+  /** The longest row that ends on each day. */
+  const rows = new Map<number, number>();
+  for (const half of halves) {
+    const date = Math.floor(half / 2);
+    // Its own date first, so that the evening before does not already hold it.
+    for (const at of half % 2 ? [date] : [date, date - 1]) rows.set(at, Math.max(rows.get(at) ?? 1, (rows.get(at - 1) ?? 0) + 1));
+  }
+  const streak = Math.max(0, ...rows.values());
   const week = (at: number) => Math.floor((at / 86_400_000 + 3) / 7);
   const is = (drink: string, name: string) => drink === name || familyOf(drink) === name;
   const has = (e: { drinks: string[] }, name: string) => e.drinks.some((d) => is(d, name));
@@ -126,7 +134,6 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const hourKinds = distinct(together.map((e) => new Date(e.at).getHours()));
   const inARow = (name: string) => met.reduce(([best, run], e) => (has(e, name) ? [Math.max(best, run + 1), run + 1] : [best, 0]), [0, 0])[0];
   const both = (a: string, b: string) => met.filter((e) => has(e, a) && has(e, b)).length;
-  const strong = (name: string) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0);
   const strongDays = new Set(log.filter((e) => strong(e.drink)).map(day));
   const hairOfTheDog = log.filter((e) => {
     const d = new Date(e.at);

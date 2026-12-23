@@ -1384,7 +1384,7 @@ export const en: Record<string, string> = {
   'An 7 Tagen am Stück etwas Alkoholisches eingetragen': 'Logged something alcoholic 7 days in a row',
   'An 14 Tagen am Stück etwas Alkoholisches eingetragen': 'Logged something alcoholic 14 days in a row',
   'An 30 Tagen am Stück etwas Alkoholisches eingetragen': 'Logged something alcoholic 30 days in a row',
-  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander, ein Tag reicht bis 6 Uhr morgens.': 'Everything is counted in total, breaks are fine. Only streaks count days in a row; a day lasts until 6 in the morning.',
+  'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.': 'Everything is counted in total, breaks are fine. Only streaks count days in a row. What you drink before 6 in the morning counts for that day or for the evening before, whichever makes the longer streak.',
   '‹ Zurück': '‹ Back',
   'Alkoholiker': 'Alcoholic',
   'An 180 Tagen am Stück etwas Alkoholisches eingetragen': 'Logged something alcoholic 180 days in a row',
