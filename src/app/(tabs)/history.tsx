@@ -17,6 +17,7 @@ import { Card, confirm, Screen, T, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
 import { BottomTabs } from '@/ui/BottomTabs';
 import { DrinkMap } from '@/ui/DrinkMap';
+import { Empty } from '@/ui/Empty';
 import { Floating } from '@/ui/Floating';
 import { Pair } from '@/ui/Pair';
 import { Ranking } from '@/ui/Ranking';
@@ -74,7 +75,7 @@ export default function History() {
       {view === 'Verlauf' ? (
         <>
           {entries.length === 0 && (
-            <T dim>{t('Noch keine Einträge.')}</T>
+            <Empty plain heading={`📖 ${t('Noch keine Einträge.')}`} icon="🍺" title={t('Unbeschriebenes Blatt')} text={t('Dein erster Check-in landet hier.')} call={[t('Vergessenes trägst du mit ＋ nach.')]} />
           )}
           {/* A heading for each day, one line for each entry. */}
           {days(entries).map(([day, list]) => (

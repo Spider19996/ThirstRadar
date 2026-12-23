@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session';
 import { discardUpload, queueUpload, retryUpload, uploadBytes, useUploads, type Upload } from '@/lib/uploads';
 import { useData } from '@/lib/useData';
 import { Avatar } from './Avatar';
+import { Empty } from './Empty';
 import { Frame } from './Frame';
 import { Loading, useLooking } from './Loading';
 import { Pair } from './Pair';
@@ -43,7 +44,6 @@ async function shrink(uri: string) {
 
 /** `ref` opens the choice of a picture, for the button that floats outside the list; `onDraft` says when one is waiting to be sent. */
 export function Feed({ ref, onDraft }: { ref: Ref<() => void>; onDraft: (open: boolean) => void }) {
-  const colors = useColors();
   const [posts, reload] = useData<Post[]>(load, []);
   const looking = useLooking();
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof shrink>>>();
@@ -90,11 +90,7 @@ export function Feed({ ref, onDraft }: { ref: Ref<() => void>; onDraft: (open: b
         </View>
       )}
       {posts.length === 0 && !draft && waiting.length === 0 && (looking ? <Loading text={t('Lädt …')} /> : (
-        <Frame title={`🖼️ ${t('Bilder')}`}>
-          <Card tight>
-            <Text style={{ color: colors.text, fontSize: 14, textAlign: 'center', padding: 6 }}>{t('Noch keine Bilder. Zeig deinen Freunden, wo du gerade bist!')}</Text>
-          </Card>
-        </Frame>
+        <Empty heading={`🖼️ ${t('Noch keine Bilder.')}`} icon="📸" title={t('Alles schwarz?')} text={t('Ohne Foto ist es nie passiert.')} call={[t('Tippe aufs ＋ und leg los!')]} />
       ))}
       {waiting.map((u) => <Waiting key={u.id} job={u} />)}
       {width > 0 && posts.map((p) => <Entry key={p.key} post={p} width={width - 4} reload={reload} />)}

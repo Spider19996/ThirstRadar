@@ -11,6 +11,7 @@ import { t } from '@/lib/i18n';
 import { dateTime } from '@/lib/dates';
 import { useData } from '@/lib/useData';
 import { Card, Chip, confirm, useColors } from '.';
+import { Empty } from './Empty';
 import { Frame } from './Frame';
 import { Loading, useLooking } from './Loading';
 
@@ -28,11 +29,7 @@ export function Meetups() {
   return (
     <>
       {list.length === 0 && (looking ? <Loading text={t('Lädt …')} /> : (
-        <Frame title={`📅 ${t('Verabredungen')}`}>
-          <Card tight>
-            <Text style={{ color: colors.text, fontSize: 14, textAlign: 'center', padding: 6 }}>{t('Noch nichts geplant. Lade deine Freunde zu etwas mit Uhrzeit ein.')}</Text>
-          </Card>
-        </Frame>
+        <Empty heading={`📅 ${t('Noch nichts geplant.')}`} icon="🍻" title={t('Trockener Kalender')} text={t('„Man müsste mal wieder …“ zählt nicht.')} call={[t('Mach eine Uhrzeit draus!')]} />
       ))}
       {list.map((m) => {
         const mine = m.rsvps.find((r) => r.mine)?.kind;
