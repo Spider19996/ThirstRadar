@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Trying things out: test friends, notifications, location.
+// Trying things out: test friends, notifications, location. And what friends share of their logs, as a file.
 import { t } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { api } from '@/data';
 import { type Position } from '@/data/types';
+import { downloadJson } from '@/lib/backup';
 import { colorSamples } from '@/lib/badges';
+import { dateTime } from '@/lib/dates';
+import { friendLog } from '@/lib/friendLog';
 import { getSpots } from '@/lib/prefs';
 import { PushNote } from '@/data/push';
 import { addTestFriend, checkedIn, getTestFriends, removeTestFriend, setTestFriend, type TestFriend } from '@/data/testFriend';
 import { setTestMode, useTestMode } from '@/lib/devMode';
 import { isLogging, setLogging } from '@/lib/errorLog';
+import { useData } from '@/lib/useData';
 import { DEBUG_KEY } from '@/lib/oldBrowsers';
 import { EmojiPicker } from '@/ui/EmojiPicker';
 import { DrinkPicker } from '@/ui/DrinkPicker';
@@ -168,7 +173,7 @@ export function Developer() {
         ]}
       />
       <MenuGroup heading="Verbindung" entries={[['relays', '🛰️', 'Relays', 'Erreichbarkeit, Tempo und Kopien'], ['pictures', '🖼️', 'Bildserver', 'Wo die großen Bilder liegen']]} />
-      <MenuGroup entries={[['errors', '🐞', 'Fehlersuche', isLogging() ? 'Zeichnet gerade auf' : 'Protokoll über Tage und Anzeige auf dem Bildschirm']]} />
+      <MenuGroup entries={[['errors', '🐞', 'Fehlersuche', isLogging() ? 'Zeichnet gerade auf' : 'Protokoll über Tage und Anzeige auf dem Bildschirm'], ['friendlogs', '📤', 'Verläufe von Freunden', 'Geteilte Einträge als Datei speichern']]} />
       <Button
         title={t('Entwickler-Menü deaktivieren')}
         secondary
@@ -187,6 +192,28 @@ export function Developer() {
         }
       />
     </>
+  );
+}
+
+const loadLogs = async () =>
+  Promise.all((await api.friends()).filter((f) => f.state === 'friend').map(async ({ id, name }) => ({ id, name, entries: await api.friendHistory(id) })));
+
+/** Saves what a friend shares. Nothing is asked of their device: these are the entries their page shows anyway. */
+export function FriendLogs() {
+  const [logs] = useData(loadLogs, []);
+  return (
+    <Group title={t('Verläufe von Freunden')} info={[t('Speichert als Datei, was deine Freunde mit dir teilen: ihre letzten 50 Einträge mit Getränk, Zeit und Ort. Wer das Teilen abgeschaltet hat, erscheint ohne Einträge.'), t('In der Datei steht, wann und wo jemand war. Gib sie nur weiter, wenn die Person einverstanden ist.')]}>
+      {logs.length === 0 && <T dim>{t('Noch niemand.')}</T>}
+      {logs.map(({ id, name, entries }) => (
+        <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <T>{name}</T>
+            <T dim>{entries.length ? t('Einträge: {n} · zuletzt {when}', { n: entries.length, when: dateTime(entries[0].at) }) : t('Nichts zu sehen: noch keine Einträge, oder das Teilen ist abgeschaltet.')}</T>
+          </View>
+          {entries.length > 0 && <Chip label={t('⬇️ Exportieren')} onPress={() => downloadJson(`durstradar-verlauf-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${new Date().toISOString().slice(0, 10)}`, friendLog(name, entries))} />}
+        </View>
+      ))}
+    </Group>
   );
 }
 

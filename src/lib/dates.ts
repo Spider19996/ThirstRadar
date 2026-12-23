@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Dates and times as the app writes them, in the chosen language.
-import { locale } from './i18n';
+import { locale } from './i18n.ts';
 
 /** "Fr., 14.03., 20:15" */
 export const dateTime = (at: number | string) =>

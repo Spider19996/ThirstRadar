@@ -30,13 +30,18 @@ export function parseBackup(text: string): Record<string, string> {
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
-export async function downloadBackup() {
-  const backup = await collectBackup();
+/** Hands the browser a file to keep. */
+export function downloadJson(name: string, json: string) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
-  link.download = `durstradar-sicherung-${backup.at.slice(0, 10)}.json`;
+  link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  link.download = `${name}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+export async function downloadBackup() {
+  const backup = await collectBackup();
+  downloadJson(`durstradar-sicherung-${backup.at.slice(0, 10)}`, JSON.stringify(backup));
 }
 
 /** Lets the user pick a backup file; resolves with its content, never if nothing is picked. */
