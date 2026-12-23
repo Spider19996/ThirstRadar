@@ -5,7 +5,7 @@ import { dateTime } from './dates.ts';
 
 /**
  * `time` is for reading; `at` and `until` (ms) are what the app counts with. Keys and ids stay out, they are addresses,
- * so company is written by name. What a friend shares never says who was there.
+ * so company is written by name: `friends` are all who may turn up in it, you as well for a friend's log.
  */
 export const logFile = (name: string, entries: LogEntry[], friends: Pick<Friend, 'id' | 'name'>[]) =>
   JSON.stringify({

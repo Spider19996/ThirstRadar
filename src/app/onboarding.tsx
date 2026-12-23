@@ -48,7 +48,7 @@ export default function Onboarding() {
         {removed && <T dim>{t('Dein bisheriger Name wurde entfernt, weil er ein Schimpfwort enthält.')}</T>}
       </View>
       <Input placeholder={t('Dein Name')} value={name} onChangeText={setName} maxLength={40} />
-      <Point icon="📖" title={t('Verlauf teilen')} text={t('Freunde sehen, wann und wo du angestoßen hast.')}>
+      <Point icon="📖" title={t('Verlauf teilen')} text={t('Freunde sehen, wann, wo und mit wem du angestoßen hast.')}>
         <Switch value={share} onValueChange={setShare} accessibilityLabel={t('Verlauf teilen')} trackColor={{ true: colors.accent, false: colors.dim }} {...{ activeThumbColor: '#fff' }} />
       </Point>
       <Point icon="🔑" title={t('Dein Schlüssel')} text={t('Er wird gleich als Datei heruntergeladen. Nur damit kommst du wieder in dein Konto.')} />

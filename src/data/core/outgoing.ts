@@ -2,7 +2,7 @@
 // What is told to friends and your own devices.
 import { HOUR, MAX_HOURS, CHANGES_TTL, CHUNK } from './consts.ts';
 import type { Options, Saved, Outbox } from './context.ts';
-import { wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys } from './state.ts';
+import { wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, sharesHistory, tagOf } from './state.ts';
 import type { Body, Shared, State } from './types.ts';
 import type { PushNote } from '../push.ts';
 import { groupOf, type LogEntry } from '../types.ts';
@@ -56,7 +56,11 @@ export function createOutgoing(o: Options & Saved & Outbox) {
   }
 
   const sharedHistory = (s: State): Shared[] =>
-    s.hideHistory ? [] : s.log.filter((e) => !e.test).slice(-50).map(({ key, drink, place, position, at, until }) => ({ key, drink, place, position, at, until }));
+    s.hideHistory ? [] : s.log.filter((e) => !e.test).slice(-50).map(({ key, drink, place, position, at, until, with: company }) => {
+      // Ten at most: one message must stay below 64 KB.
+      const tags = company.filter((pk) => sharesHistory(s, pk)).slice(0, 10).map(tagOf);
+      return { key, drink, place, position, at, until, ...(tags.length && { with: tags }) };
+    });
 
   /** Best effort: a mailbox that is down must not fail what the user just did. */
   async function tell(sk: Uint8Array, s: State, body: Body, targets = friendPubkeys(s)) {

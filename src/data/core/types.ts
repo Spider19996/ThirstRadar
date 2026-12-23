@@ -54,8 +54,11 @@ export type Body =
   | { t: 'unlocked'; icons: string[] }
   | { t: 'history'; name?: string; entries: Shared[]; beers?: { month: string; n: number } }
   | { t: 'push'; token: string; off?: boolean };
-/** What friends get to see of an entry. Who else was there is nobody's business to pass on. */
-export type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'>;
+/**
+ * What friends get to see of an entry. Who else was there is only a tag (see `tagOf`), and only for those who share
+ * their own history: whoever is not friends with them too learns nothing about them.
+ */
+export type Shared = Pick<LogEntry, 'key' | 'drink' | 'place' | 'position' | 'at' | 'until'> & { with?: string[] };
 /** `at` orders messages. */
 export type Message = Body & { at: number };
 /** What this version can read. Anything else comes from a newer one and is left unread on the relays

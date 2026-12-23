@@ -6,13 +6,11 @@ import { View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend, LogEntry } from '@/data/types';
-import { dateTime } from '@/lib/dates';
-import { drinkIcon } from '@/lib/drinks';
 import { badges, wornLabel } from '@/lib/badges';
-import { lasted } from '@/lib/stats';
 import { useData } from '@/lib/useData';
-import { Card, Chip, Screen, T, useColors } from '@/ui';
+import { Chip, Screen, T, useColors } from '@/ui';
 import { DrinkMap } from '@/ui/DrinkMap';
+import { LogList } from '@/ui/LogList';
 import { Shine } from '@/ui/Shine';
 
 /** What a friend shares about where they have been. */
@@ -22,10 +20,11 @@ export default function FriendHistory() {
   const [view, setView] = useState<'list' | 'map' | 'badges'>('list');
   const map = view === 'map';
   const load = useCallback(
-    async () => ({ entries: await api.friendHistory(id), friend: (await api.friends()).find((f) => f.id === id) }),
+    async () => ({ entries: await api.friendHistory(id), friends: await api.friends() }),
     [id],
   );
-  const [{ entries, friend }] = useData<{ entries: LogEntry[]; friend?: Friend }>(load, { entries: [] });
+  const [{ entries, friends }] = useData<{ entries: LogEntry[]; friends: Friend[] }>(load, { entries: [], friends: [] });
+  const friend = friends.find((f) => f.id === id);
   const tabs = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <Chip wide label={t('Verlauf')} selected={view === 'list'} onPress={() => setView('list')} />
@@ -75,12 +74,7 @@ export default function FriendHistory() {
       {title}
       {tabs}
       {entries.length === 0 && <T dim>{t('Nichts zu sehen: noch keine Einträge, oder das Teilen ist abgeschaltet.')}</T>}
-      {entries.map((e) => (
-        <Card key={e.key}>
-          <T>{drinkIcon(e.drink)} {t(e.drink)}{e.place ? ` · ${e.place}` : ''}</T>
-          <T dim>{dateTime(e.at)}{lasted(e.at, e.until) ? ` · ${lasted(e.at, e.until)}` : ''}</T>
-        </Card>
-      ))}
+      <LogList entries={entries} friends={friends} />
     </Screen>
   );
 }

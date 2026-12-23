@@ -2,7 +2,7 @@
 // What a received message changes.
 import { MAX_INCOMING, MAX_DEVICES, random } from './consts.ts';
 import type { Options, Outbox, Outgoing } from './context.ts';
-import { trim, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken } from './state.ts';
+import { trim, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken, friendPubkeys, tagOf } from './state.ts';
 import type { Message, State } from './types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
@@ -176,7 +176,8 @@ export function createIncoming(o: Options & Outbox & Outgoing) {
         beers: m.beers && { month: text(m.beers.month, 7), n: Math.min(Math.max(Math.floor(Number(m.beers.n)) || 0, 0), 9999) },
         entries: m.entries.slice(-50).map((e) => ({
           key: text(e?.key, 100), drink: text(e?.drink, 30), place: text(e?.place, 60) || undefined,
-          position: place(e?.position), at: Number(e?.at) || 0, until: Number(e?.until) || undefined, mine: false, with: [],
+          position: place(e?.position), at: Number(e?.at) || 0, until: Number(e?.until) || undefined, mine: false,
+          with: Array.isArray(e?.with) ? [me, ...friendPubkeys(s)].filter((pk) => pk !== from && e.with!.includes(tagOf(pk))) : [],
         })),
       };
     }

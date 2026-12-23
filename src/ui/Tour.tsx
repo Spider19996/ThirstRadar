@@ -44,7 +44,7 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/friends': [
     { text: 'Das ist deine Freundesliste. Hier siehst du auch Anfragen, die du annehmen musst, bevor ihr euch seht.', target: 'tour-tab-friends-list', look: true },
-    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ gibst du ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn. Ist er ohne ein Wort abgehauen, meldest du das dort mit „Zimmermann gemacht“: Alle sehen es unter „Gerade unterwegs“.', target: 'tour-scold', look: true },
+    { text: 'Bei jedem Freund kannst du „Tadeln“, wenn er sein Getränk vergessen hat. Unter ⋯ siehst du seinen Verlauf und mit wem er unterwegs war, gibst ihm einen Spitznamen, hinterlegst seine Handynummer für WhatsApp oder entfernst ihn. Ist er ohne ein Wort abgehauen, meldest du das dort mit „Zimmermann gemacht“: Alle sehen es unter „Gerade unterwegs“.', target: 'tour-scold', look: true },
     { text: 'Tippe auf „Freund hinzufügen“, um jemanden einzuladen.', target: 'tour-tab-friends-add' },
   ],
   '/friends#add': [

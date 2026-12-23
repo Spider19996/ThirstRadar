@@ -207,9 +207,9 @@ export function Logs() {
   const me = useSession()!;
   const [{ friends, logs }] = useData<Awaited<ReturnType<typeof loadLogs>>>(loadLogs, { friends: [], logs: [] });
   const save = (name: string, entries: LogEntry[]) =>
-    downloadJson(`durstradar-verlauf-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${new Date().toISOString().slice(0, 10)}`, logFile(name, entries, friends));
+    downloadJson(`durstradar-verlauf-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${new Date().toISOString().slice(0, 10)}`, logFile(name, entries, [me, ...friends]));
   return (
-    <Group title={t('Verläufe exportieren')} info={[t('Speichert Verläufe als Datei, mit Getränk, Zeit und Ort. Deiner ist vollständig und nennt auch, wer dabei war. Von deinen Freunden sind es die letzten 50 Einträge, die sie mit dir teilen. Wer das Teilen abgeschaltet hat, erscheint ohne Einträge.'), t('In der Datei steht, wann und wo jemand war. Gib sie nur weiter, wenn die Person einverstanden ist.')]}>
+    <Group title={t('Verläufe exportieren')} info={[t('Speichert Verläufe als Datei, mit Getränk, Zeit, Ort und wer dabei war. Deiner ist vollständig, von deinen Freunden sind es die letzten 50 Einträge, die sie mit dir teilen. Wer das Teilen abgeschaltet hat, erscheint ohne Einträge.'), t('In der Datei steht, wann und wo jemand war. Gib sie nur weiter, wenn die Person einverstanden ist.')]}>
       {logs.map(({ id, name, entries }) => (
         <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>

@@ -3,13 +3,14 @@ import * as nip19 from 'nostr-tools/nip19';
 import { INVITE_TTL } from '../core/consts.ts';
 import type { Core } from '../core/context.ts';
 import { shortCode, mailbox, findShortCode, codeOf } from '../core/invite.ts';
-import { rude } from '../core/state.ts';
+import { rude, sharesHistory } from '../core/state.ts';
 import type { State } from '../core/types.ts';
 import { wrap } from '../core/wire.ts';
 import type { Api, Friend } from '../types.ts';
 import { isRude } from '../../lib/badwords.ts';
 import { t } from '../../lib/i18n.ts';
 import { beersThisMonth, monthOf } from '../../lib/stats.ts';
+import { linkTogether } from '../../lib/together.ts';
 import { whatsappNumber } from '../../lib/whatsapp.ts';
 import { getPublicKey } from 'nostr-tools/pure';
 
@@ -85,6 +86,16 @@ export function friendsApi(o: Core) {
         await introduce(sk, s, id);
       }),
     removeFriend: (id) => act((sk, s) => drop(sk, s, id)),
-    friendHistory: (id) => read((s) => [...(s.histories[id]?.entries ?? [])].sort((a, b) => b.at - a.at)),
+    // Who else was there: whoever the friend names, and whoever shares a drink of their own at that spot and time.
+    friendHistory: async (id) => {
+      const sk = await secretKey();
+      const me = sk ? getPublicKey(sk) : '';
+      return read((s) => {
+        const { [id]: theirs, ...others } = s.histories;
+        const entries = (theirs?.entries ?? []).map((e) => ({ ...e, with: e.with.filter((pk) => pk === me || sharesHistory(s, pk)) }));
+        linkTogether(entries, { ...others, [me]: { entries: s.log } });
+        return entries.sort((a, b) => b.at - a.at);
+      });
+    },
   } satisfies Partial<Api>;
 }

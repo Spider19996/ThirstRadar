@@ -20,6 +20,8 @@ relays; it expires after 5 minutes.
 Check-ins, answers (to the person who checked in and to your other friends), friend requests, your name, picture, badge and (unless switched off) your last 50
 history entries with the number of beers you logged this month are sent end-to-end encrypted to your friends through public Nostr relays
 (relay.damus.io, nos.lol, relay.primal.net). Relays see IP address, time and recipient.
+A history entry also says who was with you, but only for friends who share their own history, and not by name: it
+carries the first 12 characters of their public key, so your friends' apps show only people they are friends with too.
 Friends can save the history entries you share as a file. Switching the sharing off empties the list in their app, but
 not a file they saved before.
 

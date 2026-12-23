@@ -121,5 +121,9 @@ export const sameDevice = (a: string, b: string) => a.split('#')[0] === b.split(
 export const isToken = (v: unknown): v is string => typeof v === 'string' && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v);
 
 export const friendPubkeys = (s: State) => Object.keys(s.friends).filter((pk) => s.friends[pk].state === 'friend');
+/** Stands for somebody in a shared history: enough to find them among one's own friends, too little to reach a stranger. */
+export const tagOf = (pk: string) => pk.slice(0, 12);
+/** Whoever keeps their own history to themselves is not named in anybody else's. */
+export const sharesHistory = (s: State, pk: string) => !!s.histories[pk]?.entries.length;
 
 export const rude = () => t('Bitte wähle einen anderen Namen, dieser enthält ein Schimpfwort.');

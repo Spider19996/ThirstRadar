@@ -32,9 +32,9 @@ const memory = () => {
   let v = '';
   return { get: async () => v, set: async (n) => void (v = n) };
 };
-const phone = () => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'] });
-const account = async (name) => {
-  const api = phone();
+const phone = (data = memory()) => createNostrApi({ keyStore: memory(), data, defaultRelays: ['ws://localhost:7799'] });
+const account = async (name, data) => {
+  const api = phone(data);
   await api.createAccount();
   await api.saveProfile(name);
   let profile;
@@ -415,6 +415,44 @@ test('drinking at one spot at one time counts as together', () => {
   linkTogether(log, histories);
   assert.deepEqual(log[0].with, ['anna']);
   assert.deepEqual(atOneSpot([{ position: at }, {}, { position: at }]).map((g) => g.length), [2, 1]);
+});
+
+test("a friend's log says who was there: people you know, who share their own log", async () => {
+  const annasPhone = memory();
+  const [robin, anna, cem, eva] = [await account('Robin'), await account('Anna', annasPhone), await account('Cem'), await account('Eva')];
+  for (const [a, b] of [[robin, anna], [robin, cem], [robin, eva], [anna, cem]]) {
+    await b.api.requestFriend(a.code());
+    await a.api.acceptFriend((await a.api.friends()).find((f) => f.state === 'incoming').id);
+    await b.api.friends();
+  }
+  for (const guest of [anna, cem, eva]) await guest.api.addEntry({ drink: 'Wasser', at: 1000, with: [] });
+  const known = Object.fromEntries((await robin.api.friends()).map((f) => [f.name, f.id]));
+  const robinsId = (await anna.api.friends()).find((f) => f.name === 'Robin').id;
+  const seen = async (drink) => {
+    const entry = (await anna.api.friendHistory(robinsId)).find((e) => e.drink === drink);
+    return Object.keys(known).filter((name) => entry.with.includes(known[name])).concat(entry.with.length > 2 ? 'more' : []);
+  };
+
+  // Added by hand, so only Robin can say so. Eva is a stranger to Anna, whose phone learns nothing about her.
+  await robin.api.addEntry({ drink: 'Wein', at: 2000, with: [known.Anna, known.Cem, known.Eva] });
+  assert.deepEqual(await seen('Wein'), ['Anna', 'Cem']);
+  assert.doesNotMatch(await annasPhone.get(), new RegExp(`Eva|${known.Eva}`));
+
+  // Whoever stops sharing is no longer named at once, without Robin sending anything.
+  await cem.api.setShareHistory(false);
+  assert.deepEqual(await seen('Wein'), ['Anna']);
+  await cem.api.setShareHistory(true);
+  assert.deepEqual(await seen('Wein'), ['Anna', 'Cem']);
+
+  // At one spot the logs say it themselves: Robin's phone has not even heard of the others yet.
+  const position = { lat: 50, lng: 8 };
+  await robin.api.checkIn({ drink: 'Bier', position });
+  assert.deepEqual(await seen('Bier'), []);
+  await cem.api.checkIn({ drink: 'Radler', position });
+  await eva.api.checkIn({ drink: 'Sekt', position });
+  assert.deepEqual(await seen('Bier'), ['Cem']);
+  await anna.api.checkIn({ drink: 'Cola', position });
+  assert.deepEqual(await seen('Bier'), ['Anna', 'Cem']);
 });
 
 test('a mood reaches friends and goes away', async () => {

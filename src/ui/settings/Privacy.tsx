@@ -33,7 +33,7 @@ export function Privacy() {
     <>
       <Duration setting="visibleHours" fallback={2} choices={[1, 2, 4, 8]} title={t('Wie lange sehen Freunde deinen Check-in?')} text={t('Danach verschwindet er bei ihnen von selbst.')} />
       <Duration setting="moodHours" fallback={4} choices={[2, 4, 8, 24]} title={t('Wie lange bleibt deine Stimmung stehen?')} text={t('Danach wird sie von selbst entfernt.')} />
-      <Group title={t('Dürfen Freunde deinen Verlauf sehen?')} info={t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit und Ort. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}>
+      <Group title={t('Dürfen Freunde deinen Verlauf sehen?')} info={t('Freunde sehen deine letzten 50 Einträge mit Getränk, Zeit, Ort und wer dabei war. Genannt wird dort nur, wer seinen eigenen Verlauf teilt und auch mit ihnen befreundet ist. Schaltest du das ab, wird die Liste auch bei ihnen geleert.')}>
         <Toggle label={t('Freunde sehen meinen Verlauf')} on={me.shareHistory} onPress={() => api.setShareHistory(!me.shareHistory)} />
       </Group>
       <Group title={t('Einladungscode')} info={t('Normalerweise gilt ein Code für eine Anfrage, danach entsteht ein neuer.')}>
