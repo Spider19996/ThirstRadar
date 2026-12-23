@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { t } from '@/lib/i18n';
-import { T, useColors } from '.';
+import { Card, useColors } from '.';
 
 export type MenuEntry = [section: string, icon: string, title: string, hint?: string];
 
@@ -12,27 +12,27 @@ export function MenuGroup({ heading, entries }: { heading?: string; entries: Men
   const colors = useColors();
   return (
     <View style={{ gap: 6 }}>
-      {!!heading && <Text style={{ color: colors.dim, fontSize: 13, fontWeight: '700', marginLeft: 4 }}>{t(heading).toUpperCase()}</Text>}
-      <View style={{ borderRadius: 16, backgroundColor: colors.card, overflow: 'hidden' }}>
-        {entries.map(([section, icon, title, hint], i) => (
+      {!!heading && <Text accessibilityRole="header" style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{t(heading)}</Text>}
+      {/* Lines like those of the log: the sign in a circle, no rules between them. */}
+      <Card tight>
+        {entries.map(([section, icon, title, hint]) => (
           <Pressable
             key={section}
             testID={`tour-menu-${section}`}
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/settings/[section]', params: { section } })}
-            style={({ pressed }) => ({
-              flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13,
-              borderTopWidth: i ? 1 : 0, borderTopColor: colors.bg, opacity: pressed ? 0.6 : 1,
-            })}>
-            <Text style={{ fontSize: 18, width: 26, textAlign: 'center' }}>{icon}</Text>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 20 }}>{icon}</Text>
+            </View>
             <View style={{ flex: 1 }}>
-              <T>{t(title)}</T>
+              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{t(title)}</Text>
               {!!hint && <Text style={{ color: colors.dim, fontSize: 13 }}>{t(hint)}</Text>}
             </View>
-            <Text style={{ color: colors.dim, fontSize: 18 }}>›</Text>
+            <Text style={{ color: colors.dim, fontSize: 18, paddingRight: 6 }}>›</Text>
           </Pressable>
         ))}
-      </View>
+      </Card>
     </View>
   );
 }
