@@ -47,6 +47,14 @@ export function stillComing<R extends { userId: string; kind: string; at?: numbe
   return responses.filter((r) => r.kind !== 'coming' || !arrived(r));
 }
 
+type Drink = { position?: Position; createdAt: string };
+/**
+ * Whether a running drink shows that its owner is at this round: it was logged at the spot or, where a place is
+ * missing, since the round began. One still running somewhere else says nothing.
+ */
+export const isHere = (drink: Drink, round: Drink) =>
+  drink.position && round.position ? meters(drink.position, round.position) <= TOGETHER_METERS : Date.parse(drink.createdAt) >= Date.parse(round.createdAt);
+
 /** Puts check-ins at one spot next to each other; one without a spot stays alone. */
 export function atOneSpot<T extends { position?: Position }>(list: T[]): T[][] {
   const groups: T[][] = [];

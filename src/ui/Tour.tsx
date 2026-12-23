@@ -21,7 +21,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort. Zur Bestätigung springt dein Getränk kurz auf.', target: 'tour-checkin', look: true },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
     { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
-    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen (mit dem Pfeil daneben auch mit einem anderen Emoji) oder fragen, ob du mitkommen darfst. Deine eigene Runde schickst du mit „Status teilen“ weiter. Wer zusammen unterwegs ist, hat dafür gemeinsame Buttons für alle. Für die Abzeichen zählt ihr erst als zusammen, wenn beide ein Getränk eingetragen haben.', target: 'tour-tab-now-now', look: true },
+    { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen (mit dem Pfeil daneben auch mit einem anderen Emoji) oder fragen, ob du mitkommen darfst. Deine eigene Runde schickst du mit „Status teilen“ weiter. Wer zusammen unterwegs ist, hat dafür gemeinsame Buttons für alle. Für die Abzeichen zählt ihr erst als zusammen, wenn beide am selben Ort ein Getränk eingetragen haben.', target: 'tour-tab-now-now', look: true },
     { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-tab-now-plans' },
   ],
   '/#plans': [

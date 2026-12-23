@@ -7,20 +7,21 @@ import { BADGE_ICONS } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
 import { checkPicture } from '../../lib/blossom.ts';
 import { t } from '../../lib/i18n.ts';
+import { isHere } from '../../lib/together.ts';
 
 export const empty = (): State => ({
   name: '', ageOk: false, secret: random(10), friends: {}, checkins: {}, seen: [], backupAt: 0, log: [], phones: {}, avatars: {}, worn: {}, histories: {},
 });
 /**
  * Asking to join ("do you always drink alone?") only shows interest. It counts as drinking together once
- * whoever asked has logged a drink of their own while the other check-in is running.
+ * whoever asked has logged a drink of their own there while the other check-in is running.
  */
 export function countJoined(s: State, me: string) {
   const running = Object.values(s.checkins).filter((c) => Date.parse(c.expiresAt) > Date.now());
   for (const c of running)
     for (const r of c.responses) {
       if (r.kind !== 'coming' || (c.userId !== me && r.userId !== me)) continue;
-      const own = running.find((o) => o.userId === r.userId && o.id !== c.id);
+      const own = running.find((o) => o.userId === r.userId && o.id !== c.id && isHere(o, c));
       if (!own) continue;
       // Yours: they turned up. Theirs: your own drink is the one you had as their guest.
       const hosting = c.userId === me;
