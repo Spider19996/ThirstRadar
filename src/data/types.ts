@@ -15,20 +15,43 @@ export type Friend = { id: string; name: string; ownName?: string; phone?: strin
 /** `ask` waits for the drinker, who turns it into `coming` or `declined`. */
 export type ResponseKind = 'ask' | 'coming' | 'cheers' | 'declined';
 export type Mood = { userId: string; mine: boolean; name: string; emoji: string; until: number };
-/** Which of your check-ins' notifications somebody wants; told to friends, whose app then holds back. */
-export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean; noMood: boolean; /** Kinds of notification (see `NOTIFY_GROUPS`) that should not ring. */ off?: string[] };
+/**
+ * Which notifications somebody wants; told to friends, whose app then holds back. `off` names what should not
+ * ring: a whole group of `NOTIFY_GROUPS` (`meetup`) or one kind of it (`meetup.rsvp`).
+ */
+export type NotifyWishes = { noFree: boolean; everyMinutes: number; oncePerPlace: boolean; off?: string[] };
 
-/** The kinds of notification somebody can switch off, with the push kinds that belong to each. */
-export const NOTIFY_GROUPS = [
-  ['checkin', '🍻', 'Check-ins', ['checkin', 'retract']],
-  ['mood', '🙂', 'Stimmung', ['mood']],
-  ['scold', '👆', 'Tadel', ['scold', 'zimmermann']],
-  ['ask', '🥲', 'Anfragen mitzutrinken', ['ask']],
-  ['reply', '🍺', 'Antworten und Prost', ['accepted', 'declined', 'coming', 'cheers']],
-  ['meetup', '📅', 'Verabredungen', ['meetup', 'meetupEdit', 'meetupEnd', 'rsvp']],
-  ['post', '📷', 'Bilder', ['post']],
-] as const;
-export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => (g[3] as readonly string[]).includes(kind))?.[0];
+/** What can be switched off: groups, each with its push kinds. */
+export const NOTIFY_GROUPS: readonly { id: string; icon: string; name: string; kinds: readonly (readonly [kind: string, name: string])[]; /** Comes from your own devices, not from a friend. */ own?: boolean }[] = [
+  { id: 'checkin', icon: '🍻', name: 'Check-ins', kinds: [['checkin', 'Jemand trinkt etwas'], ['retract', 'Ein Check-in wird zurückgenommen']] },
+  { id: 'ask', icon: '🥲', name: 'Anfragen mitzutrinken', kinds: [['ask', 'Anfragen mitzutrinken']] },
+  { id: 'reply', icon: '🍺', name: 'Antworten und Prost', kinds: [['accepted', 'Zusage auf deine Anfrage'], ['declined', 'Absage auf deine Anfrage'], ['coming', 'Jemand ist bei dir dabei'], ['cheers', 'Jemand prostet dir zu']] },
+  { id: 'meetup', icon: '📅', name: 'Verabredungen', kinds: [['meetup', 'Neue Einladung'], ['meetupEdit', 'Eine Verabredung ändert sich'], ['meetupEnd', 'Eine Verabredung wird abgesagt'], ['rsvp', 'Antwort auf deine Einladung']] },
+  { id: 'reminder', icon: '⏰', name: 'Erinnerung vor Verabredungen', kinds: [['reminder', 'Erinnerung vor Verabredungen']], own: true },
+  { id: 'mood', icon: '🙂', name: 'Stimmung', kinds: [['mood', 'Stimmung']] },
+  { id: 'post', icon: '📷', name: 'Bilder', kinds: [['post', 'Bilder']] },
+  { id: 'scold', icon: '👆', name: 'Tadel', kinds: [['scold', 'Getränk nicht eingetragen'], ['zimmermann', 'Den Zimmermann gemacht']] },
+];
+type NotifyGroup = (typeof NOTIFY_GROUPS)[number];
+export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => g.kinds.some(([k]) => k === kind))?.id;
+/** Whether this push kind should not ring. */
+export const silenced = (off: string[] | undefined, kind: string) => {
+  const group = groupOf(kind);
+  return !!group && !!off && (off.includes(group) || off.includes(`${group}.${kind}`));
+};
+/** Only names that exist, each once; a group with every kind off is off itself, which earlier versions understand too. */
+export const tidyOff = (off: unknown): string[] => {
+  if (!Array.isArray(off)) return [];
+  return NOTIFY_GROUPS.flatMap((g) => {
+    const quiet = g.kinds.filter(([kind]) => silenced(off, kind));
+    return quiet.length === g.kinds.length ? [g.id] : quiet.map(([kind]) => `${g.id}.${kind}`);
+  });
+};
+/** `off` after switching a group, or one kind of it. */
+export const switchOff = (off: string[] | undefined, group: NotifyGroup, on: boolean, only?: string) => {
+  const quiet = group.kinds.filter(([kind]) => (only === undefined || only === kind ? !on : silenced(off, kind)));
+  return tidyOff([...(off ?? []).filter((o) => o.split('.')[0] !== group.id), ...quiet.map(([kind]) => `${group.id}.${kind}`)]);
+};
 export type RsvpKind = 'yes' | 'maybe' | 'no';
 /** A plan with a time. `rsvps` holds the answers you know of: your own and those of your friends. */
 export type Meetup = {

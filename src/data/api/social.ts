@@ -2,12 +2,12 @@
 import { HOUR, MAX_HOURS } from '../core/consts.ts';
 import type { Core } from '../core/context.ts';
 import { dayOf, wishes, feeling, GONE_FOR, left, unleft, friendPubkeys } from '../core/state.ts';
-import type { Api } from '../types.ts';
+import { silenced, type Api } from '../types.ts';
 import { t } from '../../lib/i18n.ts';
 import { getPublicKey } from 'nostr-tools/pure';
 
 export function socialApi(o: Core) {
-  const { quiet, send, toMyDevices, tell, wake, tellWishes, act, read } = o;
+  const { quiet, send, toMyDevices, tell, wake, remind, tellWishes, act, read } = o;
   return {
     scold: (id) =>
       act(async (sk, s) => {
@@ -87,10 +87,15 @@ export function socialApi(o: Core) {
         await toMyDevices(sk, s, note, 24 * 3600).catch(() => {});
         if (!silent && emoji) await wake(s, friendPubkeys(s), { kind: 'mood', from: getPublicKey(sk), name: s.name, drink: s.mood.emoji, at: Date.now() });
       }),
-    notifyWishes: () => read((s) => s.notify ?? wishes({})),
+    notifyWishes: () => read((s) => wishes(s.notify ?? {})),
     setNotifyWishes: (next) =>
       act(async (sk, s) => {
+        const before = silenced(s.notify?.off, 'reminder');
         s.notify = wishes(next);
+        // The reminders already waiting at the forwarder follow the switch.
+        const now = silenced(s.notify.off, 'reminder');
+        const me = getPublicKey(sk);
+        if (now !== before) for (const [key, m] of Object.entries(s.meetups ?? {})) if (m.rsvps[me]?.kind !== 'no') remind(s, key, !now);
         await tellWishes(sk, s);
         await toMyDevices(sk, s, { t: 'notify' as const, ...s.notify, mutes: s.mutes ?? {} }, 365 * 24 * 3600).catch(() => {});
       }),
@@ -102,7 +107,7 @@ export function socialApi(o: Core) {
         if (clean.length) (s.mutes ??= {})[id] = clean;
         else delete s.mutes?.[id];
         await tellWishes(sk, s, [id]);
-        await toMyDevices(sk, s, { t: 'notify' as const, ...(s.notify ?? wishes({})), mutes: s.mutes ?? {} }, 365 * 24 * 3600).catch(() => {});
+        await toMyDevices(sk, s, { t: 'notify' as const, ...wishes(s.notify ?? {}), mutes: s.mutes ?? {} }, 365 * 24 * 3600).catch(() => {});
       }),
   } satisfies Partial<Api>;
 }

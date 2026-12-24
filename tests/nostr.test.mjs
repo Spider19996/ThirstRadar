@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import { isRude } from '../src/lib/badwords.ts';
 import { whatsappNumber } from '../src/lib/whatsapp.ts';
 import { icsFor } from '../src/lib/calendar.ts';
+import { NOTIFY_GROUPS, switchOff, tidyOff } from '../src/data/types.ts';
 import { badges, BADGE_ICONS, wornLabel } from '../src/lib/badges.ts';
 import { WebSocketServer } from 'ws';
 import { en } from '../src/lib/en.ts';
@@ -524,7 +525,7 @@ test('two friends: badges, drinking together and held-back notifications', async
 
   // Bo switches off scolding and mood from Ada alone.
   await b.setFriendOff((await b.friends())[0].id, ['scold', 'mood', 'nonsense']);
-  assert.deepEqual(Object.values(await b.friendOff()), [['scold', 'mood']]);
+  assert.deepEqual(Object.values(await b.friendOff()), [['mood', 'scold']]);
   await a.friends();
   rings.length = 0;
   await a.setMood('🥳', 4);
@@ -878,6 +879,59 @@ test('the limit of one notification per interval counts every kind on its own', 
   assert.deepEqual(rings.map((n) => n.kind), ['checkin', 'scold']);
 });
 
+test('each kind of notification can be switched off alone, for everybody or for one friend', async () => {
+  const rings = [];
+  const withPush = () => createNostrApi({ keyStore: memory(), data: memory(), defaultRelays: ['ws://localhost:7799'], push: async (tokens, note) => void (tokens.length && rings.push(note.kind)) });
+  const join = async (api, name) => {
+    await api.createAccount();
+    await api.saveProfile(name);
+    let profile;
+    api.watchSession((p) => (profile = p));
+    await new Promise((r) => setTimeout(r, 50));
+    return () => profile.friendCode;
+  };
+  const [a, b] = [withPush(), withPush()];
+  await join(a, 'Ada');
+  const code = await join(b, 'Bo');
+  await a.requestFriend(code());
+  const ada = (await b.friends())[0].id;
+  await b.acceptFriend(ada);
+  await a.friends();
+  await b.registerPushToken('https://fcm.googleapis.com/fcm/send/bo');
+  const does = async () => {
+    await a.friends();
+    rings.length = 0;
+    await a.checkIn({ drink: 'Bier' });
+    await a.retractCheckin((await a.activeCheckins()).find((c) => c.mine).id);
+    await a.setMood('🥳', 4);
+    return rings.join();
+  };
+  const wish = await b.notifyWishes();
+  assert.equal(await does(), 'checkin,retract,mood');
+  await b.setNotifyWishes({ ...wish, off: ['checkin.retract'] });
+  assert.equal(await does(), 'checkin,mood');
+  // Together with what is off for this friend alone.
+  await b.setFriendOff(ada, ['mood']);
+  assert.equal(await does(), 'checkin');
+  // How an earlier version switched off moods still counts.
+  await b.setFriendOff(ada, []);
+  await b.setNotifyWishes({ ...wish, noMood: true });
+  assert.deepEqual((await b.notifyWishes()).off, ['mood']);
+  assert.equal(await does(), 'checkin,retract');
+});
+
+test('switches: a group with everything off is off itself, and one kind can be switched on out of it', () => {
+  const meetup = NOTIFY_GROUPS.find((g) => g.id === 'meetup');
+  let off = switchOff(['mood'], meetup, false, 'rsvp');
+  assert.deepEqual(off, ['meetup.rsvp', 'mood']);
+  for (const kind of ['meetup', 'meetupEdit', 'meetupEnd']) off = switchOff(off, meetup, false, kind);
+  assert.deepEqual(off, ['meetup', 'mood']);
+  off = switchOff(off, meetup, true, 'meetup');
+  assert.deepEqual(off, ['meetup.meetupEdit', 'meetup.meetupEnd', 'meetup.rsvp', 'mood']);
+  assert.deepEqual(switchOff(off, meetup, true), ['mood']);
+  assert.deepEqual(tidyOff(['nonsense', 'mood.nonsense', 3, 'mood', 'mood']), ['mood']);
+});
+
 test('answering yes to a plan asks for a reminder an hour before, no withdraws it', async () => {
   const notes = [];
   const [a, b] = [await account('Alma'), await account('Bert')];
@@ -903,6 +957,17 @@ test('answering yes to a plan asks for a reminder an hour before, no withdraws i
   notes.length = 0;
   await me.rsvp(plan.key, 'no');
   assert.equal(notes.find(([, n]) => n.kind === 'reminder')[1].cancel, true);
+  // Switched off, a waiting reminder is withdrawn and no new one asked for; switched on again it is back.
+  await me.rsvp(plan.key, 'maybe');
+  const wish = await me.notifyWishes();
+  const reminders = async (what) => {
+    notes.length = 0;
+    await what();
+    return notes.filter(([, n]) => n.kind === 'reminder').map(([, n]) => !!n.cancel);
+  };
+  assert.deepEqual(await reminders(() => me.setNotifyWishes({ ...wish, off: ['reminder'] })), [true]);
+  assert.deepEqual(await reminders(() => me.rsvp(plan.key, 'yes')), []);
+  assert.deepEqual(await reminders(() => me.setNotifyWishes(wish)), [false]);
   void b;
 });
 

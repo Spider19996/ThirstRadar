@@ -79,6 +79,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Hier stellst du alles ein: Name und Bild, Farben, Benachrichtigungen und mehr.', target: 'tour-profile-card', look: true },
     { text: 'Sichere unter „Sicherung“ deinen Schlüssel. Ohne ihn ist dein Konto bei einem neuen Handy weg.', target: 'tour-menu-backup', look: true },
     { text: 'Unter „Privatsphäre“ bestimmst du, wie lange Freunde deinen Check-in sehen und ob sie deinen Verlauf sehen dürfen.', target: 'tour-menu-privacy', look: true },
+    { text: 'Unter „Benachrichtigungen“ schaltest du jede einzeln ein oder aus, für alle oder nur für einen Freund.', target: 'tour-menu-notify', look: true },
     { text: 'Unter „Körperdaten“ kannst du eine Promille-Schätzung einschalten. Sie bleibt privat und ist nur grob. Auf der Übersicht steht der Wert unten im Tab „Promille“, dort siehst du auch den Verlauf als Kurve.', target: 'tour-menu-body', look: true },
     { text: 'Das Tutorial kannst du unter „Sprache und Tutorial“ ausschalten oder neu starten. Es erscheint einmal pro Konto, auf allen deinen Geräten.', target: 'tour-menu-lang', look: true },
   ],

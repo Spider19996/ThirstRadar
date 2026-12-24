@@ -3,7 +3,7 @@
 import { HOUR, MAX_HOURS, random } from './consts.ts';
 import type { Wearing } from '../../lib/refine.ts';
 import type { Kept, State } from './types.ts';
-import { NOTIFY_GROUPS, type Picture, type RsvpKind, type Checkin, type Position, type NotifyWishes } from '../types.ts';
+import { tidyOff, type Picture, type RsvpKind, type Checkin, type Position, type NotifyWishes } from '../types.ts';
 import { BADGE_ICONS } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
 import { checkPicture } from '../../lib/blossom.ts';
@@ -74,10 +74,10 @@ export function decided(c: Checkin | undefined, user: string, name: string, ok: 
 }
 
 export const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
-export const wishes = (v: Partial<NotifyWishes>): NotifyWishes => ({
+/** `noMood` is how earlier versions switched off moods. */
+export const wishes = (v: Partial<NotifyWishes> & { noMood?: boolean }): NotifyWishes => ({
   noFree: v.noFree === true, everyMinutes: Math.min(Math.max(Number(v.everyMinutes) || 0, 0), 24 * 60), oncePerPlace: v.oncePerPlace === true,
-  noMood: !!v.noMood,
-  off: Array.isArray(v.off) ? [...new Set(v.off.filter((g): g is string => NOTIFY_GROUPS.some((n) => n[0] === g)))] : [],
+  off: tidyOff([...(Array.isArray(v.off) ? v.off : []), ...(v.noMood ? ['mood'] : [])]),
 });
 export const MAX_MEETUPS = 40;
 export const KINDS = ['yes', 'maybe', 'no'];

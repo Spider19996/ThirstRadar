@@ -2,14 +2,14 @@
 // What rings, and how.
 import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { api } from '@/data';
-import { NOTIFY_GROUPS, type Friend, type NotifyWishes } from '@/data/types';
+import { NOTIFY_GROUPS, silenced, switchOff, type Friend, type NotifyWishes } from '@/data/types';
 import { askForNotifications } from '@/lib/device';
 import { getNotifyName, setNotifyName } from '@/lib/prefs';
 import { canSetVolume, chooseSound, getVolume, hasSound, playSound, removeSound, setVolume } from '@/lib/sounds';
 import { shareNotifyNames, webPushAllowed, webPushPossible } from '@/lib/webPush';
-import { Button, Chip, Choices, Group, T, Toggle, useColors } from '@/ui';
+import { Button, Chip, Choices, Group, notice, T, Toggle, useColors } from '@/ui';
 
 function PushSettings() {
   return webPushPossible() ? <Notify /> : <Group title={t('Benachrichtigungen')} info={t('Damit dein Gerät klingelt, wenn Freunde etwas trinken oder dir antworten, musst du Benachrichtigungen einmal erlauben.')}><T dim>{/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone
@@ -46,6 +46,7 @@ function Notify() {
           />
         )}
       </Group>
+      <Wishes />
       <Group title={t('Welcher Name steht in der Benachrichtigung?')} info={t('Gilt nur für Freunde, denen du einen Nickname gegeben hast.')}>
         <Choices
           value={mode}
@@ -57,8 +58,6 @@ function Notify() {
           }}
         />
       </Group>
-      <Wishes />
-      <FriendWishes />
     </>
   );
 }
@@ -102,67 +101,98 @@ function OwnSound() {
   );
 }
 
-/** The same choices for one friend alone: what rings from them. */
-function FriendWishes() {
-  const [friends, setFriends] = useState<Friend[]>([]);
-  const [off, setOff] = useState<Record<string, string[]>>({});
-  useEffect(() => {
-    api.friends().then((all) => setFriends(all.filter((f) => f.state === 'friend' && !f.id.startsWith('test'))));
-    api.friendOff().then(setOff);
-  }, []);
-  if (friends.length === 0) return null;
-  return (
-    <Group title={t('Pro Freund')} info={t('Hier kannst du für einzelne Freunde Arten von Benachrichtigungen ausschalten. Es gilt zusätzlich zu den Einstellungen oben.')}>
-      {friends.map((f) => (
-        <View key={f.id} style={{ gap: 6 }}>
-          <T>{f.name}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {NOTIFY_GROUPS.map((g) => {
-              const muted = off[f.id]?.includes(g[0]);
-              return (
-                <Chip
-                  key={g[0]}
-                  label={`${muted ? '❌' : '✓'} ${g[1]} ${t(g[2])}`}
-                  selected={!muted}
-                  onPress={async () => {
-                    const next = muted ? off[f.id].filter((o) => o !== g[0]) : [...(off[f.id] ?? []), g[0]];
-                    setOff({ ...off, [f.id]: next });
-                    await api.setFriendOff(f.id, next);
-                  }}
-                />
-              );
-            })}
-          </View>
-        </View>
-      ))}
-    </Group>
-  );
-}
-
-/** Which of your friends' check-ins should ring. Their apps hold back accordingly. */
+/**
+ * What rings, for everybody or for one friend. The kinds are a short list; a tap opens one, with a switch for each
+ * notification in it. Their apps hold back accordingly.
+ */
 function Wishes() {
-  const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false, noMood: false });
+  const colors = useColors();
+  const [wishes, setWishes] = useState<NotifyWishes>({ noFree: false, everyMinutes: 0, oncePerPlace: false });
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [muted, setMuted] = useState<Record<string, string[]>>({});
+  /** Whose switches are shown: a friend's id, or '' for everybody. */
+  const [who, setWho] = useState('');
+  const [open, setOpen] = useState('');
   useEffect(() => {
     api.notifyWishes().then(setWishes);
+    api.friends().then((all) => setFriends(all.filter((f) => f.state === 'friend' && !f.id.startsWith('test'))));
+    api.friendOff().then(setMuted);
   }, []);
   const change = async (part: Partial<NotifyWishes>) => {
     const next = { ...wishes, ...part };
     setWishes(next);
     await api.setNotifyWishes(next);
   };
+  const off = who ? muted[who] : wishes.off;
+  const setOff = async (next: string[]) => {
+    if (!who) return change({ off: next });
+    setMuted({ ...muted, [who]: next });
+    await api.setFriendOff(who, next);
+  };
+  /** Off for everybody: then a friend's own switch changes nothing. */
+  const offForAll = (kind: string) => !!who && silenced(wishes.off, kind);
+  const rings = (kind: string) => !silenced(off, kind) && !offForAll(kind);
   return (
-    <Group title={t('Wann soll es klingeln?')} info={t('Gilt für alle Freunde. Was hier aus ist, siehst du trotzdem in der App, es klingelt nur nicht.')}>
-      <Toggle label={t('Bei Alkoholfreiem')} on={!wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
-      <Toggle label={t('Bei jedem Getränk am selben Ort')} on={!wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
-      <Toggle label={t('Bei neuer Stimmung')} on={!wishes.noMood} onPress={() => change({ noMood: !wishes.noMood })} />
-      <T dim>{t('Welche Arten klingeln?')}</T>
-      <Choices
-        value=""
-        options={NOTIFY_GROUPS.map((g) => [g[0], `${wishes.off?.includes(g[0]) ? '❌' : '✓'} ${g[1]} ${t(g[2])}`] as const)}
-        onChange={(id) => change({ off: wishes.off?.includes(id) ? wishes.off.filter((o) => o !== id) : [...(wishes.off ?? []), id] })}
-      />
-      <T dim>{t('Pro Freund und Art höchstens eine Benachrichtigung alle …')}</T>
-      <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
-    </Group>
+    <>
+      <Group
+        title={t('Was soll klingeln?')}
+        info={[
+          t('Was hier aus ist, siehst du trotzdem in der App, es klingelt nur nicht.'),
+          t('Tippe auf eine Art mit Pfeil, um jede Benachrichtigung darin einzeln ein- oder auszuschalten.'),
+          ...(friends.length ? [t('Oben wählst du, ob es für alle gilt oder nur für einen Freund. Was für alle aus ist, bleibt auch bei einzelnen Freunden aus. 🔕 heißt: Für diesen Freund ist etwas ausgeschaltet.')] : []),
+        ]}>
+        {friends.length > 0 && (
+          <Choices value={who} options={[['', t('Alle Freunde')], ...friends.map((f) => [f.id, `${f.name}${muted[f.id]?.length ? ' 🔕' : ''}`] as const)]} onChange={setWho} />
+        )}
+        {NOTIFY_GROUPS.filter((g) => !who || !g.own).map((g) => {
+          const on = g.kinds.filter(([kind]) => rings(kind)).length;
+          const blocked = g.kinds.every(([kind]) => offForAll(kind));
+          const more = g.kinds.length > 1;
+          const shown = more && open === g.id;
+          const toggle = (kind?: string) => {
+            if (kind ? offForAll(kind) : blocked) return notice(t('Das ist für alle Freunde aus. Schalte es zuerst unter „Alle Freunde“ ein.'));
+            return setOff(switchOff(off, g, kind ? !rings(kind) : !on, kind));
+          };
+          return (
+            <View key={g.id} style={{ borderRadius: 12, borderWidth: 1, borderColor: shown ? colors.accent : `${colors.dim}40`, paddingHorizontal: 10, paddingVertical: 6, gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Pressable
+                  testID={`notify-${g.id}`}
+                  disabled={!more}
+                  accessibilityRole={more ? 'button' : undefined}
+                  accessibilityState={more ? { expanded: shown } : undefined}
+                  onPress={() => setOpen(shown ? '' : g.id)}
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+                  <T>{g.icon}</T>
+                  <View style={{ flex: 1 }}>
+                    <T>{t(g.name)}</T>
+                    {more && on > 0 && on < g.kinds.length && <T dim>{t('{on} von {all} an', { on, all: g.kinds.length })}</T>}
+                  </View>
+                  {more && <T dim>{shown ? '▲' : '▼'}</T>}
+                </Pressable>
+                <Chip label={on ? t('An') : t('Aus')} selected={on > 0} dim={blocked} onPress={() => toggle()} />
+              </View>
+              {shown && g.kinds.map(([kind, name]) => (
+                <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12 }}>
+                  <View style={{ flex: 1 }}><T>{t(name)}</T></View>
+                  <Chip testID={`notify-${g.id}-${kind}`} label={rings(kind) ? t('An') : t('Aus')} selected={rings(kind)} dim={offForAll(kind)} onPress={() => toggle(kind)} />
+                </View>
+              ))}
+              {shown && !who && g.id === 'checkin' && rings('checkin') && (
+                <View style={{ gap: 8, paddingLeft: 12 }}>
+                  <T dim>{t('Wenn jemand etwas trinkt, klingelt es auch …')}</T>
+                  <Toggle label={t('Bei Alkoholfreiem')} on={!wishes.noFree} onPress={() => change({ noFree: !wishes.noFree })} />
+                  <Toggle label={t('Bei jedem Getränk am selben Ort')} on={!wishes.oncePerPlace} onPress={() => change({ oncePerPlace: !wishes.oncePerPlace })} />
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </Group>
+      <Group title={t('Pause dazwischen')} info={t('Damit ein Freund nicht ständig klingelt. Jede Art zählt für sich: Nach einem Check-in klingelt eine Einladung trotzdem.')}>
+        <T dim>{t('Pro Freund und Art höchstens eine Benachrichtigung alle …')}</T>
+        <Choices value={wishes.everyMinutes} options={[0, 15, 30, 60, 180].map((m) => [m, m === 0 ? t('immer') : m < 60 ? `${m} min` : `${m / 60} h`])} onChange={(everyMinutes) => change({ everyMinutes })} />
+      </Group>
+    </>
   );
 }

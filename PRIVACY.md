@@ -57,6 +57,7 @@ encrypted, to your friends. When one of them checks in or answers, their app enc
 who, what, where (the place name, if given) and when, and hands that to our forwarder (a Cloudflare
 Worker), which passes it on through Apple's, Google's or Mozilla's push service. Forwarder and push
 service see the address, the time and an IP address; they cannot read the content.
+What you switch off under "Notifications" is told to your friends' apps, because they decide whether to ring.
 If you say yes to a plan, your app asks the forwarder to hold a reminder for your own browser until an hour
 before it starts. What it keeps is your push address, the time and text that only your browser can read,
 and it deletes it when delivered or withdrawn.

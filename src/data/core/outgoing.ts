@@ -7,7 +7,7 @@ import { note, wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, shar
 import type { Wearing } from '../../lib/refine.ts';
 import type { Body, Kept, Shared, State } from './types.ts';
 import type { PushNote } from '../push.ts';
-import { groupOf, type LogEntry } from '../types.ts';
+import { groupOf, silenced, type LogEntry } from '../types.ts';
 import { badges as badgesFor } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
 import { familyOf } from '../../lib/drinks.ts';
@@ -154,12 +154,11 @@ export function createOutgoing(o: Options & Saved & Outbox) {
   /** A push service that is down must not fail what the user just did. */
   const wake = (s: State, targets: string[], note: PushNote, spot = '') => {
     const ring = targets.filter((pk) => {
-      const want = s.notifyOf?.[pk];
+      const want = s.notifyOf?.[pk] && wishes(s.notifyOf[pk]);
       const last = s.rung?.[pk];
-      if (want?.off?.includes(groupOf(note.kind) ?? '')) return false;
+      if (silenced(want?.off, note.kind)) return false;
       // Taking back only makes sense for somebody who heard of it.
       if (note.kind === 'retract') return !want || (last?.drink === note.drink && note.at - last.at < MAX_HOURS * HOUR);
-      if (note.kind === 'mood' && want?.noMood) return false;
       if (note.kind === 'checkin') {
         if (want?.noFree && familyOf(note.drink) === 'Alkoholfrei') return false;
         if (want?.oncePerPlace && spot && last?.place === spot && note.at - last.at < 12 * HOUR) return false;
@@ -182,6 +181,7 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     const m = s.meetups?.[key];
     const tokens = s.myTokens ?? [];
     if (!m || !tokens.length) return;
+    if (on && silenced(s.notify?.off, 'reminder')) return;
     const deliverAt = m.startsAt - HOUR;
     if (on && deliverAt < Date.now() + 60_000) return;
     const note = { kind: 'reminder' as const, from: m.host, name: m.mine ? s.name : m.hostName, drink: m.title, place: m.place, at: m.startsAt, key, deliverAt, ...(!on && { cancel: true }) };
@@ -189,7 +189,7 @@ export function createOutgoing(o: Options & Saved & Outbox) {
   };
 
   /** What this friend is told: your wishes for everybody plus what you switched off for them alone. */
-  const wishesFor = (s: State, pk: string) => ({ t: 'notify' as const, ...(s.notify ?? wishes({})), off: [...new Set([...(s.notify?.off ?? []), ...(s.mutes?.[pk] ?? [])])] });
+  const wishesFor = (s: State, pk: string) => ({ t: 'notify' as const, ...wishes({ ...s.notify, off: [...wishes(s.notify ?? {}).off ?? [], ...(s.mutes?.[pk] ?? [])] }) });
   const tellWishes = (sk: Uint8Array, s: State, targets = friendPubkeys(s)) => Promise.allSettled(targets.map((pk) => tell(sk, s, wishesFor(s, pk), [pk])));
 
   /** What a new friend gets right away: everything of yours that friends can still see. */
