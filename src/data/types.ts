@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { Wearing } from '../lib/refine.ts';
 /** A picture on Blossom servers (see lib/blossom.ts): the SHA-256 of its bytes, where it lies, and its size. */
 export type Picture = { x: string; urls: string[]; w: number; h: number };
 /** A picture a friend or you posted. Kept on the device as long as it is not taken back. */
@@ -120,6 +121,8 @@ export interface Api {
   history(): Promise<LogEntry[]>;
   /** The badges you reached and since when, and those you lost by deleting entries. */
   keptBadges(): Promise<{ dates: Record<string, number>; lost: string[] }>;
+  /** What you wore from when on, for how fast it gets its colours. */
+  wearing(): Promise<Wearing>;
   /** Makes these yours for good, with the day each was reached. Only deleting entries they need takes them away. */
   keepBadges(dates: Record<string, number>): Promise<void>;
   /** What a friend lets you see of their history. */

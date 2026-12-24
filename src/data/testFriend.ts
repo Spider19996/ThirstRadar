@@ -23,7 +23,7 @@ export type TestFriend = {
   /** The badge they wear, by its icon. */
   badge?: string;
   /** Made-up circumstances of that badge, and what comes of them: how it is worn, and the levels they have. */
-  refine?: { finished: boolean; months: number; bonus: number; bought: Refined; worn: string[]; unlocked: string[] };
+  refine?: { finished: boolean; months: number; always?: boolean; bonus: number; bought: Refined; worn: string[]; unlocked: string[] };
   /** Asks to join your check-in. */
   asks: boolean;
   scolds: boolean;

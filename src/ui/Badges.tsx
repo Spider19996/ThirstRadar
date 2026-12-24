@@ -7,7 +7,7 @@ import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
 import { badges, finest, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, getRefined, setPinned, setRefined, type Earned } from '@/lib/badgeState';
-import { dress, points, refine, type Refined } from '@/lib/refine';
+import { dress, points, refine, ripen, type Refined, type Wearing } from '@/lib/refine';
 import { useSession } from '@/lib/session';
 import { Funnel } from './Chevron';
 import { EffectPicker } from './EffectPicker';
@@ -51,7 +51,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
   const worn = useSession()?.badges ?? [];
   const me = useSession();
-  const [input, setInput] = useState<{ home: Position | null; facts?: Facts; earned: Earned; refined: Refined }>({ home: null, earned: {}, refined: {} });
+  const [input, setInput] = useState<{ home: Position | null; facts?: Facts; earned: Earned; wearing: Wearing; refined: Refined }>({ home: null, earned: {}, wearing: [], refined: {} });
   const { home } = input;
   const [open, setOpen] = useState<string>();
   const [query, setQuery] = useState('');
@@ -74,17 +74,18 @@ export function Badges({ log }: { log: LogEntry[] }) {
   };
   useEffect(() => {
     if (!me) return;
-    Promise.all([badgeInput(me), getEarned(), getRefined()]).then(([i, earned, refined]) => setInput({ home: i.home, facts: i.facts, earned, refined }));
+    Promise.all([badgeInput(me), getEarned(), getRefined(), api.wearing()]).then(([i, earned, refined, wearing]) => setInput({ home: i.home, facts: i.facts, earned, wearing, refined }));
   }, [log, me]);
   const all = badges(log, home, input.facts);
+  const ripe = ripen(all, input.earned, input.wearing);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
   const needle = query.trim().toLowerCase();
   const wearing = all.find((b) => b.icon === worn[0]);
   const looks = finest(worn, all.filter((b) => b.have >= b.need).map((b) => b.icon));
-  const wear = (b: (typeof all)[number], choice?: number, refined = input.refined) => api.setBadges(dress(all, b, input.earned, refined, choice));
+  const wear = (b: (typeof all)[number], choice?: number, refined = input.refined) => api.setBadges(dress(all, b, ripe, refined, choice));
   const buy = async (b: (typeof all)[number], rarity: number) => {
     // Read again: another device may have spent points meanwhile.
-    const next = refine(all, b, input.earned, await getRefined(), rarity);
+    const next = refine(all, b, ripe, await getRefined(), rarity);
     if (!next) return notice(t('Dafür reichen deine Punkte nicht mehr.'));
     await setRefined(next);
     setInput((i) => ({ ...i, refined: next }));
@@ -164,7 +165,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
           {([
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
             ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
-            ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens bis Orange. Oder du wartest: Blau kommt nach 6 Monaten, Rot nach 1 Jahr, Lila nach 2 und Orange nach 3 Jahren. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
+            ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens ab Blau bis Orange. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
+            ['⏳ Mit der Zeit', 'Die Farben kommen auch von allein: Gelb nach 1, Grün nach 3 und Blau nach 6 Monaten, Rot nach 1, Lila nach 2 und Orange nach 3 Jahren. Am Namen getragen zählt jeder Tag dreifach, dann gibt es Orange schon nach 1 Jahr. Legst du es ab, bleibt die gesammelte Zeit. Bei mehreren Stufen zählt die Zeit erst ab der letzten.'],
             ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.'],
             ['🔒 Behalten', 'Ein erreichtes Abzeichen bleibt dir. Es geht nur verloren, wenn du selbst Einträge löschst, die es gebraucht hat.'],
             ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
@@ -197,7 +199,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
             </View>
             <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
           </View>
-          <EffectPicker all={all} badge={wearing} worn={worn} earned={input.earned} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
+          <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
         </Card>
       )}
       {!list && !needle && !open && (

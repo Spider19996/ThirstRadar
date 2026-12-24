@@ -8,7 +8,7 @@ import { api, listAccounts } from '@/data';
 import { badges, finest, readToken } from '@/lib/badges';
 import { badgeInput, dropOldDates, getRefined, oldDates, pastDates } from '@/lib/badgeState';
 import { t } from '@/lib/i18n';
-import { dress } from '@/lib/refine';
+import { dress, ripen } from '@/lib/refine';
 import { useSession } from '@/lib/session';
 import { useColors } from '.';
 
@@ -84,7 +84,7 @@ export function BadgeWatch() {
         else if (worn && (readToken(me.badges)?.auto ?? me.badges.length === 1)) {
           // Without a choice the finest effect is worn, also one that has just come with age. It is taken
           // back only for a lost badge, not because this device is behind.
-          const next = dress(all, worn, earned, await getRefined());
+          const next = dress(all, worn, ripen(all, earned, await api.wearing()), await getRefined());
           const rarity = (list: string[]) => finest(list, icons)?.rarity ?? 0;
           if (gone.length ? next.join() !== me.badges.join() : rarity(next) > rarity(me.badges)) await api.setBadges(next);
         }

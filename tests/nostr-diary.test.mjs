@@ -171,6 +171,41 @@ test('only deleting an entry a badge needs takes it away, everywhere, until it i
   assert.equal((await other.keptBadges()).dates[STREAK], 3000);
 });
 
+test('when you wore which badge is the same story on all devices, and on a new one', async () => {
+  const { api, change } = await drinker(fortnight());
+  await api.setBadges([STREAK]);
+  const other = await restored(api);
+  // Another effect is no other badge.
+  await api.setBadges([STREAK, '#0l']);
+  await other.setBadges(['🧭']);
+  await api.wearing();
+  await api.setBadges([]);
+  const story = await api.wearing();
+  assert.deepEqual(story.map(([, icon]) => icon), [STREAK, '🧭', '']);
+  assert.deepEqual(await other.wearing(), story);
+  // Asking adds nothing and sends nothing.
+  const sent = relay.events.length;
+  await api.wearing();
+  assert.equal(relay.events.length, sent);
+  relay.events.length = 0;
+  await change({ snapshotAt: 0, backupAt: 0 });
+  await api.history();
+  assert.deepEqual(await (await restored(api)).wearing(), story);
+});
+
+test('a badge put on with an earlier version counts from the update on', async () => {
+  const { api, change } = await drinker(fortnight());
+  await change({ badges: [STREAK], wearing: undefined });
+  const before = Date.now();
+  const [[at, icon], ...more] = await api.wearing();
+  assert.equal(icon, STREAK);
+  assert.ok(at >= before);
+  assert.deepEqual(more, []);
+  // The news of another device may come before the badge itself does.
+  await change({ badges: [], wearing: [[Date.now() - 1000, STREAK]] });
+  assert.equal((await api.wearing()).length, 1);
+});
+
 test('notes about badges settle in any order on whether you have them', () => {
   const notes = [['🦾', 10, 500], ['🦾', 20, 0], ['🦾', 30, 700]];
   const after = (order) => {

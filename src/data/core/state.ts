@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Changes to the stored state that need neither relays nor keys.
 import { HOUR, MAX_HOURS, random } from './consts.ts';
+import type { Wearing } from '../../lib/refine.ts';
 import type { Kept, State } from './types.ts';
 import { NOTIFY_GROUPS, type Picture, type RsvpKind, type Checkin, type Position, type NotifyWishes } from '../types.ts';
 import { BADGE_ICONS } from '../../lib/badges.ts';
@@ -52,6 +53,19 @@ export function takeKept(s: State, list: [icon: string, ...Kept][]) {
     // Both have it: since the earlier day.
     s.kept[icon] = mine?.[1] && since && later[1] ? [later[0], Math.min(mine[1], since)] : later;
   }
+}
+
+/** Notes what you wear from now on, unless it is the same. */
+export function noteWearing(s: State) {
+  const icon = s.badges?.[0] ?? '';
+  const last = s.wearing?.at(-1);
+  if ((last?.[1] ?? '') !== icon) s.wearing = [...(s.wearing ?? []), [Math.max(Date.now(), (last?.[0] ?? 0) + 1), icon]];
+}
+/** What you put on or took off on another of your devices: together it is one story, the same on all of them. */
+export function takeWearing(s: State, list: Wearing) {
+  const all = new Map((s.wearing ?? []).map((w) => [w.join(), w]));
+  for (const [at, icon] of list) if (Number.isFinite(at) && (icon === '' || BADGE_ICONS.has(icon))) all.set(`${at},${icon}`, [at, icon]);
+  s.wearing = [...all.values()].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
 }
 
 /** A yes makes them one of the party, a no stays visible to them only. */

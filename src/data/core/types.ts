@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What is sent between devices and what each of them stores.
+import type { Wearing } from '../../lib/refine.ts';
 import type { Packed } from './pack.ts';
 import type { Picture, RsvpKind, Checkin, Friend, LogEntry, Position, ResponseKind, NotifyWishes } from '../types.ts';
 import type { Event } from 'nostr-tools/pure';
@@ -39,8 +40,8 @@ export type Body =
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; /** You deleted these. Without it they may only have been too old for a version that kept 500. */ meant?: true; phones?: Record<string, string>; extras?: string }
-  /** Only between your own devices: the diary as a whole, in several parts, and the badges you have. */
-  | { t: 'diary'; log?: Packed; kept?: [icon: string, ...Kept][] }
+  /** Only between your own devices: the diary as a whole, in several parts, the badges you have and when you wore which. */
+  | { t: 'diary'; log?: Packed; kept?: [icon: string, ...Kept][]; wore?: Wearing }
   /** The secret key, for a device that shows its sign-in code. */
   | { t: 'link'; key: string; /** Six digits that the signed-in phone shows and the new device asks for. */ pin?: string }
   /** The full invite code, left where whoever knows the short one finds it. */
@@ -106,6 +107,8 @@ export type State = Backup & {
   rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
   /** Every badge you ever reached, by its icon. It is yours from then on, whatever happens to what it was given for. */
   kept?: Record<string, Kept>;
+  /** When you put on which badge, the oldest first; '' for taking it off. */
+  wearing?: Wearing;
   /** What earlier versions noted here to find what changed. */
   synced?: unknown; snapshotAt?: number; extrasAt?: number;
   /** When a mailbox last answered (seconds): what is newer is asked for first. */

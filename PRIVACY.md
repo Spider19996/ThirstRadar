@@ -5,7 +5,7 @@ advertising, no analytics and no tracking.
 
 ## What is kept on your device
 Everything below is kept in your browser's storage: the secret key, friend list, history (up to 4000
-entries), the badges you reached and when, phone numbers, home, your places, body data,
+entries), the badges you reached and when, when you wore which, phone numbers, home, your places, body data,
 your own drinks and glass sizes. It stays until you delete it, sign out or clear the site's data. Browsers may
 also clear it on their own after long disuse, so save your key.
 Home, body data and own drinks are removed individually in the app or by clearing the site's data.

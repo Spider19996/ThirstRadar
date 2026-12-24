@@ -7,8 +7,11 @@ export const POINTS = [1, 2, 3, 6, 10, 16, 25];
 /** What the step to each colour costs; below blue there is nothing to buy. */
 export const PRICE = [0, 0, 0, 15, 30, 60, 120];
 /** After how many months a badge gets each colour by itself. */
-export const MONTHS = [0, 0, 0, 6, 12, 24, 36];
-const LOWEST = 3;
+export const MONTHS = [0, 1, 3, 6, 12, 24, 36];
+/** A day on which you wear it counts as many. */
+const WORN_COUNTS = 3;
+/** The first colour that points buy; the ones before it come along. */
+export const LOWEST = 3;
 const HIGHEST = 6;
 
 /** What was bought, by the icon of the badge (of a series: its last level). `paid` stays spent. */
@@ -36,7 +39,31 @@ export function agedAt(since: number, rarity: number) {
   return d.getTime();
 }
 
-/** How each colour was reached for this badge, if it was. Age counts more than points. */
+/** What you wore from when on, the oldest first; '' for nothing. */
+export type Wearing = [at: number, icon: string][];
+/** The days as if each badge had been yours for longer: by the time you wore it, or another level of it. */
+export function ripen(all: Badge[], earned: Dates, wearing: Wearing, now = Date.now()): Dates {
+  const ripe = { ...earned };
+  for (const [i, [at, icon]] of wearing.entries()) {
+    const b = all.find((x) => x.icon === icon);
+    const last = b && lastLevel(all, b).icon;
+    if (!last || !earned[last]) continue;
+    // Only from its last level on, as with age.
+    const time = Math.min(now, wearing[i + 1]?.[0] ?? now) - Math.max(at, earned[last]);
+    if (time > 0) ripe[last] -= time * (WORN_COUNTS - 1);
+  }
+  return ripe;
+}
+/** When this colour comes if you go on wearing it. */
+export const wornAt = (ripe: number, rarity: number, now = Date.now()) => now + Math.max(0, agedAt(ripe, rarity) - now) / WORN_COUNTS;
+/** The next colour that is still to come, if any. */
+export function nextColour(all: Badge[], b: Badge, earned: Dates, refined: Refined, now?: number) {
+  const last = lastLevel(all, b);
+  const next = best(ways(all, b, earned, refined, now)) + 1;
+  return refinable(last) && earned[last.icon] && next <= HIGHEST ? { rarity: next, at: wornAt(earned[last.icon], next, now) } : undefined;
+}
+
+/** How each colour was reached for this badge, if it was. `earned` as `ripen` makes it. Age counts more than points. */
 export function ways(all: Badge[], b: Badge, earned: Dates, refined: Refined, now = Date.now()): { way?: Way; badge?: Badge }[] {
   const levels = levelsOf(all, b);
   const last = levels.at(-1)!;
@@ -44,7 +71,7 @@ export function ways(all: Badge[], b: Badge, earned: Dates, refined: Refined, no
   const list: { way?: Way; badge?: Badge }[] = POINTS.map((_, rarity) => {
     const badge = levels.find((x) => x.rarity === rarity && reached(x));
     if (badge) return { way: 'level', badge };
-    if (!open || rarity < LOWEST || rarity <= last.rarity) return {};
+    if (!open || rarity <= last.rarity) return {};
     const since = earned[last.icon];
     if (since && agedAt(since, rarity) <= now) return { way: 'age' };
     return (refined[last.icon]?.to ?? 0) >= rarity ? { way: 'points' } : {};

@@ -887,9 +887,8 @@ export const wornStory = (icons?: string[], unlocked?: string[]) => {
   const badge = icons?.[0] ? all.find((b) => b.icon === icons[0]) : undefined;
   if (!badge) return undefined;
   const looks = finest(icons, unlocked)!;
-  const held: Record<number, string> = { 1: t('6 Monate'), 2: t('6 Monate'), 3: t('6 Monate'), 4: t('1 Jahr'), 5: t('2 Jahre'), 6: t('3 Jahre') };
   const effect =
-    looks.way === 'age' ? t('⏳ Effekt durch Alter verdient: mindestens {time} im Besitz', { time: held[looks.rarity] })
+    looks.way === 'age' ? t('⏳ Effekt mit der Zeit verdient: durch Besitzen und Tragen')
     : looks.way === 'points' ? t('💎 Effekt mit Punkten veredelt')
     : looks.icon !== badge.icon ? t('Effekt: erreicht mit {name}', { name: all.find((b) => b.icon === looks.icon)!.title })
     : '';

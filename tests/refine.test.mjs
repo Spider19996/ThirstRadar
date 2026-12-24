@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { badges, finest, wornIcons, wornLabel, wornStory } from '../src/lib/badges.ts';
-import { agedAt, cost, dress, lastLevel, mergeRefined, points, refinable, refine, ways } from '../src/lib/refine.ts';
+import { agedAt, cost, dress, lastLevel, mergeRefined, nextColour, points, refinable, refine, ripen, ways, wornAt } from '../src/lib/refine.ts';
 
 const none = badges([]);
 const size = (b) => none.filter((x) => x.series === b.series).length;
@@ -52,11 +52,56 @@ test('age gives colours by itself and counts more than points', () => {
   assert.equal(new Date(agedAt(since, 3)).toDateString(), new Date(2021, 1, 28).toDateString());
   const earned = { [white.icon]: since };
   const at = (rarity) => agedAt(since, rarity);
-  assert.equal(reach(all, white, earned, {}, at(3) - 1), 'l------');
+  assert.equal(reach(all, white, earned, {}, at(1) - 1), 'l------');
+  assert.equal(reach(all, white, earned, {}, at(1)), 'la-----');
+  assert.equal(reach(all, white, earned, {}, at(2)), 'laa----');
+  assert.equal(reach(all, white, earned, {}, at(3) - 1), 'laa----');
+  assert.equal(cost(all, white, earned, {}, 3, at(2)), 15, 'blue costs the same as without yellow and green');
+  assert.equal(refine(all, white, {}, bonus(99), 2), undefined, 'points do not buy green');
   assert.equal(reach(all, white, earned, {}, at(3)), 'laaa---');
   assert.equal(reach(all, white, earned, {}, at(6)), 'laaaaaa');
   assert.equal(reach(all, white, earned, { [white.icon]: { to: 4, paid: 45 } }, at(3)), 'laaap--');
   assert.equal(cost(all, white, earned, {}, 4, at(3)), 30, 'what age gave need not be bought');
+});
+
+const DAY = 86_400_000;
+const days = (from, to) => Math.round((to - from) / DAY);
+
+test('worn all the time, the colours come three times as fast', () => {
+  const white = single(0);
+  const all = have(white.icon);
+  const since = new Date(2021, 0, 1, 12).getTime();
+  const comes = [1, 2, 3, 4, 5, 6].map((rarity) => {
+    for (let day = 0; ; day++) {
+      const now = since + day * DAY;
+      const ripe = ripen(all, { [white.icon]: since }, [[since, white.icon]], now);
+      if (ways(all, white, ripe, {}, now)[rarity].way) return day;
+    }
+  });
+  // About 10 days, 1, 2, 4 and 8 months, and a year.
+  for (const [i, want] of [10, 30, 61, 122, 243, 365].entries()) assert.ok(Math.abs(comes[i] - want) <= 2, `${comes[i]} instead of ${want}`);
+  // What is announced on the first day comes true.
+  assert.ok(Math.abs(days(since, wornAt(since, 6, since)) - 365) <= 1);
+  assert.equal(nextColour(all, white, { [white.icon]: since }, {}, since).rarity, 1);
+  assert.equal(nextColour(all, white, { [white.icon]: since }, { [white.icon]: { to: 6, paid: 225 } }, since), undefined);
+});
+
+test('only the time a badge was worn counts more, from its last level on, and it stays', () => {
+  const white = single(0);
+  const all = have(white.icon, ...series);
+  const since = new Date(2021, 0, 1, 12).getTime();
+  const earned = { [white.icon]: since, [red.icon]: since };
+  const now = since + 100 * DAY;
+  const gained = (wearing, icon = white.icon) => days(ripen(all, earned, wearing, now)[icon], since);
+  assert.equal(gained([]), 0);
+  // Ten days, taken off, five more, then another one.
+  const story = [[since, white.icon], [since + 10 * DAY, ''], [since + 50 * DAY, white.icon], [since + 55 * DAY, red.icon]];
+  assert.equal(gained(story), 30);
+  assert.equal(gained(story, red.icon), 90);
+  // Worn before it was yours, and an earlier level by name.
+  assert.equal(gained([[since - 30 * DAY, white.icon], [since + 5 * DAY, '']]), 10);
+  assert.equal(gained([[since, series.find((i) => i !== red.icon)], [since + 5 * DAY, '']], red.icon), 10);
+  assert.deepEqual(ripen(all, {}, story, now), {});
 });
 
 test('a series can only be refined after its last level', () => {
@@ -76,7 +121,7 @@ test('friends see how an effect was reached, and nonsense is ignored', () => {
   const { icon } = single(0);
   assert.match(wornLabel([icon, '#5a']), /⏳$/);
   assert.match(wornLabel([icon, '#5p*']), /💎$/);
-  assert.match(wornStory([icon, '#5a']).text, /⏳.*2 (Jahre|years)/);
+  assert.match(wornStory([icon, '#5a']).text, /⏳/);
   assert.match(wornStory([icon, '#5p']).text, /💎/);
   assert.deepEqual(wornIcons([icon, '<b>', '#9a', '#5x', 7]), [icon]);
   assert.deepEqual(wornIcons(['#5a']), []);

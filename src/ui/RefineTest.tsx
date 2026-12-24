@@ -21,12 +21,12 @@ export function RefineTest({ name, icon, trial = START, onChange }: { name: stri
   const last = levels[levels.length - 1];
 
   /** What these settings make of the badge. */
-  const work = ({ finished, months, bonus, bought }: Trial) => {
+  const work = ({ finished, months, always, bonus, bought }: Trial) => {
     const all = known.map((b) => ({ ...b, have: b.series === own.series && (finished || b.need <= own.need) ? b.need : 0 }));
     // One day more, so that the last day of a month cannot fall short.
     const since = new Date();
     since.setDate(since.getDate() - 1);
-    since.setMonth(since.getMonth() - months);
+    since.setMonth(since.getMonth() - months * (always ? 3 : 1));
     // Points for trying: an entry of its own that has "cost" less than nothing.
     const refined: Refined = { ...bought, test: { to: 0, paid: -bonus } };
     return { all, badge: all.find((b) => b.icon === icon)!, earned: { [last.icon]: since.getTime() }, refined };
@@ -49,7 +49,9 @@ export function RefineTest({ name, icon, trial = START, onChange }: { name: stri
         </>
       )}
       <T dim>{t('Alter des Abzeichens')}</T>
-      <Choices<number> value={trial.months} onChange={(months) => set({ months })} options={[[0, t('Neu')], [6, t('6 Monate')], [12, t('1 Jahr')], [24, t('2 Jahre')], [36, t('3 Jahre')]]} />
+      <Choices<number> value={trial.months} onChange={(months) => set({ months })} options={[[0, t('Neu')], [1, t('1 Monat')], [3, t('3 Monate')], [6, t('6 Monate')], [12, t('1 Jahr')], [24, t('2 Jahre')], [36, t('3 Jahre')]]} />
+      <T dim>{t('Die ganze Zeit getragen?')}</T>
+      <Choices<'yes' | 'no'> value={trial.always ? 'yes' : 'no'} onChange={(v) => set({ always: v === 'yes' })} options={[['yes', t('Ja')], ['no', t('Nein')]]} />
       <T dim>{t('Testpunkte')}</T>
       <Choices<number> value={trial.bonus} onChange={(bonus) => set({ bonus, bought: {} })} options={[[0, '0'], [20, '20'], [100, '100'], [500, '500']]} />
       {/* As their card shows it to you. */}

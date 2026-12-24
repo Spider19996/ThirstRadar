@@ -4,6 +4,7 @@ import { HOUR, MAX_HOURS, CHANGES_TTL, COPY_TTL, ROOM, MAX_LOG, KEEP_LOG } from 
 import type { Options, Saved, Outbox } from './context.ts';
 import { pack } from './pack.ts';
 import { note, wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, sharesHistory, tagOf } from './state.ts';
+import type { Wearing } from '../../lib/refine.ts';
 import type { Body, Kept, Shared, State } from './types.ts';
 import type { PushNote } from '../push.ts';
 import { groupOf, type LogEntry } from '../types.ts';
@@ -46,11 +47,14 @@ export function createOutgoing(o: Options & Saved & Outbox) {
   const known = new WeakMap<State, Map<string, string>>();
   /** The same for the badges. */
   const knownKept = new WeakMap<State, Record<string, Kept>>();
+  /** And for when you wore which. */
+  const knownWore = new WeakMap<State, Set<string>>();
   const written = (log: LogEntry[]) => new Map(log.map((e) => [e.key, JSON.stringify(e)]));
   async function loadToChange() {
     const s = await load();
     known.set(s, written(s.log));
     knownKept.set(s, { ...s.kept });
+    heardWore(s, s.wearing);
     return s;
   }
   const keptList = (s: State) => Object.entries(s.kept ?? {}).map(([icon, k]): [string, ...Kept] => [icon, ...k]);
@@ -58,6 +62,9 @@ export function createOutgoing(o: Options & Saved & Outbox) {
   function heardKept(s: State, list: [icon: string, ...Kept][]) {
     const theirs = knownKept.get(s);
     if (theirs) for (const [icon] of list) if (s.kept?.[icon]) theirs[icon] = s.kept[icon];
+  }
+  function heardWore(s: State, list: Wearing = []) {
+    knownWore.set(s, new Set([...(knownWore.get(s) ?? []), ...list.map(String)]));
   }
   /** Your other devices have these already, or no longer have them. */
   function heard(s: State, entries: LogEntry[], gone: Iterable<string> = []) {
@@ -103,11 +110,14 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     const had = knownKept.get(s);
     await inParts(sk, s, keptList(s).filter(([icon, ...k]) => had?.[icon]?.join() !== k.join()), (kept) => ({ t: 'diary', kept }), COPY_TTL);
     knownKept.set(s, { ...s.kept });
+    await inParts(sk, s, (s.wearing ?? []).filter((w) => !knownWore.get(s)?.has(String(w))), (wore) => ({ t: 'diary', wore }), COPY_TTL);
+    heardWore(s, s.wearing);
   }
 
   /** Everything at once, for a device that joins later. */
   async function snapshot(sk: Uint8Array, s: State) {
     await inParts(sk, s, keptList(s), (kept) => ({ t: 'diary', kept }), COPY_TTL);
+    await inParts(sk, s, s.wearing ?? [], (wore) => ({ t: 'diary', wore }), COPY_TTL);
     await inParts(sk, s, s.log, (log) => ({ t: 'diary', log: pack(log) }), COPY_TTL);
     const own = (await extras?.get()) || undefined;
     await toMyDevices(sk, s, { t: 'sync', phones: s.phones, extras: own }, COPY_TTL);
@@ -246,5 +256,5 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     await backUp(sk, s);
   }
 
-  return { toMyDevices, loadToChange, heard, heardKept, reached, deleteOwn, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
+  return { toMyDevices, loadToChange, heard, heardKept, heardWore, reached, deleteOwn, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
 }

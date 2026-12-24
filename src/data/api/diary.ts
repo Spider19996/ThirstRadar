@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { random } from '../core/consts.ts';
 import type { Core } from '../core/context.ts';
-import { every, inOrder, note, text } from '../core/state.ts';
+import { every, inOrder, note, noteWearing, text } from '../core/state.ts';
 import type { Api } from '../types.ts';
 import { t } from '../../lib/i18n.ts';
 
@@ -14,6 +14,13 @@ export function diaryApi(o: Core) {
         const all = Object.entries(s.kept ?? {});
         return { dates: Object.fromEntries(all.filter(([, [, since]]) => since).map(([icon, [, since]]) => [icon, since])), lost: all.filter(([, [, since]]) => !since).map(([icon]) => icon) };
       }),
+    wearing: async () => {
+      const s = await read((state) => state);
+      // Put on with an earlier version: it counts from now on. If it has just changed on another device, the rest is still to come.
+      const last = s.wearing?.at(-1);
+      if ((last?.[1] ?? '') !== (s.badges?.[0] ?? '') && Date.now() - (last?.[0] ?? 0) > 600_000) await act(async (_, fresh) => noteWearing(fresh));
+      return read((state) => state.wearing ?? []);
+    },
     keepBadges: (dates) =>
       act(async (_, s) => {
         const fresh = every(Object.keys(dates)).filter((icon) => !s.kept?.[icon]?.[1]);

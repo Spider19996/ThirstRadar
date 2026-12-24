@@ -2,7 +2,7 @@
 import * as nip19 from 'nostr-tools/nip19';
 import { MAX_DEVICES, LINK, random, toHex } from '../core/consts.ts';
 import type { Core } from '../core/context.ts';
-import { every, picture, sameDevice, isToken, friendPubkeys, rude } from '../core/state.ts';
+import { noteWearing, every, picture, sameDevice, isToken, friendPubkeys, rude } from '../core/state.ts';
 import type { Api } from '../types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
 import { isRude } from '../../lib/badwords.ts';
@@ -136,6 +136,7 @@ export function accountApi(o: Core) {
     async setBadges(chosen) {
       await act(async (sk, s) => {
         s.badges = icons(chosen);
+        noteWearing(s);
         await backUp(sk, s);
         await tell(sk, s, { t: 'badges', icons: s.badges });
       });
