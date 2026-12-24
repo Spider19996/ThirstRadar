@@ -101,12 +101,11 @@ export function TestFriendSettings() {
       </Group>
       <Choices value={part} options={[['checkin', '🍻 ' + t('Check-in')], ['reacts', '💬 ' + t('Reaktionen')], ['badge', '🏅 ' + t('Abzeichen')], ['mood', '🙂 ' + t('Stimmung')]]} onChange={setPart} />
       {part === 'checkin' && (
-        <Group title={t('Check-in')} info={[t('Was er trinkt und wo. Beim Einchecken klingelt es bei dir.'), `${t('Steht bei dir')}: ${t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}`]}>
-          <Toggle label={t('Ist gerade eingecheckt')} on={checkedIn(friend)} onPress={async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); if (!on) await ring('checkin'); }} />
+        <Group title={t('Check-in')} info={[t('Was er trinkt und wo. Beim Einchecken klingelt es bei dir, beim Ausschalten auch: Dann nimmt er den Check-in zurück.'), `${t('Steht bei dir')}: ${t('Er steht dort, wo dein eigener Check-in ist, und erscheint unter „Übersicht“ mit dir als Gruppe. Checke dich also selbst auch ein.')}`]}>
+          <Toggle label={t('Ist gerade eingecheckt')} on={checkedIn(friend)} onPress={async () => { const on = checkedIn(friend); await change({ since: flip(on ? friend.since : 0), answer: undefined }); await ring(on ? 'retract' : 'checkin'); }} />
           <DrinkPicker compact value={friend.drink} onChange={(drink) => change({ drink })} />
           <Input key={`place-${friend.id}`} value={friend.place} placeholder={t('Ort')} onChangeText={(place) => change({ place })} />
           <Toggle label={t('Steht bei dir')} on={!!friend.together} onPress={() => change({ together: !friend.together })} />
-          {checkedIn(friend) && <Button title={t('↩ Nimmt den Check-in zurück')} secondary onPress={async () => { await change({ since: 0 }); await ring('retract'); }} />}
         </Group>
       )}
       {part === 'reacts' && (
