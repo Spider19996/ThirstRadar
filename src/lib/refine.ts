@@ -13,6 +13,8 @@ const WORN_COUNTS = 3;
 /** The first colour that points buy; the ones before it come along. */
 export const LOWEST = 3;
 const HIGHEST = 6;
+/** The colours of the effects, as in the legend. */
+export const DOTS = ['⚪', '🟡', '🟢', '🔵', '🔴', '🟣', '🟠'];
 
 /** What was bought, by the icon of the badge (of a series: its last level). `paid` stays spent. */
 export type Refined = Record<string, { to: number; paid: number }>;
@@ -82,6 +84,12 @@ export function ways(all: Badge[], b: Badge, earned: Dates, refined: Refined, no
 }
 
 const best = (list: { way?: Way }[]) => list.reduce((top, x, rarity) => (x.way ? rarity : top), 0);
+
+/** The finest colour reached so far, and how. */
+export function finestColour(...of: Parameters<typeof ways>) {
+  const list = ways(...of);
+  return { rarity: best(list), way: list[best(list)].way };
+}
 
 /** The price from the best colour reached so far up to this one. */
 export function cost(all: Badge[], b: Badge, earned: Dates, refined: Refined, rarity: number, now?: number) {

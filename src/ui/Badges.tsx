@@ -166,7 +166,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
             ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
             ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens ab Blau bis Orange. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
-            ['⏳ Mit der Zeit', 'Die Farben kommen auch von allein: Gelb nach 1, Grün nach 3 und Blau nach 6 Monaten, Rot nach 1, Lila nach 2 und Orange nach 3 Jahren. Am Namen getragen zählt jeder Tag dreifach, dann gibt es Orange schon nach 1 Jahr. Legst du es ab, bleibt die gesammelte Zeit. Bei mehreren Stufen zählt die Zeit erst ab der letzten.'],
+            ['⏳ Mit der Zeit', 'Die Farben kommen auch von allein: Gelb nach 1, Grün nach 3 und Blau nach 6 Monaten, Rot nach 1, Lila nach 2 und Orange nach 3 Jahren. Am Namen getragen geht es 3× so schnell, dann gibt es Orange schon nach 1 Jahr. Legst du es ab, bleibt die gesammelte Zeit. Bei mehreren Stufen zählt die Zeit erst ab der letzten.'],
             ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.'],
             ['🔒 Behalten', 'Ein erreichtes Abzeichen bleibt dir. Es geht nur verloren, wenn du selbst Einträge löschst, die es gebraucht hat.'],
             ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],

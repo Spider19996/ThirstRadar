@@ -4,11 +4,8 @@ import { Text, View } from 'react-native';
 
 import { finest, readToken, type Badge } from '@/lib/badges';
 import { locale, t } from '@/lib/i18n';
-import { cost, dress, lastLevel, LOWEST, nextColour, points, refinable, ways, wornAt, type Refined } from '@/lib/refine';
+import { cost, DOTS, dress, lastLevel, LOWEST, nextColour, points, refinable, ways, wornAt, type Refined } from '@/lib/refine';
 import { Chip, confirm, explain, notice, useColors } from '.';
-
-// The colours of the effects, as in the legend.
-const DOTS = ['⚪', '🟡', '🟢', '🔵', '🔴', '🟣', '🟠'];
 
 /** Read when asked, outside of rendering. */
 const today = () => Date.now();
@@ -57,7 +54,7 @@ export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefi
       </View>
       {next && (
         <Text style={{ color: colors.dim, fontSize: 12 }}>
-          {`⏳ ${days > 1 ? t('{color} in {n} Tagen', { color: DOTS[next.rarity], n: days }) : t('{color} spätestens morgen', { color: DOTS[next.rarity] })} · ${t('getragen zählt jeder Tag dreifach')}`}
+          {`⏳ ${days > 1 ? t('{color} in {n} Tagen', { color: DOTS[next.rarity], n: days }) : t('{color} spätestens morgen', { color: DOTS[next.rarity] })} · ${t('beim Tragen 3× so schnell')}`}
         </Text>
       )}
     </>
