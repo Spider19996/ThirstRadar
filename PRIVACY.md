@@ -36,7 +36,6 @@ upcoming plans and answers to plans, your mood and, while it runs, your check-in
 | Request, history, picture and others | 14 days |
 | Your invite code, readable with its short form | 14 days |
 | Backup of name, settings and friend list | 1 year, rewritten monthly while you use the app |
-
 | Picture in the feed | 30 days |
 
 These are expiry requests (NIP-40). Relays are run by others and may keep data longer.
