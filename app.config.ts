@@ -4,7 +4,6 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: 'ThirstRadar',
   slug: 'durstradar',
-  version: '1.1.0',
   scheme: 'durstradar',
   userInterfaceStyle: 'automatic',
   platforms: ['web'],
