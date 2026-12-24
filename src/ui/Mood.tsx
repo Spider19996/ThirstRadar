@@ -9,7 +9,7 @@ import type { Mood as Feeling } from '@/data/types';
 import { t } from '@/lib/i18n';
 import { clock } from '@/lib/dates';
 import { onTourClose } from '@/lib/tour';
-import { useContentWidth } from '@/ui/layout';
+import { useContentWidth, useWide } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Plus, T, useColors } from '.';
 import { EmojiPicker } from './EmojiPicker';
@@ -22,6 +22,7 @@ export function useMood(/** Called when the mood menu opens, so that the page ca
   const [moods, reload] = useData<Feeling[]>(load, []);
   const colors = useColors();
   const maxWidth = useContentWidth();
+  const wide = useWide();
   const [open, setOpen] = useState(false);
   useEffect(() => onTourClose(() => setOpen(false)), []);
   // Shown at once; sending it to your friends takes a moment.
@@ -57,7 +58,8 @@ export function useMood(/** Called when the mood menu opens, so that the page ca
     floating: (
       // As wide as the content, so that on a wide screen the button stays by it and not by the window's edge.
       <View style={{ height: 0, zIndex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, bottom: 6, alignItems: 'flex-end', gap: 8 }}>
+        {/* On a wide screen the bar below reaches up by 20. */}
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, bottom: wide ? 26 : 6, alignItems: 'flex-end', gap: 8 }}>
           {open && (
             <View style={{ alignSelf: 'stretch', gap: 8, borderRadius: 12, backgroundColor: colors.card, padding: 10, boxShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
               <T dim>{t('🙂 Stimmung zeigen')}</T>
