@@ -118,6 +118,8 @@ export interface Api {
   /** Only visible to you; an empty nickname restores their own name. */
   setNickname(id: string, nickname: string): Promise<void>;
   history(): Promise<LogEntry[]>;
+  /** Badges that stay yours although the entries they were given for have made way for newer ones. */
+  keptBadges(): Promise<string[]>;
   /** What a friend lets you see of their history. */
   friendHistory(id: string): Promise<LogEntry[]>;
   setShareHistory(share: boolean): Promise<void>;

@@ -14,7 +14,7 @@ import { SimplePool } from 'nostr-tools/pool';
 import { getPublicKey, type Event } from 'nostr-tools/pure';
 
 export function createMail(o: Options & { pool: SimplePool; apply: Apply } & Saved & Outbox & Outgoing) {
-  const { keyStore, data, defaultRelays, oldRelays, reuseMs, pool, apply, queued, secretKey, load, save, publishProfile, refused, reasons, pump, syncLog, snapshot, backUp } = o;
+  const { keyStore, data, defaultRelays, oldRelays, reuseMs, pool, apply, queued, secretKey, load, loadToChange, save, publishProfile, refused, reasons, pump, syncLog, snapshot, backUp } = o;
   let readFrom = [...defaultRelays, ...oldRelays];
   /** Those no longer in use drop out once everything on them has been on the others for a while. */
   const stillRead = (s: State) => [...defaultRelays, ...oldRelays.filter((url) => !s.readOut?.[url] || Date.now() - s.readOut[url] < READ_OUT)];
@@ -246,8 +246,7 @@ export function createMail(o: Options & { pool: SimplePool; apply: Apply } & Sav
       if (!mail.answered) at = undefined;
     }
     const events = fetched;
-    const s = await load();
-    if (at) s.mailAt = at;
+    const s = await loadToChange();
     const keys = new Map<string, Uint8Array>();
     const seen = new Set(s.seen);
     // Older than everything else, so they are the first to be forgotten.
@@ -284,6 +283,8 @@ export function createMail(o: Options & { pool: SimplePool; apply: Apply } & Sav
       s.seen.push(id);
     }
     s.seen = s.seen.slice(-SEEN);
+    // Not before: a message can be older than the last look.
+    if (at) s.mailAt = at;
     for (const [key, m] of Object.entries(s.meetups ?? {})) if (m.startsAt < Date.now() - 6 * HOUR) delete s.meetups![key];
     for (const [key, c] of Object.entries(s.checkins)) if (Date.parse(c.expiresAt) <= Date.now()) delete s.checkins[key];
     if (contactsChanged) await backUp(sk, s);

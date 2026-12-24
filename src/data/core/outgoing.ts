@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What is told to friends and your own devices.
-import { HOUR, MAX_HOURS, CHANGES_TTL, CHUNK } from './consts.ts';
+import { HOUR, MAX_HOURS, CHANGES_TTL, COPY_TTL, ROOM, MAX_LOG, KEEP_LOG } from './consts.ts';
 import type { Options, Saved, Outbox } from './context.ts';
+import { pack } from './pack.ts';
 import { wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, sharesHistory, tagOf } from './state.ts';
 import type { Body, Shared, State } from './types.ts';
 import type { PushNote } from '../push.ts';
 import { groupOf, type LogEntry } from '../types.ts';
+import { badges as badgesFor } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
 import { familyOf } from '../../lib/drinks.ts';
 import { beersThisMonth, monthOf } from '../../lib/stats.ts';
@@ -17,42 +19,87 @@ const polite = (note: PushNote): PushNote => ({
   drink: note.drink && (clean(note.drink) || '…'),
 });
 
+const bytes = (body: Body) => new TextEncoder().encode(JSON.stringify(JSON.stringify(body))).length;
+
 export function createOutgoing(o: Options & Saved & Outbox) {
-  const { extras, quiet, push, send, whenSent } = o;
+  const { extras, quiet, push, badgeFacts, load, send, whenSent } = o;
   /** Best effort: a copy for your other devices. */
   const toMyDevices = (sk: Uint8Array, s: State, body: Body, ttl = CHANGES_TTL) =>
     send(sk, s, getPublicKey(sk), body, ttl);
 
-  async function sendLog(sk: Uint8Array, s: State, entries: LogEntry[], ttl?: number) {
-    for (let i = 0; i < entries.length; i += CHUNK) await toMyDevices(sk, s, { t: 'sync', log: entries.slice(i, i + CHUNK) }, ttl);
+  /** A long list, in as many messages as it takes. */
+  async function inParts<T>(sk: Uint8Array, s: State, list: T[], body: (part: T[]) => Body, ttl?: number) {
+    for (let from = 0, size = list.length; from < list.length; ) {
+      const part = list.slice(from, from + size);
+      const over = bytes(body(part)) / ROOM;
+      if (over > 1 && part.length > 1) {
+        // Going by these, so many should fit.
+        size = Math.max(1, Math.floor(part.length / over));
+        continue;
+      }
+      await toMyDevices(sk, s, body(part), ttl);
+      from += part.length;
+    }
+  }
+
+  /** The diary as your other devices know it, to send only what changed. What is stored has been sent to them. */
+  const known = new WeakMap<State, Map<string, string>>();
+  const written = (log: LogEntry[]) => new Map(log.map((e) => [e.key, JSON.stringify(e)]));
+  async function loadToChange() {
+    const s = await load();
+    known.set(s, written(s.log));
+    return s;
+  }
+  /** Your other devices have these already, or no longer have them. */
+  function heard(s: State, entries: LogEntry[], gone: Iterable<string> = []) {
+    const theirs = known.get(s);
+    for (const [key, entry] of written(entries)) theirs?.set(key, entry);
+    for (const key of gone) theirs?.delete(key);
+  }
+
+  /** Once there are too many entries the oldest make way, but the badges they gave you stay. */
+  async function shorten(sk: Uint8Array, s: State) {
+    if (s.log.length <= MAX_LOG) return;
+    const facts = await badgeFacts?.();
+    const reached = (log: LogEntry[]) =>
+      badgesFor(log, facts?.home, { picture: false, body: false, home: false, spots: 0, friends: 0, strong: facts?.strong }).filter((b) => b.have >= b.need).map((b) => b.icon);
+    const all = reached(s.log);
+    // Every device does this by itself: they are not told that you deleted something.
+    heard(s, [], s.log.splice(0, s.log.length - KEEP_LOG).map((e) => e.key));
+    const still = [...reached(s.log), ...(s.kept ?? [])];
+    const lost = all.filter((icon) => !still.includes(icon));
+    if (!lost.length) return;
+    s.kept = [...(s.kept ?? []), ...lost];
+    await toMyDevices(sk, s, { t: 'diary', kept: s.kept }, COPY_TTL);
   }
 
   /** Sends what changed in the diary since last time. */
   async function syncLog(sk: Uint8Array, s: State) {
-    const before = s.synced ?? {};
-    const after = Object.fromEntries(s.log.map((e) => [e.key, JSON.stringify(e)]));
-    const changed = s.log.filter((e) => before[e.key] !== after[e.key]);
-    const removed = Object.keys(before).filter((key) => !(key in after));
-    if (!changed.length && !removed.length) return;
-    await sendLog(sk, s, changed);
-    if (removed.length) await toMyDevices(sk, s, { t: 'sync', removed });
-    s.synced = after;
+    await shorten(sk, s);
+    const before = known.get(s);
+    const after = written(s.log);
+    await inParts(sk, s, s.log.filter((e) => before?.get(e.key) !== after.get(e.key)), (log) => ({ t: 'sync', log }));
+    // As long as the full copies that still have them: one that is read later must not bring them back.
+    await inParts(sk, s, [...(before?.keys() ?? [])].filter((key) => !after.has(key)), (removed) => ({ t: 'sync', removed, meant: true }), COPY_TTL);
+    known.set(s, after);
   }
 
   /** Everything at once, for a device that joins later. */
   async function snapshot(sk: Uint8Array, s: State) {
-    const year = 365 * 24 * 3600;
-    await sendLog(sk, s, s.log, year);
+    if (s.kept?.length) await toMyDevices(sk, s, { t: 'diary', kept: s.kept }, COPY_TTL);
+    await inParts(sk, s, s.log, (log) => ({ t: 'diary', log: pack(log) }), COPY_TTL);
     const own = (await extras?.get()) || undefined;
-    await toMyDevices(sk, s, { t: 'sync', phones: s.phones, extras: own }, year);
+    await toMyDevices(sk, s, { t: 'sync', phones: s.phones, extras: own }, COPY_TTL);
     s.snapshotAt = Date.now();
+    // Not on every occasion: an earlier version in another tab writes it again and then sends its whole diary.
+    delete s.synced;
   }
 
   /** Own encrypted copy of the friend list, so a restored account gets its friends back. */
   async function backUp(sk: Uint8Array, s: State) {
     const { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } = s;
     s.backupAt = Date.now();
-    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } }, 365 * 24 * 3600);
+    await send(sk, s, getPublicKey(sk), { t: 'backup', data: { name, ageOk, secret, friends, avatar, hideHistory, badges, keepCode, tokens, myTokens } }, COPY_TTL);
   }
 
   const sharedHistory = (s: State): Shared[] =>
@@ -178,5 +225,5 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     await backUp(sk, s);
   }
 
-  return { toMyDevices, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
+  return { toMyDevices, loadToChange, heard, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
 }

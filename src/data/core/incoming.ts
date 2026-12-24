@@ -2,16 +2,31 @@
 // What a received message changes.
 import { MAX_INCOMING, MAX_DEVICES, random } from './consts.ts';
 import type { Options, Outbox, Outgoing } from './context.ts';
-import { trim, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken, friendPubkeys, tagOf } from './state.ts';
+import { unpack } from './pack.ts';
+import { inOrder, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken, friendPubkeys, tagOf } from './state.ts';
 import type { Message, State } from './types.ts';
+import type { LogEntry } from '../types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
 import { checkPicture } from '../../lib/blossom.ts';
 import { t } from '../../lib/i18n.ts';
 import { getPublicKey } from 'nostr-tools/pure';
 
+/**
+ * A version that keeps 500 entries tells your other devices that all older ones were removed. So it is believed only
+ * about this many of the newest: fewer than 500, as some may still be on their way.
+ */
+const BELIEVED = 400;
+
 export function createIncoming(o: Options & Outbox & Outgoing) {
-  const { extras, send, remind, introduce } = o;
+  const { extras, send, heard, remind, introduce } = o;
+  /** Entries as another of your devices has them. */
+  function take(s: State, entries: LogEntry[]) {
+    const incoming = new Map(entries.map((e) => [e.key, e]));
+    s.log = [...s.log.filter((e) => !incoming.has(e.key)), ...incoming.values()];
+    inOrder(s);
+    heard(s, entries);
+  }
   /** What another of your devices did. */
   async function applyOwn(s: State, me: string, m: Message) {
     if (m.t === 'signout') {
@@ -19,19 +34,22 @@ export function createIncoming(o: Options & Outbox & Outgoing) {
       return;
     }
     if (m.t === 'sync') {
-      const incoming = new Map((m.log ?? []).map((e) => [e.key, e]));
-      const gone = new Set(m.removed ?? []);
-      s.log = [...s.log.filter((e) => !gone.has(e.key) && !incoming.has(e.key)), ...incoming.values()];
-      trim(s);
-      // They have these already.
-      s.synced ??= {};
-      for (const e of incoming.values()) s.synced[e.key] = JSON.stringify(e);
-      for (const key of gone) delete s.synced[key];
+      if (m.log) take(s, m.log);
+      const gone = new Set(m.removed);
+      if (!m.meant) for (const e of s.log.slice(0, -BELIEVED)) gone.delete(e.key);
+      s.log = s.log.filter((e) => !gone.has(e.key));
+      heard(s, [], gone);
       if (m.phones) s.phones = m.phones;
       if (m.extras && m.at > (s.extrasAt ?? 0)) {
         await extras?.set(m.extras);
         s.extrasAt = m.at;
       }
+    }
+    if (m.t === 'diary') {
+      // An earlier version left it unread when it came. What has changed here since then stays as it is.
+      const here = new Set(m.at < (s.mailAt ?? 0) * 1000 ? s.log.map((e) => e.key) : []);
+      if (m.log) take(s, unpack(m.log).filter((e) => !here.has(e.key)));
+      if (m.kept) s.kept = every([...(s.kept ?? []), ...m.kept]);
     }
     if (m.t === 'checkin') {
       const id = `${me}:${m.id}`;

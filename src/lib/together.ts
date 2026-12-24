@@ -8,12 +8,17 @@ const span = (e: { at: number; until?: number }) => [e.at, e.until ?? e.at + 2 *
 
 /** Notes friends in your own entries, from the histories they share. Running it again changes nothing. */
 export function linkTogether(log: LogEntry[], histories: Record<string, { entries: LogEntry[] }>) {
+  const shared = Object.entries(histories).map(([friend, { entries }]) => {
+    const placed = entries.filter((e) => e.position);
+    return { friend, placed, since: Math.min(...placed.map((e) => e.at)) };
+  });
   for (const mine of log) {
     if (!mine.position) continue;
     const [from, to] = span(mine);
-    for (const [friend, shared] of Object.entries(histories)) {
-      if (mine.with.includes(friend)) continue;
-      const there = shared.entries.some((o) => o.position && meters(mine.position!, o.position) <= TOGETHER_METERS && span(o)[0] < to && from < span(o)[1]);
+    for (const { friend, placed, since } of shared) {
+      // Most of a long log is older than anything a friend shares.
+      if (to <= since || mine.with.includes(friend)) continue;
+      const there = placed.some((o) => span(o)[0] < to && from < span(o)[1] && meters(mine.position!, o.position!) <= TOGETHER_METERS);
       if (there) mine.with.push(friend);
     }
   }

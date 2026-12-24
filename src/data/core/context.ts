@@ -7,12 +7,14 @@ import { createOutgoing } from './outgoing.ts';
 import { createStore } from './store.ts';
 import type { Store } from './types.ts';
 import type { PushNote } from '../push.ts';
+import type { Position } from '../types.ts';
 import { SimplePool } from 'nostr-tools/pool';
 
 /** What the factory was given, as its parts see it. */
 export type Options = {
   keyStore: Store; data: Store; defaultRelays: string[]; oldRelays: string[];
   extras?: Store; quiet?: () => Promise<boolean>; reuseMs?: number; push?: (tokens: string[], note: PushNote) => Promise<void>;
+  badgeFacts?: () => Promise<{ home: Position | null; strong: string[] }>;
 };
 export type Saved = ReturnType<typeof createStore>;
 export type Outbox = ReturnType<typeof createOutbox>;

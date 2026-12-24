@@ -38,8 +38,18 @@ function check(text: string) {
   return words.some((w) => WORD.includes(w) || INSIDE.some((bad) => w.replace(FINE, ' ').includes(bad)));
 }
 
-// Drawn-out letters are pulled together, to one or to two: "fuuuuck" and "pusssy".
-export const isRude = (name: string) => ['$1', '$1$1'].some((to) => check(plain(name).replace(/(.)\1{2,}/g, to)));
+/** What was found before: stored texts are looked at on every read, and a log has the same few drinks and places over and over. */
+const looked = new Map<string, boolean>();
+export function isRude(name: string) {
+  let rude = looked.get(name);
+  if (rude === undefined) {
+    // Drawn-out letters are pulled together, to one or to two: "fuuuuck" and "pusssy".
+    rude = ['$1', '$1$1'].some((to) => check(plain(name).replace(/(.)\1{2,}/g, to)));
+    if (looked.size >= 5000) looked.clear();
+    looked.set(name, rude);
+  }
+  return rude;
+}
 
 /** The name, or nothing if it must not be shown. */
 export const clean = (name: string) => (isRude(name) ? '' : name);

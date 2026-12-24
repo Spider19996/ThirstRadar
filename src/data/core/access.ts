@@ -6,7 +6,7 @@ import type { State } from './types.ts';
 import { t } from '../../lib/i18n.ts';
 
 export function createAccess(o: Options & Saved & Outbox & Outgoing & Mail) {
-  const { reuseMs, queued, secretKey, load, save, pump, setAtOnce, syncLog, sync, refresh, syncedAt } = o;
+  const { reuseMs, queued, secretKey, load, loadToChange, save, pump, setAtOnce, syncLog, sync, refresh, syncedAt } = o;
   /**
    * Changes and persists. In the app it works on what is stored, once that has been brought up to date
    * after starting; the mailboxes are written to and read behind its back. With `direct` everything has
@@ -21,7 +21,7 @@ export function createAccess(o: Options & Saved & Outbox & Outgoing & Mail) {
     await queued(async () => {
       const sk = await secretKey();
       if (!sk) throw new Error(t('Nicht angemeldet'));
-      const s = !direct && reuseMs && syncedAt() ? await load() : await sync(sk);
+      const s = !direct && reuseMs && syncedAt() ? await loadToChange() : await sync(sk);
       setAtOnce(direct || !reuseMs);
       try {
         await fn(sk, s);

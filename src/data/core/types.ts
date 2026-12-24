@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What is sent between devices and what each of them stores.
+import type { Packed } from './pack.ts';
 import type { Picture, RsvpKind, Checkin, Friend, LogEntry, Position, ResponseKind, NotifyWishes } from '../types.ts';
 import type { Event } from 'nostr-tools/pure';
 
@@ -37,7 +38,9 @@ export type Body =
   /** The drinker's answer to somebody who asked to join. */
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
-  | { t: 'sync'; log?: LogEntry[]; removed?: string[]; phones?: Record<string, string>; extras?: string }
+  | { t: 'sync'; log?: LogEntry[]; removed?: string[]; /** You deleted these. Without it they may only have been too old for a version that kept 500. */ meant?: true; phones?: Record<string, string>; extras?: string }
+  /** Only between your own devices: the diary as a whole, in several parts, and the badges it once gave. */
+  | { t: 'diary'; log?: Packed; kept?: string[] }
   /** The secret key, for a device that shows its sign-in code. */
   | { t: 'link'; key: string; /** Six digits that the signed-in phone shows and the new device asks for. */ pin?: string }
   /** The full invite code, left where whoever knows the short one finds it. */
@@ -65,7 +68,7 @@ export type Message = Body & { at: number };
  * for when this device has updated, instead of being thrown away. */
 export const KNOWN: Record<Body['t'], true> = {
   request: true, accept: true, remove: true, checkin: true, end: true, response: true, mood: true, scold: true, scoldsSeen: true, goneSeen: true, zimmermann: true, gone: true, ungone: true,
-  meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, link: true,
+  meetup: true, meetupEnd: true, rsvp: true, signout: true, hosted: true, notify: true, decision: true, sync: true, diary: true, link: true,
   invite: true, backup: true, avatar: true, post: true, posts: true, unpost: true, badges: true, unlocked: true, history: true, push: true,
 };
 
@@ -98,8 +101,10 @@ export type State = Backup & {
   meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean; test?: boolean }>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
-  /** The diary as your other devices last got it, to send only what changed. */
-  synced?: Record<string, string>; snapshotAt?: number; extrasAt?: number;
+  /** Badges you reached with entries that have had to make way since. */
+  kept?: string[];
+  /** What earlier versions noted here to find what changed. */
+  synced?: unknown; snapshotAt?: number; extrasAt?: number;
   /** When a mailbox last answered (seconds): what is newer is asked for first. */
   mailAt?: number;
   /** The relays that between them were last seen to hold the whole mailbox. */

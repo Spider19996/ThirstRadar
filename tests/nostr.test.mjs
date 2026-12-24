@@ -13,6 +13,7 @@ import { BASE_DRINKS, sizesFor } from '../src/lib/drinks.ts';
 import { promille } from '../src/lib/promille.ts';
 import { beerRanking, beersThisMonth, duration, parseWhen, ranking } from '../src/lib/stats.ts';
 import { atOneSpot, linkTogether, withCompany } from '../src/lib/together.ts';
+import { MAX_LOG } from '../src/data/core/consts.ts';
 import { createLink, createNostrApi, findShortCode } from '../src/data/nostr.ts';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { startRelay } from '../tools/test-relay.mjs';
@@ -171,7 +172,7 @@ test('an invite code is renewed after use unless it is kept', async () => {
   assert.equal(robin.code(), kept);
 });
 
-/** A long, busy history that still fits into the 500 entries the app keeps. */
+/** A long, busy history that still fits into what the app keeps. */
 function history(home) {
   const log = [];
   const drinks = ['Bier', 'Radler', 'Wein', 'Cocktail', 'Alkoholfrei', 'Kaffee', ...Array.from({ length: 10 }, (_, i) => `Own ${i}`)];
@@ -211,7 +212,7 @@ function drinking() {
   return log;
 }
 
-/** Histories for the badges about hours, mixtures, places, company and dates; each fits the app's 500 entries. */
+/** Histories for the badges about hours, mixtures, places, company and dates; each fits into what the app keeps. */
 function outings(home) {
   const away = { lat: home.lat + 2, lng: home.lng };
   const list = () => {
@@ -267,16 +268,16 @@ function outings(home) {
 test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
-  assert.ok(log.length <= 500);
+  assert.ok(log.length <= MAX_LOG);
   const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 50 });
   const drunk = drinking();
-  assert.ok(drunk.length <= 500, `${drunk.length}`);
+  assert.ok(drunk.length <= MAX_LOG, `${drunk.length}`);
   // Half a year in a row, for the longest streak.
   const daily = Array.from({ length: 180 }, (_, i) => ({ key: `${i}`, mine: true, drink: 'Bier', at: new Date(2027, 0, 1 + i, 18).getTime(), with: [] }));
   const reached = new Set([...all, ...badges(drunk), ...badges(daily)].filter((b) => b.have >= b.need).map((b) => b.title));
   assert.ok(all.length >= 500, `${all.length}`);
   for (const list of outings(home)) {
-    assert.ok(list.length <= 500, `${list.length}`);
+    assert.ok(list.length <= MAX_LOG, `${list.length}`);
     for (const b of badges(list, home)) if (b.have >= b.need) reached.add(b.title);
   }
   for (const field of ['title', 'goal']) assert.equal(new Set(all.map((b) => b[field])).size, all.length, `${field} is used twice`);

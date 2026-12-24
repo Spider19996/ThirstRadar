@@ -21,8 +21,12 @@ export const BASE_DRINKS: Drink[] = FAMILIES.flatMap(([[base, ...rest], ...kinds
   ...kinds.map(([name, ml, abv]) => ({ name, ml, abv, family: base })),
 ]);
 
+const FAMILY = new Map(BASE_DRINKS.map((d) => [d.name, d.family]));
 /** The basic drink behind a name; own drinks are their own. */
-export const familyOf = (name: string) => BASE_DRINKS.find((d) => d.name === name)?.family ?? name;
+export const familyOf = (name: string) => FAMILY.get(name) ?? name;
+
+/** The names of your own drinks that have alcohol. */
+export const strongOnes = (drinks: Drink[]) => drinks.filter((d) => d.abv > 0 && !FAMILY.has(d.name)).map((d) => d.name);
 
 const ICONS: Record<string, string> = Object.fromEntries(FAMILIES.flat().map(([name, , , icon]) => [name, icon]));
 /** What a drink looks like on the map; your own drinks get the mug. */

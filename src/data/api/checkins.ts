@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { MAX_HOURS, random } from '../core/consts.ts';
 import type { Core } from '../core/context.ts';
-import { countJoined, trim, decided, dayOf, emojiOf, lifetime, friendPubkeys } from '../core/state.ts';
+import { countJoined, inOrder, decided, dayOf, emojiOf, lifetime, friendPubkeys } from '../core/state.ts';
 import type { Api } from '../types.ts';
 import { getPublicKey } from 'nostr-tools/pure';
 
@@ -37,7 +37,7 @@ export function checkinsApi(o: Core) {
         if (results.length && results.every((r) => r.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason;
         await toMyDevices(sk, s, { t: 'checkin', id, drink, place, position, createdAt, hours }, length / 1000).catch(() => {});
         s.log.push({ key: `${me}:${id}`, mine: true, drink, place, position, at: createdAt, until: createdAt + length, with: [], ...(testing && { test: true }) });
-        trim(s);
+        inOrder(s);
         s.checkins[`${me}:${id}`] = {
           id: `${me}:${id}`, userId: me, userName: s.name, drink, place, position,
           createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + length).toISOString(), responses: [],

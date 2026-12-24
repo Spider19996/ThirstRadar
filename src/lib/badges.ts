@@ -27,6 +27,8 @@ const MERGED: Record<string, string> = {
 const seriesOf = (category: string, goal: string, need: number) =>
   `${category}|${goal.replace(/, eigene zählen mit/, '').replace(new RegExp(`\\b${need}(?![\\d:.])(-mal)?`, 'g'), '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
 
+const WITH_ALCOHOL = new Set(BASE_DRINKS.filter((d) => d.abv > 0).map((d) => d.name));
+
 const key = (v: string) => v.trim().toLowerCase();
 const distinct = (values: (string | number | undefined)[]) => new Set(values.filter((v) => v !== undefined && v !== '').map((v) => key(String(v)))).size;
 const most = (values: (string | undefined)[]) => {
@@ -66,16 +68,19 @@ const advent = (d: Date) => {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[] };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[]; /** Reached with entries that the log no longer has. */ kept?: string[] };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
+  // The log can be thousands of entries long: everything here goes through it once, never once for each entry.
+  const sorted = [...log].sort((a, b) => a.at - b.at);
   // Nothing is counted per drink: a meeting counts once a day, whoever and however much.
-  const day = (e: LogEntry) => new Date(e.at).toDateString();
+  const names = new Map(log.map((e) => [e.at, new Date(e.at).toDateString()]));
+  const day = (e: LogEntry) => names.get(e.at)!;
   const atPlace = (e: LogEntry) => key(e.place ?? '');
   const once = (list: LogEntry[], by: (e: LogEntry) => string) => [...new Map(list.map((e) => [by(e), e])).values()];
   const days = new Map<string, LogEntry & { drinks: string[] }>();
-  for (const e of [...log].sort((a, b) => a.at - b.at).filter((e) => e.with.length)) {
+  for (const e of sorted.filter((e) => e.with.length)) {
     const d = days.get(day(e));
     if (!d) days.set(day(e), { ...e, with: [...e.with], drinks: [e.drink] });
     else {
@@ -107,10 +112,10 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const years = distinct(dates.map((d) => d.getFullYear()));
   const having = (drink: string) => met.filter((e) => e.drinks.some((d) => d === drink || (drink !== 'Radler' && d !== 'Kaffee' && familyOf(d) === drink))).length;
   const during = (drinks: string[], test: (d: Date) => boolean) => met.filter((e) => e.drinks.some((d) => drinks.includes(familyOf(d)) || drinks.includes(d)) && test(new Date(e.at))).length;
-  const alcoholic = met.flatMap((e) => e.drinks).filter((name) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0));
+  const alcoholic = met.flatMap((e) => e.drinks).filter((name) => WITH_ALCOHOL.has(name));
   const spirits = distinct(alcoholic);
   const families = distinct(alcoholic.map(familyOf));
-  const strong = (name: string) => BASE_DRINKS.some((d) => d.name === name && d.abv > 0) || !!facts?.strong?.includes(name);
+  const strong = (name: string) => WITH_ALCOHOL.has(name) || !!facts?.strong?.includes(name);
   // The most days in a row with alcohol, by the date the log shows. What was drunk before six in the morning may count
   // for the evening before instead, whichever makes the longer row, but never for both. Two halves a day: until six, and after.
   const halves = [...new Set(log.filter((e) => strong(e.drink)).map((e) => {
@@ -139,9 +144,13 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
     const d = new Date(e.at);
     return d.getHours() >= 5 && d.getHours() < 12 && strong(e.drink) && strongDays.has(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).toDateString());
   }).length;
-  const within7 = (names: string[]) => {
-    const found = names.map((n) => log.filter((e) => is(e.drink, n)).map((e) => e.at));
-    return Number(found.flat().some((start) => found.every((times) => times.some((at) => at >= start && at - start < 7 * 86_400_000))));
+  /** Whether each of them was had once within seven days, seen from the last one: when was each had before? */
+  const within7 = (drinks: string[]) => {
+    const last = drinks.map(() => -Infinity);
+    return Number(sorted.some((e) => {
+      drinks.forEach((name, i) => { if (is(e.drink, name)) last[i] = e.at; });
+      return e.at - Math.min(...last) < 7 * 86_400_000;
+    }));
   };
   const placesWith = (name: string) => distinct(log.filter((e) => is(e.drink, name)).map((e) => e.place));
   const atHomeWith = (name: string) => atHome.filter((e) => is(e.drink, name)).length;
@@ -171,7 +180,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   /** One day, `outer`, then `inner`, then `outer` again. */
   const between = (outer: string, inner: string) => {
     const step = new Map<string, number>();
-    for (const e of [...log].sort((a, b) => a.at - b.at)) {
+    for (const e of sorted) {
       const done = step.get(day(e)) ?? 0;
       if (done < 3 && is(e.drink, done === 1 ? inner : outer)) step.set(day(e), done + 1);
     }
@@ -185,7 +194,8 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const areas = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 10)},${Math.round(e.position.lng * 10)}`));
 
   // Days with water next to something else, meetings you stayed sober at, and how long you are here.
-  const watered = distinct(log.filter((e) => e.drink === 'Wasser' && log.some((o) => o.drink !== 'Wasser' && day(o) === day(e))).map(day));
+  const others = new Set(log.filter((e) => e.drink !== 'Wasser').map(day));
+  const watered = distinct(log.filter((e) => e.drink === 'Wasser' && others.has(day(e))).map(day));
   const sober = met.filter((e) => e.drinks.every((d) => familyOf(d) === 'Alkoholfrei' && d !== 'Kaffee')).length;
   // Cells of about fifty kilometres.
   const regions = distinct(log.map((e) => e.position && `${Math.round(e.position.lat * 2)},${Math.round(e.position.lng * 2)}`));
@@ -199,7 +209,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   }));
 
   // The longest stretch without an entry, including the one that is running now.
-  const stamps = log.map((e) => e.at).sort((a, b) => a - b);
+  const stamps = sorted.map((e) => e.at);
   const pause = Math.floor(Math.max(0, ...stamps.slice(1).map((s, i) => s - stamps[i]), stamps.length ? now - stamps[stamps.length - 1] : 0) / 86_400_000);
 
   const categories: Record<string, Row[]> = {
@@ -800,8 +810,9 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
     ],
   };
 
+  const kept = new Set(facts?.kept);
   const all = Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal, need), rarity: BASE[level], color: '', raw: level })));
+    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: kept.has(icon) ? need : Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal, need), rarity: BASE[level], color: '', raw: level })));
   // Within a series each level of the same difficulty is one step rarer than the one before.
   const seen = new Map<string, number>();
   for (const b of [...all].sort((x, y) => x.need - y.need)) {

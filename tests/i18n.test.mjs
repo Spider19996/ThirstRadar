@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { clock, dateTime } from '../src/lib/dates.ts';
 import { en } from '../src/lib/en.ts';
 import { es } from '../src/lib/es.ts';
 import { fr } from '../src/lib/fr.ts';
@@ -28,6 +29,23 @@ test('the chosen language is used, unknown texts stay as they are', async () => 
   // Whoever chooses twice in a row gets the last one.
   await Promise.all([setLang('it'), setLang('nl')]);
   assert.equal(t('Freunde'), nl['Freunde']);
+});
+
+test('dates follow the language and the time zone while the app stays open', async (t) => {
+  const zone = process.env.TZ;
+  t.after(() => (zone === undefined ? delete process.env.TZ : (process.env.TZ = zone)));
+  const at = Date.UTC(2026, 11, 24, 12);
+  const says = async (lang, tz, ...parts) => {
+    process.env.TZ = tz;
+    await setLang(lang);
+    for (const part of parts) assert.ok(dateTime(at).includes(part), `${dateTime(at)}: ${part}`);
+    assert.equal(clock(at), parts.at(-1));
+  };
+  await says('de', 'Europe/Berlin', 'Do', '24.12.', '13:00');
+  await says('de', 'America/New_York', 'Do', '24.12.', '07:00');
+  await says('en', 'America/New_York', 'Thu', '24/12', '07:00');
+  await says('de', 'Europe/Berlin', 'Do', '24.12.', '13:00');
+  assert.equal(clock('nonsense'), 'Invalid Date');
 });
 
 test('what the app is made of is named in every language', async () => {

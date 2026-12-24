@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The state and key on this device, one change at a time.
-import { fromHex } from './consts.ts';
+import { fromHex, PLAIN_LOG } from './consts.ts';
 import { codeOf } from './invite.ts';
-import { empty } from './state.ts';
+import { pack, unpack, type Packed } from './pack.ts';
+import { empty, inOrder } from './state.ts';
 import type { Store, State } from './types.ts';
 import type { Profile } from '../types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
 import { clean, isRude } from '../../lib/badwords.ts';
 import { t } from '../../lib/i18n.ts';
 import { getPublicKey } from 'nostr-tools/pure';
+
+/**
+ * So many entries are in the plain and in the packed part. A tab left open with a version that kept 500 entries only
+ * knows the plain one and cuts it with every new entry; what it cuts is still in the other.
+ */
+const IN_BOTH = 100;
 
 export function createStore({ keyStore, data }: { keyStore: Store; data: Store }) {
   const listeners = new Set<(p: Profile | null) => void>();
@@ -28,7 +35,13 @@ export function createStore({ keyStore, data }: { keyStore: Store; data: Store }
   /** Stored names and texts are checked on every read, so that older ones disappear too. */
   const load = async (): Promise<State> => {
     const stored = await data.get();
-    const s: State = { ...empty(), ...JSON.parse(stored || '{}') };
+    const { older, ...rest }: Partial<State> & { older?: Packed } = JSON.parse(stored || '{}');
+    const s: State = { ...empty(), ...rest };
+    if (older) {
+      const first = Math.min(...s.log.map((e) => e.at));
+      const there = new Set(s.log.map((e) => e.key));
+      s.log = [...unpack(older).filter((e) => e.at <= first && !there.has(e.key)), ...s.log];
+    }
     if (!stored) s.since = Date.now();
     s.name = clean(s.name);
     for (const f of Object.values(s.friends)) {
@@ -56,7 +69,11 @@ export function createStore({ keyStore, data }: { keyStore: Store; data: Store }
     }
     return s;
   };
-  const save = (s: State) => data.set(JSON.stringify(s));
+  const save = (s: State) => {
+    inOrder(s);
+    if (s.log.length <= PLAIN_LOG) return data.set(JSON.stringify(s));
+    return data.set(JSON.stringify({ ...s, log: s.log.slice(-PLAIN_LOG), older: pack(s.log.slice(0, IN_BOTH - PLAIN_LOG)) }));
+  };
 
   const publishProfile = async () => {
     const sk = await secretKey();

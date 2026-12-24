@@ -3,6 +3,8 @@ import { mergeRefined } from '@/lib/refine';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createLink, createNostrApi, type Store } from './nostr';
+import { strongOnes } from '@/lib/drinks';
+import { getDrinks, getHome } from '@/lib/prefs';
 import { loadTour, onTourChange } from '@/lib/tour';
 import { sendPush } from './push';
 import { currentServers, spreadPictures, type PictureReport } from '@/lib/blossom';
@@ -52,7 +54,8 @@ const accounts = new Map<string, Api>();
 const account = (id: string) => {
   let a = accounts.get(id);
   if (!a) accounts.set(id, (a = createNostrApi({ keyStore: local(`key${id}`), data: local(`state${id}`), defaultRelays: DEFAULT_RELAYS, oldRelays: OLD_RELAYS, reuseMs: testRelay ? 2_000 : 5_000, quiet: async () => !!(await AsyncStorage.getItem('devQuiet')), // The developer setting keeps friends' phones quiet while testing.
-    push: async (tokens, note) => { if (!(await AsyncStorage.getItem('devQuiet'))) await sendPush(tokens, note); }, extras })));
+    push: async (tokens, note) => { if (!(await AsyncStorage.getItem('devQuiet'))) await sendPush(tokens, note); }, extras,
+    badgeFacts: async () => ({ home: await getHome(), strong: strongOnes(await getDrinks()) }) })));
   return a;
 };
 

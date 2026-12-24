@@ -24,7 +24,7 @@ import { SimplePool } from 'nostr-tools/pool';
 export { createLink, findShortCode } from './core/invite.ts';
 export type { Store } from './core/types.ts';
 
-export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], push, extras, quiet, reuseMs }: {
+export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], push, extras, quiet, reuseMs, badgeFacts }: {
   keyStore: Store; data: Store; defaultRelays: string[];
   /** No longer written to, but still read, so that nothing left there is lost. */
   oldRelays?: string[];
@@ -38,8 +38,10 @@ export function createNostrApi({ keyStore, data, defaultRelays, oldRelays = [], 
    */
   reuseMs?: number;
   push?: (tokens: string[], note: PushNote) => Promise<void>;
+  /** What the badges for the diary depend on besides it: where home is, and which of your own drinks have alcohol. */
+  badgeFacts?: Options['badgeFacts'];
 }): Api {
-  const options: Options = { keyStore, data, defaultRelays, oldRelays, extras, quiet, reuseMs, push };
+  const options: Options = { keyStore, data, defaultRelays, oldRelays, extras, quiet, reuseMs, push, badgeFacts };
   const pool = new SimplePool();
   const saved = createStore(options);
   const base = { ...options, ...saved, pool };

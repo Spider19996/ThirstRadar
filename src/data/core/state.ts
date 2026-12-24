@@ -33,10 +33,8 @@ export function countJoined(s: State, me: string) {
     }
 }
 
-// Entries can be added for the past, so the oldest ones go first, not the ones added first.
-export function trim(s: State) {
-  s.log = s.log.sort((a, b) => a.at - b.at).slice(-500);
-}
+/** Entries can be added for the past: the newest is the last, not the one added last. */
+export const inOrder = (s: State) => void s.log.sort((a, b) => a.at - b.at);
 
 /** A yes makes them one of the party, a no stays visible to them only. */
 export function decided(c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {

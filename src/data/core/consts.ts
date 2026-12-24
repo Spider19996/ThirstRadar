@@ -12,7 +12,16 @@ export const FULL_EVERY = HOUR / 6;
 export const OVERLAP = 3600;
 /** Changes between your devices only have to outlast the next full copy. */
 export const CHANGES_TTL = 60 * 24 * 3600;
-/** Entries per message: one message must stay below 64 KB. */
+/** Full copies have to bring an account back that was not used for long. */
+export const COPY_TTL = 365 * 24 * 3600;
+/** So many bytes a message for your own devices may have, written as JSON twice: sealed and wrapped it must stay below 64 KB. */
+export const ROOM = 28_000;
+/** The diary keeps so many entries: more than a year with ten a day. */
+export const MAX_LOG = 4000;
+/** One entry more and it is cut down to these at once, so that not every new entry costs an old one. */
+export const KEEP_LOG = 3800;
+/** So many of the newest are stored as they are, the older ones packed. */
+export const PLAIN_LOG = 500;
 /** More than this never waits; the oldest give way. */
 export const OUTBOX = 300;
 /** So many relays must have taken a message before it leaves the outbox: one alone may lose it. */
@@ -32,7 +41,6 @@ export const READ_OUT = 14 * 24 * HOUR;
 export const shortName = (url: string) => url.replace(/^wss?:\/\//, '');
 /** So many times in a row a relay may hang up or keep silent while copying, before it is left alone until the next time. */
 export const STRIKES = 4;
-export const CHUNK = 80;
 export const MAX_DEVICES = 5;
 export const LINK = 'durstradar-link:';
 export const INVITE_TTL = 14 * 24 * 3600;

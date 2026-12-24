@@ -48,7 +48,9 @@ export function BadgeWatch() {
         const have = all.filter((b) => b.have >= b.need);
         const icons = have.map((b) => b.icon);
         const before = await getEarned();
-        const earned = before ? { ...before } : pastDates(log, home, icons);
+        const earned = before ? { ...before } : await pastDates(log, home, icons);
+        // Meanwhile another of your devices may have sent the real dates; the next look goes by them.
+        if (!before && (await getEarned())) return;
         const gained = have.filter((b) => before && !before[b.icon]);
         const lost = all.filter((b) => before?.[b.icon] && b.have < b.need);
         for (const b of gained) earned[b.icon] = Date.now();
