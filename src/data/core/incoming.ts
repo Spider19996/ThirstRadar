@@ -3,7 +3,7 @@
 import { MAX_INCOMING, MAX_DEVICES, random } from './consts.ts';
 import type { Options, Outbox, Outgoing } from './context.ts';
 import { unpack } from './pack.ts';
-import { inOrder, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken, friendPubkeys, tagOf } from './state.ts';
+import { takeKept, inOrder, decided, dayOf, wishes, takeMeetup, takeRsvp, feeling, left, unleft, emojiOf, lifetime, every, picture, POSTS_PER_MESSAGE, takePost, place, text, sameDevice, isToken, friendPubkeys, tagOf } from './state.ts';
 import type { Message, State } from './types.ts';
 import type { LogEntry } from '../types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
@@ -19,7 +19,7 @@ import { getPublicKey } from 'nostr-tools/pure';
 const BELIEVED = 400;
 
 export function createIncoming(o: Options & Outbox & Outgoing) {
-  const { extras, send, heard, remind, introduce } = o;
+  const { extras, send, heard, heardKept, remind, introduce } = o;
   /** Entries as another of your devices has them. */
   function take(s: State, entries: LogEntry[]) {
     const incoming = new Map(entries.map((e) => [e.key, e]));
@@ -49,7 +49,10 @@ export function createIncoming(o: Options & Outbox & Outgoing) {
       // An earlier version left it unread when it came. What has changed here since then stays as it is.
       const here = new Set(m.at < (s.mailAt ?? 0) * 1000 ? s.log.map((e) => e.key) : []);
       if (m.log) take(s, unpack(m.log).filter((e) => !here.has(e.key)));
-      if (m.kept) s.kept = every([...(s.kept ?? []), ...m.kept]);
+      if (m.kept) {
+        takeKept(s, m.kept);
+        heardKept(s, m.kept);
+      }
     }
     if (m.t === 'checkin') {
       const id = `${me}:${m.id}`;

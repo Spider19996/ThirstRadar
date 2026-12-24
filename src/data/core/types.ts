@@ -39,8 +39,8 @@ export type Body =
   | { t: 'decision'; id: string; user: string; name: string; ok: boolean }
   /** Only between your own devices: what changed in the diary and the settings. */
   | { t: 'sync'; log?: LogEntry[]; removed?: string[]; /** You deleted these. Without it they may only have been too old for a version that kept 500. */ meant?: true; phones?: Record<string, string>; extras?: string }
-  /** Only between your own devices: the diary as a whole, in several parts, and the badges it once gave. */
-  | { t: 'diary'; log?: Packed; kept?: string[] }
+  /** Only between your own devices: the diary as a whole, in several parts, and the badges you have. */
+  | { t: 'diary'; log?: Packed; kept?: [icon: string, ...Kept][] }
   /** The secret key, for a device that shows its sign-in code. */
   | { t: 'link'; key: string; /** Six digits that the signed-in phone shows and the new device asks for. */ pin?: string }
   /** The full invite code, left where whoever knows the short one finds it. */
@@ -74,6 +74,9 @@ export const KNOWN: Record<Body['t'], true> = {
 
 export type Contact = { name: string; nickname?: string; state: Friend['state'] };
 export type Backup = { name: string; ageOk: boolean; secret: string; friends: Record<string, Contact>; avatar?: string; avatarBig?: Picture; hideHistory?: boolean; badges?: string[]; keepCode?: boolean; tokens?: Record<string, string | string[]>; myTokens?: string[] };
+/** When this was noted (the later note counts) and since when the badge is yours: 0 if you deleted entries it needed. */
+export type Kept = [noted: number, since: number];
+
 export type State = Backup & {
   checkins: Record<string, Checkin>; seen: string[]; backupAt: number; myToken?: string; log: LogEntry[]; phones: Record<string, string>;
   /** Wrapped messages that still have to reach a mailbox. */
@@ -101,8 +104,8 @@ export type State = Backup & {
   meetups?: Record<string, { id: string; host: string; hostName: string; title: string; place?: string; position?: Position; startsAt: number; rsvps: Record<string, { name: string; kind: RsvpKind; mine?: boolean }>; mine?: boolean; test?: boolean }>;
   /** When and about what each friend's phone last rang for a check-in of yours. */
   rung?: Record<string, { at: number; place: string; drink: string }>; /** When each friend last got a notification of each kind: `friend|kind`. */ rungAt?: Record<string, number>; histories: Record<string, { at: number; entries: LogEntry[]; beers?: { month: string; n: number } }>;
-  /** Badges you reached with entries that have had to make way since. */
-  kept?: string[];
+  /** Every badge you ever reached, by its icon. It is yours from then on, whatever happens to what it was given for. */
+  kept?: Record<string, Kept>;
   /** What earlier versions noted here to find what changed. */
   synced?: unknown; snapshotAt?: number; extrasAt?: number;
   /** When a mailbox last answered (seconds): what is newer is asked for first. */

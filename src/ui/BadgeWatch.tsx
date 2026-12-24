@@ -4,9 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { api } from '@/data';
+import { api, listAccounts } from '@/data';
 import { badges, finest, readToken } from '@/lib/badges';
-import { badgeInput, getEarned, getRefined, pastDates, setEarned } from '@/lib/badgeState';
+import { badgeInput, dropOldDates, getRefined, oldDates, pastDates } from '@/lib/badgeState';
 import { t } from '@/lib/i18n';
 import { dress } from '@/lib/refine';
 import { useSession } from '@/lib/session';
@@ -15,13 +15,11 @@ import { useColors } from '.';
 // News stays until it is closed, also over a reload.
 let show: (lines: string[]) => void = () => {};
 const stored = async (): Promise<string[]> => JSON.parse((await AsyncStorage.getItem('badgeNews')) || '[]');
-// What this device has told about each badge, kept here only and never synced. The list of badges you
-// have travels between your devices, and one that is behind (one friend fewer, say) takes a badge away
-// there; this device would then find it again and call it new each time. So each badge is told once as
-// gained, and as lost only after that.
+// What this device has told each account about each badge, kept here only and never synced: once as gained,
+// and as lost only after that.
 type Told = Record<string, 'gained' | 'lost'>;
-const TOLD = 'badgeTold';
-const getTold = async (): Promise<Told | null> => JSON.parse((await AsyncStorage.getItem(TOLD)) || 'null');
+const TOLD = 'badgeTold:';
+const getTold = async (id: string): Promise<Told | null> => JSON.parse((await AsyncStorage.getItem(TOLD + id)) || 'null');
 async function tellBadgeNews(lines: string[]) {
   const all = [...(await stored()), ...lines].slice(-20);
   await AsyncStorage.setItem('badgeNews', JSON.stringify(all));
@@ -43,32 +41,44 @@ export function BadgeWatch() {
       if (document.hidden || busy) return;
       busy = true;
       try {
-        const { log, home, facts } = await badgeInput(me);
+        let input = await badgeInput(me);
+        // A new device may not have everything yet, and would note the wrong dates.
+        if (!Object.keys(input.kept.dates).length && !api.looked()) return;
+        const old = await oldDates();
+        // Reached with an earlier version, though what it was given for may be gone from this device by now.
+        // With several accounts nobody knows whose they are; then they only give the dates.
+        if (old && (await listAccounts()).length === 1) {
+          const { log, home, facts, kept } = input;
+          const lacking = badges(log, home, facts).filter((b) => old[b.icon] && !kept.dates[b.icon] && !kept.lost.includes(b.icon)).map((b) => [b.icon, old[b.icon]]);
+          if (lacking.length) {
+            await api.keepBadges(Object.fromEntries(lacking));
+            input = await badgeInput(me);
+          }
+        }
+        const { log, home, facts, kept } = input;
         const all = badges(log, home, facts);
         const have = all.filter((b) => b.have >= b.need);
         const icons = have.map((b) => b.icon);
-        const before = await getEarned();
-        const earned = before ? { ...before } : await pastDates(log, home, icons);
-        // Meanwhile another of your devices may have sent the real dates; the next look goes by them.
-        if (!before && (await getEarned())) return;
-        const gained = have.filter((b) => before && !before[b.icon]);
-        const lost = all.filter((b) => before?.[b.icon] && b.have < b.need);
-        for (const b of gained) earned[b.icon] = Date.now();
-        for (const b of lost) delete earned[b.icon];
-        // At first everything already earned counts as told.
-        const told: Told = (await getTold()) ?? Object.fromEntries(Object.keys(before ?? earned).map((icon) => [icon, 'gained' as const]));
-        const newly = gained.filter((b) => told[b.icon] !== 'gained');
-        const gone = lost.filter((b) => told[b.icon] === 'gained');
-        for (const b of newly) told[b.icon] = 'gained';
-        for (const b of gone) told[b.icon] = 'lost';
-        await AsyncStorage.setItem(TOLD, JSON.stringify(told));
-        if (!before || gained.length || lost.length) {
-          await setEarned(earned);
-          api.syncSettings().catch(console.warn);
+        const fresh = have.filter((b) => !kept.dates[b.icon]);
+        // At first everything already there counts as told.
+        const told: Told = (await getTold(me.id)) ?? Object.fromEntries([...icons, ...kept.lost].map((icon) => [icon, icons.includes(icon) ? 'gained' as const : 'lost' as const]));
+        const newly = fresh.filter((b) => told[b.icon] !== 'gained');
+        // Only what you deleted entries for, never because this device is behind or a friend has left.
+        const gone = all.filter((b) => b.have < b.need && kept.lost.includes(b.icon) && told[b.icon] === 'gained');
+        const earned = { ...kept.dates };
+        if (fresh.length) {
+          const now = Date.now();
+          const undated = fresh.filter((b) => !old?.[b.icon] && !newly.includes(b)).map((b) => b.icon);
+          const past = undated.length ? await pastDates(log, home, undated) : {};
+          const dates = Object.fromEntries(fresh.map((b) => [b.icon, old?.[b.icon] ?? past[b.icon] ?? now]));
+          await api.keepBadges(dates);
+          Object.assign(earned, dates);
         }
-        // What you wear has to hold now, whether or not this device saw you earn it. Not on the very
-        // first look, when a new device may not have everything yet.
-        const off = !!before && me.badges.some((icon) => !icon.startsWith('#') && !icons.includes(icon));
+        if (old) await dropOldDates();
+        for (const b of have) told[b.icon] = 'gained';
+        for (const b of gone) told[b.icon] = 'lost';
+        await AsyncStorage.setItem(TOLD + me.id, JSON.stringify(told));
+        const off = me.badges.some((icon) => !icon.startsWith('#') && !icons.includes(icon) && kept.lost.includes(icon));
         const worn = all.find((b) => b.icon === me.badges[0]);
         if (off) await api.setBadges([]);
         else if (worn && (readToken(me.badges)?.auto ?? me.badges.length === 1)) {
@@ -76,7 +86,7 @@ export function BadgeWatch() {
           // back only for a lost badge, not because this device is behind.
           const next = dress(all, worn, earned, await getRefined());
           const rarity = (list: string[]) => finest(list, icons)?.rarity ?? 0;
-          if (lost.length ? next.join() !== me.badges.join() : rarity(next) > rarity(me.badges)) await api.setBadges(next);
+          if (gone.length ? next.join() !== me.badges.join() : rarity(next) > rarity(me.badges)) await api.setBadges(next);
         }
         await api.setUnlocked(icons);
         const lines = [

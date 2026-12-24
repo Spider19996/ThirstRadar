@@ -42,7 +42,7 @@ export function Ranking({ log, friends }: { log: LogEntry[]; friends: Friend[] }
   const icon = SORTS.find(([name]) => name === sort)![1];
   const [mine, setMine] = useState(0);
   useEffect(() => {
-    getEarned().then((e) => setMine(Object.keys(e ?? {}).length));
+    getEarned().then((e) => setMine(Object.keys(e).length));
   }, []);
   const badged: Line[] = [{ id: 'me', name: t('Du'), amount: mine }, ...friends.map((f) => ({ id: f.id, name: f.name, amount: f.unlocked?.length ?? 0 }))]
     .map((l) => ({ ...l, value: `${l.amount}` }))

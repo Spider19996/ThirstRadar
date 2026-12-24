@@ -10,15 +10,17 @@ import type { Refined } from './refine';
 import { getBody, getDrinks, getHome, getSpots } from './prefs';
 
 export async function badgeInput(me: Profile) {
-  // The kept ones after the history: entries that make way in between must not look like lost badges.
   const [log, kept, friends, home, body, spots, scolds, hosted, drinks] = await Promise.all([api.history(), api.keptBadges(), api.friends(), getHome(), getBody(), getSpots(), api.scolds(), api.hosted(), getDrinks()]);
-  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && !f.id.startsWith('test')).length, scoldsGiven: scolds.given, scoldsGot: scolds.got, zimmermann: scolds.zimmermann, hosted, strong: strongOnes(drinks), kept };
-  return { log, home, facts };
+  const facts: Facts = { picture: !!me.avatar, body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && !f.id.startsWith('test')).length, scoldsGiven: scolds.given, scoldsGot: scolds.got, zimmermann: scolds.zimmermann, hosted, strong: strongOnes(drinks), kept: Object.keys(kept.dates) };
+  return { log, home, facts, kept };
 }
 
 export type Earned = Record<string, number>;
-export const getEarned = async (): Promise<Earned | null> => JSON.parse((await AsyncStorage.getItem('earned')) || 'null');
-export const setEarned = (e: Earned) => AsyncStorage.setItem('earned', JSON.stringify(e));
+/** Your badges and since when you have them. */
+export const getEarned = async (): Promise<Earned> => (await api.keptBadges()).dates;
+/** The dates as earlier versions kept them, for the device instead of the account. */
+export const oldDates = async (): Promise<Earned | null> => JSON.parse((await AsyncStorage.getItem('earned')) || 'null');
+export const dropOldDates = () => AsyncStorage.removeItem('earned');
 
 /** Effects bought with points. */
 export const getRefined = async (): Promise<Refined> => JSON.parse((await AsyncStorage.getItem('refined')) || '{}');

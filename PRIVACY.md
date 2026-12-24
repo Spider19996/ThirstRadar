@@ -5,13 +5,13 @@ advertising, no analytics and no tracking.
 
 ## What is kept on your device
 Everything below is kept in your browser's storage: the secret key, friend list, history (up to 4000
-entries; the badges you reached with older ones are remembered), phone numbers, home, your places, body data,
+entries), the badges you reached and when, phone numbers, home, your places, body data,
 your own drinks and glass sizes. It stays until you delete it, sign out or clear the site's data. Browsers may
 also clear it on their own after long disuse, so save your key.
 Home, body data and own drinks are removed individually in the app or by clearing the site's data.
 
 ## Your own devices
-Your history, the phone numbers you added, your home, your places, body data, your own drinks and glass sizes are also sent, encrypted to
+Your history, your badges and when you reached them, the phone numbers you added, your home, your places, body data, your own drinks and glass sizes are also sent, encrypted to
 yourself, over the relays, so that your other devices and a restored account have them. Full copies and
 deletions are kept up to 1 year, other changes 60 days. The counted drinks and the blood alcohol estimate stay on the device.
 Signing in another device by QR code sends your secret key, encrypted for that device only, over the

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How you feel, apart from any drink. It goes away by itself.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Mood as Feeling } from '@/data/types';
 import { t } from '@/lib/i18n';
 import { clock } from '@/lib/dates';
+import { onTourClose } from '@/lib/tour';
 import { useContentWidth } from '@/ui/layout';
 import { useData } from '@/lib/useData';
 import { Plus, T, useColors } from '.';
@@ -22,6 +23,7 @@ export function useMood(/** Called when the mood menu opens, so that the page ca
   const colors = useColors();
   const maxWidth = useContentWidth();
   const [open, setOpen] = useState(false);
+  useEffect(() => onTourClose(() => setOpen(false)), []);
   // Shown at once; sending it to your friends takes a moment.
   const [chosen, setChosen] = useState<{ emoji: string; until: number } | null>();
   const latest = useRef(0);

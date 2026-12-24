@@ -6,7 +6,7 @@ import type { Api } from '../types.ts';
 import { getPublicKey } from 'nostr-tools/pure';
 
 export function checkinsApi(o: Core) {
-  const { quiet, send, toMyDevices, tell, shareHistory, wake, act, read } = o;
+  const { quiet, deleteOwn, send, toMyDevices, tell, shareHistory, wake, act, read } = o;
   return {
     activeCheckins: () =>
       read((s) => {
@@ -63,7 +63,7 @@ export function checkinsApi(o: Core) {
         const c = s.checkins[key];
         await tell(sk, s, { t: 'end', id, retract: true }, [...friendPubkeys(s), me]);
         delete s.checkins[key];
-        s.log = s.log.filter((e) => e.key !== key);
+        await deleteOwn(s, key);
         await shareHistory(sk, s);
         // Replaces the notification that is on their screen by now.
         if (c) await wake(s, friendPubkeys(s), { kind: 'retract', from: me, name: s.name, drink: c.drink, at: Date.now() });

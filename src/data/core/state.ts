@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Changes to the stored state that need neither relays nor keys.
 import { HOUR, MAX_HOURS, random } from './consts.ts';
-import type { State } from './types.ts';
+import type { Kept, State } from './types.ts';
 import { NOTIFY_GROUPS, type Picture, type RsvpKind, type Checkin, type Position, type NotifyWishes } from '../types.ts';
 import { BADGE_ICONS } from '../../lib/badges.ts';
 import { clean } from '../../lib/badwords.ts';
@@ -35,6 +35,24 @@ export function countJoined(s: State, me: string) {
 
 /** Entries can be added for the past: the newest is the last, not the one added last. */
 export const inOrder = (s: State) => void s.log.sort((a, b) => a.at - b.at);
+
+/** Notes that a badge is yours since then, or with 0 that it no longer is. */
+export function note(s: State, icon: string, since: number) {
+  s.kept ??= {};
+  // Later than the last note, also where the clock of another device was ahead.
+  s.kept[icon] = [Math.max(Date.now(), (s.kept[icon]?.[0] ?? 0) + 1), since];
+}
+/** What another of your devices noted. In whatever order the notes arrive, all devices agree on which badges are yours. */
+export function takeKept(s: State, list: [icon: string, ...Kept][]) {
+  s.kept ??= {};
+  for (const [icon, noted, since] of list) {
+    if (!BADGE_ICONS.has(icon) || !Number.isFinite(noted) || !Number.isFinite(since)) continue;
+    const mine = s.kept[icon];
+    const later: Kept = mine && mine[0] >= noted ? mine : [noted, since];
+    // Both have it: since the earlier day.
+    s.kept[icon] = mine?.[1] && since && later[1] ? [later[0], Math.min(mine[1], since)] : later;
+  }
+}
 
 /** A yes makes them one of the party, a no stays visible to them only. */
 export function decided(c: Checkin | undefined, user: string, name: string, ok: boolean, at: number) {

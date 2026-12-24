@@ -3,8 +3,8 @@
 import { HOUR, MAX_HOURS, CHANGES_TTL, COPY_TTL, ROOM, MAX_LOG, KEEP_LOG } from './consts.ts';
 import type { Options, Saved, Outbox } from './context.ts';
 import { pack } from './pack.ts';
-import { wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, sharesHistory, tagOf } from './state.ts';
-import type { Body, Shared, State } from './types.ts';
+import { note, wishes, emojiOf, POST_TTL, POSTS_PER_MESSAGE, friendPubkeys, sharesHistory, tagOf } from './state.ts';
+import type { Body, Kept, Shared, State } from './types.ts';
 import type { PushNote } from '../push.ts';
 import { groupOf, type LogEntry } from '../types.ts';
 import { badges as badgesFor } from '../../lib/badges.ts';
@@ -44,11 +44,20 @@ export function createOutgoing(o: Options & Saved & Outbox) {
 
   /** The diary as your other devices know it, to send only what changed. What is stored has been sent to them. */
   const known = new WeakMap<State, Map<string, string>>();
+  /** The same for the badges. */
+  const knownKept = new WeakMap<State, Record<string, Kept>>();
   const written = (log: LogEntry[]) => new Map(log.map((e) => [e.key, JSON.stringify(e)]));
   async function loadToChange() {
     const s = await load();
     known.set(s, written(s.log));
+    knownKept.set(s, { ...s.kept });
     return s;
+  }
+  const keptList = (s: State) => Object.entries(s.kept ?? {}).map(([icon, k]): [string, ...Kept] => [icon, ...k]);
+  /** What came from another device need not go back. */
+  function heardKept(s: State, list: [icon: string, ...Kept][]) {
+    const theirs = knownKept.get(s);
+    if (theirs) for (const [icon] of list) if (s.kept?.[icon]) theirs[icon] = s.kept[icon];
   }
   /** Your other devices have these already, or no longer have them. */
   function heard(s: State, entries: LogEntry[], gone: Iterable<string> = []) {
@@ -57,36 +66,48 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     for (const key of gone) theirs?.delete(key);
   }
 
-  /** Once there are too many entries the oldest make way, but the badges they gave you stay. */
-  async function shorten(sk: Uint8Array, s: State) {
-    if (s.log.length <= MAX_LOG) return;
+  /** The badges a log gives by itself. */
+  async function reached(log: LogEntry[], at = Date.now()) {
     const facts = await badgeFacts?.();
-    const reached = (log: LogEntry[]) =>
-      badgesFor(log, facts?.home, { picture: false, body: false, home: false, spots: 0, friends: 0, strong: facts?.strong }).filter((b) => b.have >= b.need).map((b) => b.icon);
-    const all = reached(s.log);
+    return badgesFor(log, facts?.home, { picture: false, body: false, home: false, spots: 0, friends: 0, strong: facts?.strong }, at).filter((b) => b.have >= b.need).map((b) => b.icon);
+  }
+
+  /** You delete an entry yourself: the only way to lose a badge, and only one that needed it. */
+  async function deleteOwn(s: State, key: string) {
+    const left = s.log.filter((e) => e.key !== key);
+    if (left.length === s.log.length) return;
+    const now = Date.now();
+    const still = new Set(await reached(left, now));
+    for (const icon of await reached(s.log, now)) if (!still.has(icon)) note(s, icon, 0);
+    s.log = left;
+  }
+
+  /** Once there are too many entries the oldest make way, but the badges they gave you stay. */
+  async function shorten(s: State) {
+    if (s.log.length <= MAX_LOG) return;
+    for (const icon of await reached(s.log)) if (!s.kept?.[icon]?.[1]) note(s, icon, Date.now());
     // Every device does this by itself: they are not told that you deleted something.
     heard(s, [], s.log.splice(0, s.log.length - KEEP_LOG).map((e) => e.key));
-    const still = [...reached(s.log), ...(s.kept ?? [])];
-    const lost = all.filter((icon) => !still.includes(icon));
-    if (!lost.length) return;
-    s.kept = [...(s.kept ?? []), ...lost];
-    await toMyDevices(sk, s, { t: 'diary', kept: s.kept }, COPY_TTL);
   }
 
   /** Sends what changed in the diary since last time. */
   async function syncLog(sk: Uint8Array, s: State) {
-    await shorten(sk, s);
+    await shorten(s);
     const before = known.get(s);
     const after = written(s.log);
     await inParts(sk, s, s.log.filter((e) => before?.get(e.key) !== after.get(e.key)), (log) => ({ t: 'sync', log }));
     // As long as the full copies that still have them: one that is read later must not bring them back.
     await inParts(sk, s, [...(before?.keys() ?? [])].filter((key) => !after.has(key)), (removed) => ({ t: 'sync', removed, meant: true }), COPY_TTL);
     known.set(s, after);
+    // After the entries: a badge you lost must not be found again in those just deleted.
+    const had = knownKept.get(s);
+    await inParts(sk, s, keptList(s).filter(([icon, ...k]) => had?.[icon]?.join() !== k.join()), (kept) => ({ t: 'diary', kept }), COPY_TTL);
+    knownKept.set(s, { ...s.kept });
   }
 
   /** Everything at once, for a device that joins later. */
   async function snapshot(sk: Uint8Array, s: State) {
-    if (s.kept?.length) await toMyDevices(sk, s, { t: 'diary', kept: s.kept }, COPY_TTL);
+    await inParts(sk, s, keptList(s), (kept) => ({ t: 'diary', kept }), COPY_TTL);
     await inParts(sk, s, s.log, (log) => ({ t: 'diary', log: pack(log) }), COPY_TTL);
     const own = (await extras?.get()) || undefined;
     await toMyDevices(sk, s, { t: 'sync', phones: s.phones, extras: own }, COPY_TTL);
@@ -225,5 +246,5 @@ export function createOutgoing(o: Options & Saved & Outbox) {
     await backUp(sk, s);
   }
 
-  return { toMyDevices, loadToChange, heard, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
+  return { toMyDevices, loadToChange, heard, heardKept, reached, deleteOwn, syncLog, snapshot, backUp, tell, shareHistory, wake, remind, tellWishes, introduce, drop };
 }

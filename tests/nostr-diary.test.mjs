@@ -5,6 +5,7 @@ import { after, beforeEach, test } from 'node:test';
 import { decode } from 'nostr-tools/nip19';
 import { getPublicKey } from 'nostr-tools/pure';
 import { pack, unpack } from '../src/data/core/pack.ts';
+import { takeKept } from '../src/data/core/state.ts';
 import { wrap } from '../src/data/core/wire.ts';
 import { createNostrApi } from '../src/data/nostr.ts';
 import { badges } from '../src/lib/badges.ts';
@@ -49,7 +50,7 @@ const restored = async (api) => {
   await other.restoreAccount(await api.backupKey());
   return other;
 };
-const badgesOf = async (api) => badges(await api.history(), null, { picture: false, body: false, home: false, spots: 0, friends: 0, strong: [OWN_BEER], kept: await api.keptBadges() });
+const badgesOf = async (api) => badges(await api.history(), null, { picture: false, body: false, home: false, spots: 0, friends: 0, strong: [OWN_BEER], kept: Object.keys((await api.keptBadges()).dates) });
 const have = async (api, icon) => (await badgesOf(api)).find((b) => b.icon === icon).have;
 const reached = (list) => list.filter((b) => b.have >= b.need).map((b) => b.icon);
 const keys = (log) => log.map((e) => e.key);
@@ -105,6 +106,86 @@ test('a badge stays when the entries it was given for make way for newer ones', 
   const late = await restored(api);
   assert.deepEqual(await late.history(), left);
   assert.deepEqual(await lost(late), []);
+});
+
+/** Two weeks in a row, one drink a day. */
+const fortnight = () => tenADay(daysFrom(0, 14)).filter((e) => e.key.endsWith('-0'));
+const STREAK = '🦾';
+const keepAll = async (api) => api.keepBadges(Object.fromEntries(reached(await badgesOf(api)).map((icon) => [icon, 1000])));
+
+test('a badge stays yours when what it was given for is gone, on all devices and on a new one', async () => {
+  const { api, change } = await drinker(fortnight());
+  // Friends, places, scolds: not in the log, and not on every device.
+  await api.keepBadges({ '🧭': 2000 });
+  await keepAll(api);
+  const { dates } = await api.keptBadges();
+  assert.equal(dates['🧭'], 2000);
+  assert.equal(dates[STREAK], 1000);
+  const other = await restored(api);
+  assert.deepEqual((await other.keptBadges()).dates, dates);
+
+  // Lost without you deleting anything.
+  await change({ log: [] });
+  assert.ok(reached(await badgesOf(api)).includes(STREAK));
+  // Later days do not replace the first one, and asking again sends nothing.
+  const sent = relay.events.length;
+  await api.keepBadges({ [STREAK]: 5000 });
+  assert.equal((await api.keptBadges()).dates[STREAK], 1000);
+  assert.equal(relay.events.length, sent);
+
+  // With the monthly copy alone, once the single messages have expired.
+  relay.events.length = 0;
+  await change({ snapshotAt: 0 });
+  await api.history();
+  assert.deepEqual((await (await restored(api)).keptBadges()).dates, dates);
+});
+
+test('only deleting an entry a badge needs takes it away, everywhere, until it is reached again', async () => {
+  const log = fortnight();
+  const { api } = await drinker(log);
+  await api.keepBadges({ '🧭': 2000 });
+  await keepAll(api);
+  const other = await restored(api);
+  assert.ok((await other.keptBadges()).dates[STREAK]);
+
+  // Changing one costs nothing.
+  await api.editEntry(log[5].key, { drink: 'Wasser', at: log[4].at + 60_000, with: [] });
+  assert.ok((await api.keptBadges()).dates[STREAK]);
+  await api.editEntry(log[5].key, { drink: 'Bier', at: log[5].at, with: [] });
+
+  await api.deleteEntry(log[5].key);
+  for (const device of [api, other, await restored(api)]) {
+    const { dates, lost } = await device.keptBadges();
+    assert.ok(lost.includes(STREAK));
+    assert.ok(!dates[STREAK]);
+    // What has nothing to do with the entry stays.
+    assert.equal(dates['🧭'], 2000);
+    assert.ok(!reached(await badgesOf(device)).includes(STREAK));
+  }
+  // A device that looked before the deletion cannot bring it back.
+  await other.keepBadges({ [STREAK]: 1000 });
+  assert.ok(!(await api.keptBadges()).dates[STREAK]);
+
+  await api.addEntry({ drink: 'Bier', at: log[5].at, with: [] });
+  await api.keepBadges({ [STREAK]: 3000 });
+  assert.equal((await other.keptBadges()).dates[STREAK], 3000);
+});
+
+test('notes about badges settle in any order on whether you have them', () => {
+  const notes = [['🦾', 10, 500], ['🦾', 20, 0], ['🦾', 30, 700]];
+  const after = (order) => {
+    const s = {};
+    for (const i of order) takeKept(s, [notes[i]]);
+    return s.kept['🦾'];
+  };
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const [noted, since] = after(order);
+    assert.ok(noted === 30 && since > 0, String(order));
+  }
+  for (const order of [[0, 1], [1, 0]]) assert.deepEqual(after(order), [20, 0]);
+  const s = {};
+  takeKept(s, [['nonsense', 1, 1], ['🦾', 'x', 1], '🦾']);
+  assert.deepEqual(s.kept, {});
 });
 
 test('a device that still keeps 500 entries does not delete the older ones on the others', async () => {

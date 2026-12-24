@@ -20,6 +20,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Willkommen bei DurstRadar! Hier siehst du, welche Freunde gerade etwas trinken und wo. Wenn du selbst etwas trinkst, sagst du ganz unten Bescheid.' },
     { text: 'Der breite Knopf unten sagt deinen Freunden Bescheid. Sie sehen dann ein paar Stunden lang dein Getränk und deinen Ort. Zur Bestätigung springt dein Getränk kurz auf.', target: 'tour-checkin', look: true },
     { text: 'Tippe auf den Pfeil: Dort wählst du ein anderes Getränk, die Größe und den Ort.', target: 'tour-more' },
+    { text: 'Oben wählst du Getränk und Größe, darunter den Ort. Mit „Weiter“ geht die Auswahl wieder zu.' },
     { text: 'Tippe auf das Gesicht: Du zeigst deinen Freunden, wie es dir gerade geht.', target: 'tour-mood' },
     { text: 'Sind Freunde unterwegs, erscheinen sie hier als Karten. Du kannst „Prost“ sagen (mit dem Pfeil daneben auch mit einem anderen Emoji) oder fragen, ob du mitkommen darfst. Deine eigene Runde schickst du mit „Status teilen“ weiter. Wer zusammen unterwegs ist, hat dafür gemeinsame Buttons für alle. Für die Abzeichen zählt ihr erst als zusammen, wenn beide am selben Ort ein Getränk eingetragen haben.', target: 'tour-tab-now-now', look: true },
     { text: 'Tippe auf „Verabredungen“: Dort planst du etwas mit Uhrzeit.', target: 'tour-tab-now-plans' },
@@ -121,6 +122,8 @@ export function Tour() {
   const index = at.page === page && at.epoch === epoch ? at.index : 0;
   const setIndex = (i: number) => setAt({ page, index: i, epoch });
   const [found, setRect] = useState<DOMRect | null>(null);
+  // The control to tap has not been there for a while: then the note's own button leads on, or nobody could.
+  const [missing, setMissing] = useState(false);
   const [boxH, setBoxH] = useState(180);
   // The note goes where nothing is: the middle of a gap between the texts and buttons, if one is big enough.
   const [gap, setGap] = useState<number | null>(null);
@@ -184,11 +187,13 @@ export function Tour() {
   useEffect(() => {
     if (!step?.target) return;
     const find = () => visible(step.target ?? '')?.getBoundingClientRect() ?? null;
-    const measure = () => setRect((old) => {
+    let misses = 0;
+    const measure = () => {
       const now = find();
-      if (now && now.width === 0 && now.height === 0) return null;
-      return old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now;
-    });
+      misses = now ? 0 : misses + 1;
+      setMissing(misses >= 8);
+      setRect((old) => (old && now && old.x === now.x && old.y === now.y && old.width === now.width && old.height === now.height ? old : now));
+    };
     // A control outside the screen is scrolled into view first.
     const first = setTimeout(() => {
       const el = visible(step.target ?? '');
@@ -238,10 +243,10 @@ export function Tour() {
           <View style={{ flex: 1 }}>
             <Button small title={t('Tutorial beenden')} secondary onPress={() => (closeTourMenus(), setTourOff(true))} />
           </View>
-          {/* A step that asks for a tap cannot be skipped: the control has to be tapped, or the tour ended. */}
+          {/* A step that asks for a tap cannot be skipped as long as the control is there: it has to be tapped, or the tour ended. */}
           {/* The other half stays empty then, so that "end" is always the same size. */}
           <View style={{ flex: 1 }}>
-            {(!step.target || step.look) && <Button small title={last ? t('Fertig') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />}
+            {(!step.target || step.look || missing) && <Button small title={last ? t('Fertig') : t('Weiter')} onPress={() => (closeTourMenus(), next())} />}
           </View>
         </View>
       </View>

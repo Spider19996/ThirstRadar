@@ -123,7 +123,7 @@ export default function Home() {
     lastPosition().then((seen) => (seen ? setBlind(false) : currentPosition().then(() => setBlind(false), () => setBlind(true))));
   }, [more]);
   useEffect(() => {
-    getEarned().then((e) => setEarned(Object.keys(e ?? {})));
+    getEarned().then((e) => setEarned(Object.keys(e)));
   }, [loaded]);
   // The tour opens this menu when it points at the arrow; its own buttons close it again.
   useEffect(() => onTourClose(() => setMore(false)), []);

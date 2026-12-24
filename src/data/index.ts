@@ -23,7 +23,7 @@ const local = (name: string): Store => ({
 });
 
 // Home, places, own drinks, glass sizes and body data, which your other devices should have too.
-const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'earned', 'pinnedBadges', 'refined', 'tour', 'visitHours'];
+const SYNCED = ['home', 'drinks', 'spots', 'sizes', 'abvs', 'body', 'pinnedBadges', 'refined', 'tour', 'visitHours'];
 const extras: Store = {
   get: async () => {
     const values = await Promise.all(SYNCED.map(async (name) => [name, await AsyncStorage.getItem(name)]));
@@ -35,7 +35,8 @@ const extras: Store = {
     // A device that is behind must not undo what was paid for elsewhere.
     const own = await AsyncStorage.getItem('refined');
     if (own && values.refined) values.refined = JSON.stringify(mergeRefined(JSON.parse(own), JSON.parse(values.refined)));
-    for (const name of SYNCED) if (values[name]) await AsyncStorage.setItem(name, values[name]);
+    // Earlier versions kept the dates of the badges here; they are only needed until the account has its own.
+    for (const name of [...SYNCED, 'earned']) if (values[name]) await AsyncStorage.setItem(name, values[name]);
     // The tutorial is shown once per account, so its progress comes along.
     if (values.tour) await loadTour();
   },
