@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { api } from '@/data';
 import type { Position } from '@/data/types';
 import { t } from '@/lib/i18n';
-import { subscribe, webPushAllowed, webPushPossible } from './webPush';
+import { subscribe, tellPushAllowed, webPushAllowed, webPushPossible } from './webPush';
 
 /** Tells friends where to ring, if notifications are already allowed. */
 export async function registerForPush() {
@@ -16,6 +16,7 @@ export async function registerForPush() {
 export async function askForNotifications() {
   if (!webPushPossible() || (await Notification.requestPermission()) !== 'granted')
     throw new Error(t('Benachrichtigungen sind in den Einstellungen gesperrt.'));
+  tellPushAllowed();
   await registerForPush();
 }
 

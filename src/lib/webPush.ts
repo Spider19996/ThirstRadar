@@ -9,6 +9,14 @@ const base = process.env.EXPO_BASE_URL ?? '';
 export const webPushPossible = () => !!vapid && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const webPushAllowed = () => webPushPossible() && Notification.permission === 'granted';
 
+const allowed = new Set<() => void>();
+/** Calls back once notifications have been allowed in the app; returns how to stop. */
+export const onPushAllowed = (l: () => void) => {
+  allowed.add(l);
+  return () => void allowed.delete(l);
+};
+export const tellPushAllowed = () => allowed.forEach((l) => l());
+
 const bytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** The address friends ring, once permission is given. */

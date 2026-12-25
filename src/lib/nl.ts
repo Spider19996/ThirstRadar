@@ -553,6 +553,7 @@ export const nl: Record<string, string> = {
   'Auf dem iPhone: in Safari auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. Nur so kommen Benachrichtigungen an.': 'Op iPhone: tik in Safari op “Deel” en dan op “Zet op beginscherm”. Alleen dan komen meldingen binnen.',
   'Erfahre sofort, wenn Freunde unterwegs sind.': 'Weet meteen wanneer vrienden uit zijn.',
   'Benachrichtigungen erlauben': 'Meldingen toestaan',
+  '🔕 Benachrichtigungen sind aus: zum Erlauben tippen': '🔕 Meldingen staan uit: tik om ze toe te staan',
   'Modus': 'Modus',
   'Hell': 'Licht',
   'Dunkel': 'Donker',

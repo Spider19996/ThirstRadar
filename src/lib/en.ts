@@ -553,6 +553,7 @@ export const en: Record<string, string> = {
   'Auf dem iPhone: in Safari auf „Teilen“ und dann „Zum Home-Bildschirm“ tippen. Nur so kommen Benachrichtigungen an.': 'On iPhone: in Safari tap “Share”, then “Add to Home Screen”. Only then do notifications arrive.',
   'Erfahre sofort, wenn Freunde unterwegs sind.': 'Know right away when friends are out.',
   'Benachrichtigungen erlauben': 'Allow notifications',
+  '🔕 Benachrichtigungen sind aus: zum Erlauben tippen': '🔕 Notifications are off: tap to allow',
   'Modus': 'Mode',
   'Hell': 'Light',
   'Dunkel': 'Dark',

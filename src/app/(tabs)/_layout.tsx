@@ -7,6 +7,7 @@ import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { useColors } from '@/ui';
 import { useTestMode } from '@/lib/devMode';
 import { useView, VIEWS } from '@/lib/views';
+import { NotifyStrip } from '@/ui/InstallHint';
 import { useWide } from '@/ui/layout';
 import { Sidebar } from '@/ui/Sidebar';
 import { Tour } from '@/ui/Tour';
@@ -46,6 +47,7 @@ export default function TabsLayout() {
       {testing && (
         <Text style={{ backgroundColor: '#ef4444', color: '#fff', textAlign: 'center', fontWeight: '700', padding: 4 }}>{t('🛠️ Testmodus aktiv: Freunde sehen nichts')}</Text>
       )}
+      <NotifyStrip />
     <Tabs tabBar={wide ? (props) => <Sidebar {...props} /> : undefined} screenOptions={{
       tabBarActiveTintColor: c.text,
       headerTitleAlign: 'center',
