@@ -117,7 +117,7 @@ function words(note, lang) {
   const name = note.name || x.someone;
   const place = note.place || (note.spot ? x.map : '');
   const f = (text, more = {}) => fill(text, { name, drink, time, ...more });
-  if (note.kind === 'checkin') return { title: f(x.checkin), body: [place && `📍 ${place.replace(/^bei\s+/i, '')}`, f(x.since)].filter(Boolean).join(' · ') };
+  if (note.kind === 'checkin') return { title: f(x.checkin), body: [place && `📍 ${place}`, f(x.since)].filter(Boolean).join(' · ') };
   if (note.kind === 'retract') return { title: f(x.retract), body: drink };
   if (note.kind === 'meetup') return { title: f(x.meetup, { drink: note.drink }), body: [day(), place].filter(Boolean).join(' · ') };
   if (note.kind === 'meetupEdit') return { title: f(x.edit, { drink: note.drink }), body: [day(), place].filter(Boolean).join(' · ') };
