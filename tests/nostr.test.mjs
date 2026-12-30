@@ -270,7 +270,7 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= MAX_LOG);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 50 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, wears: true, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 50 });
   const drunk = drinking();
   assert.ok(drunk.length <= MAX_LOG, `${drunk.length}`);
   // Half a year in a row, for the longest streak.

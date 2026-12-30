@@ -87,7 +87,7 @@ const advent = (d: Date) => {
 type Row = [Level, string, string, string, number, number];
 
 /** What is filled in; badges for it only count when this is given. */
-export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[]; /** Reached with entries that the log no longer has. */ kept?: string[] };
+export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; wears?: boolean; scoldsGiven?: number; scoldsGot?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[]; /** Reached with entries that the log no longer has. */ kept?: string[] };
 
 export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, now = Date.now()): Badge[] {
   const filled = facts ? [facts.picture, facts.body, facts.home, facts.spots > 0, facts.friends > 0].map(Number) : [0, 0, 0, 0, 0];
@@ -767,7 +767,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Leicht', '🏷️', 'Ortssammler', '3 eigene Orte unter „Meine Orte“ angelegt', facts?.spots ?? 0, 3],
       ['Mittel', '🗾', 'Reviermarkierer', '5 eigene Orte unter „Meine Orte“ angelegt', facts?.spots ?? 0, 5],
       ['Leicht', '📒', 'Telefonliste', '3 Freunde in deiner Liste', facts?.friends ?? 0, 3],
-      ['Mittel', '📮', 'Brieffreund', '10 Freunde in deiner Liste', facts?.friends ?? 0, 10],
+      ['Leicht', '📿', 'Schmuckstück', 'Ein Abzeichen am Namen getragen', facts?.wears ? 1 : 0, 1],
     ],
     'Tadel': [
       ['Leicht', '🫥', 'Zimmermann-Sockenschleicher', '1-mal ohne ein Wort abgehauen (ein Freund meldet es, zählt einmal am Tag)', facts?.zimmermann ?? 0, 1],
