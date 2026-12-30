@@ -59,7 +59,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Tippe auf 📍 Karte: Dort siehst du alle Einträge mit Ort auf der Karte.', target: 'tour-tab-history-Karte' },
   ],
   '/history#Karte': [
-    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um dich hinführen zu lassen.' },
+    { text: 'Hier siehst du alle Einträge mit Ort auf der Karte. Tippe auf einen Pin, um zu sehen, was du dort hattest, oder dich hinführen zu lassen. Oben wählst du den Zeitraum.' },
     { text: 'Tippe auf 🏆 Rangliste: Dort siehst du, mit wem du wie oft unterwegs warst.', target: 'tour-tab-history-Rangliste' },
   ],
   '/history#Rangliste': [

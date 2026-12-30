@@ -11,7 +11,7 @@ import { dateTime } from '@/lib/dates';
 import { setSubpage } from '@/lib/tour';
 import { useView } from '@/lib/views';
 import { useData } from '@/lib/useData';
-import { confirm, Screen, T, useColors } from '@/ui';
+import { confirm, Screen, useColors } from '@/ui';
 import { Badges } from '@/ui/Badges';
 import { BottomTabs } from '@/ui/BottomTabs';
 import { DrinkMap } from '@/ui/DrinkMap';
@@ -53,11 +53,6 @@ export default function History() {
   if (view === 'Karte') {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {!entries.some((e) => e.position) && (
-          <View style={{ padding: 12 }}>
-            <T dim>{t('Noch kein Eintrag mit Ort.')}</T>
-          </View>
-        )}
         <View testID="tour-map" style={{ flex: 1 }}>
           <DrinkMap entries={entries} />
         </View>

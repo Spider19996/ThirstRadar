@@ -46,6 +46,7 @@ In German it is called **DurstRadar**.
 ### 🗺️ Map and history
 - Street, satellite and terrain, one pin per friend, and navigation to them
 - A history you can add to and edit, shared with friends unless you switch that off
+- A map of your history: nearby drinks gather into one pin, tap it for details, filter by period
 - Your own drinks and glass sizes, and a private, rough blood alcohol estimate
 
 ### 🏅 Badges and rankings

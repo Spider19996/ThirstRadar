@@ -15,7 +15,6 @@ const BASE: Record<string, number> = { Leicht: 0, Mittel: 2, Schwer: 4 };
 const TOP: Record<string, number> = { Leicht: 1, Mittel: 3, Schwer: 6 };
 
 const WORDS = /\b(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)(mal)?\b/gi;
-/** Goals that differ only in the number are levels of one series. */
 /** Small groups are shown together, so that no menu looks empty. */
 const MERGED: Record<string, string> = {
   'Gemeinsam': 'Freunde', 'Tadel': 'Freunde',
@@ -24,8 +23,28 @@ const MERGED: Record<string, string> = {
   'Pausen': 'Zeiten und Pausen', 'Tageszeit': 'Zeiten und Pausen', 'Serien': 'Zeiten und Pausen',
 };
 
-const seriesOf = (category: string, goal: string, need: number) =>
-  `${category}|${goal.replace(/, eigene zählen mit/, '').replace(new RegExp(`\\b${need}(?![\\d:.])(-mal)?`, 'g'), '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
+/** First and last levels that are worded differently, with the wording of the series they belong to. */
+const WORDED: Record<string, string> = {
+  'Den ersten Freund hinzugefügt': '# Freunde in deiner Liste',
+  'Einen eigenen Ort unter „Meine Orte“ angelegt': '# eigene Orte unter „Meine Orte“ angelegt',
+  'Ein Treffen bei dir zu Hause': 'An # Tagen Freunde bei dir zu Hause getroffen',
+  'An einem Tag „Kaffee“ eingetragen': 'An # Tagen „Kaffee“ eingetragen',
+  'An 1 Tag etwas Alkoholfreies eingetragen (Kaffee zählt nicht)': 'An # Tagen etwas Alkoholfreies eingetragen (Kaffee zählt nicht)',
+  'An einem Tag neben einem anderen Getränk auch Wasser eingetragen': 'An # Tagen neben einem anderen Getränk auch Wasser eingetragen',
+  'Ein Treffen, bei dem du nur Alkoholfreies hattest (Kaffee zählt nicht)': 'An # Tagen bei Treffen nur Alkoholfreies gehabt (Kaffee zählt nicht)',
+  'Einmal „Dein Bier wartet“ gesagt': '# „Dein Bier wartet“ gesagt (je Freund zählt einmal am Tag)',
+  'Seit einem Jahr dabei: 365 Tage nach deinem ersten Eintrag': 'Seit # Tagen dabei',
+  'Jeden Wochentag mindestens ein Treffen, egal in welcher Woche, Pausen sind erlaubt': 'Treffen an # verschiedenen Wochentagen',
+  'In jedem der zwölf Monate ein Treffen, egal in welchem Jahr': 'Treffen in # verschiedenen Monaten',
+};
+
+/** Goals that differ only in the number are levels of one series. */
+const seriesOf = (category: string, goal: string, need: number) => {
+  // "A meetup with Pils" is the first step towards "Pils on 5 days".
+  const first = goal.match(/^Ein Treffen, bei dem du (?!nur )(.+?) eingetragen hast( \(Kaffee zählt nicht\))?$/);
+  const text = WORDED[goal] ?? (first ? `An # Tagen ${first[1]} bei einem Treffen eingetragen${first[2] ?? ''}` : goal);
+  return `${category}|${text.replace(/, eigene zählen mit/, '').replace(new RegExp(`\\b${need}(?![\\d:.]| km oder mehr)(-mal)?`, 'g'), '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
+};
 
 const WITH_ALCOHOL = new Set(BASE_DRINKS.filter((d) => d.abv > 0).map((d) => d.name));
 

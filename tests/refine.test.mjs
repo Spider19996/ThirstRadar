@@ -133,3 +133,8 @@ test('devices keep what either of them paid for', () => {
   assert.deepEqual(mergeRefined({ a: { to: 5, paid: 105 }, b: { to: 3, paid: 15 } }, { a: { to: 3, paid: 15 }, c: { to: 4, paid: 45 } }),
     { a: { to: 5, paid: 105 }, b: { to: 3, paid: 15 }, c: { to: 4, paid: 45 } });
 });
+
+test('a first or last level worded differently still belongs to its series', () => {
+  const of = (title) => none.find((b) => b.title === title).series;
+  for (const [a, b] of [['Hopfenschnupperer', 'Pilskenner'], ['Erfrischt', 'Wasserträger'], ['Jubilar', 'Eingewöhnt'], ['Herein!', 'Türsteher'], ['Brieffreund', 'Kontaktknüpfer'], ['Tourneestar', 'Wanderschuh'], ['Ausflügler', 'Kapitän']]) assert.equal(of(a), of(b), a);
+});

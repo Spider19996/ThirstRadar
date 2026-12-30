@@ -28,22 +28,23 @@ export const rememberedHidden = (): string[] => {
   }
 };
 
-/** `switches`: everything on the map can be shown and hidden one by one. `own`: your places, with a button of their own. `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
+/** `log`: many entries at once, drawn together by how close they are on screen; a tap opens a card. `switches`: everything on the map can be shown and hidden one by one. `own`: your places, with a button of their own. `pick`: a tap on the map chooses a spot. `navigate`: a tap on a marker reports its position. */
 export function mapHtml(
   markers: Marker[],
   focus?: Marker,
-  { pick = false, navigate = false, me, pin = false, own = [], switches = false }: { pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number }; pin?: boolean; own?: { lat: number; lng: number; name: string; icon: string; home?: boolean }[]; switches?: boolean } = {},
+  { pick = false, navigate = false, me, pin = false, own = [], switches = false, log = false }: { log?: boolean; pick?: boolean; navigate?: boolean; me?: { lat: number; lng: number }; pin?: boolean; own?: { lat: number; lng: number; name: string; icon: string; home?: boolean }[]; switches?: boolean } = {},
 ) {
   // Names and places come from other people: keep them out of the markup and insert them as text.
-  const data = JSON.stringify(groupMarkers(markers)).replace(/</g, '\\u003c');
+  const data = JSON.stringify(log ? markers : groupMarkers(markers)).replace(/</g, '\\u003c');
   const c = palette;
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 ${LEAFLET_HERE}
-<style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;min-width:18px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
+<style>html,body,#map{height:100%;margin:0}.pin{font-size:30px;line-height:36px;text-align:center}.pin i{position:absolute;top:-4px;right:-6px;box-sizing:border-box;min-width:18px;padding:0 4px;border-radius:9px;background:#231c0a;color:#fff;font:bold 12px/18px sans-serif}.leaflet-tooltip{white-space:pre}</style>
 <style>#find{position:absolute;bottom:26px;left:8px;right:8px;z-index:1000;font:15px sans-serif}#find .bar{display:flex;gap:6px}#find input{box-sizing:border-box;flex:1;min-width:0;padding:10px 12px;border:2px solid ${c.accent};border-radius:12px;font-size:16px;background:${c.card};color:${c.text}}#find button{border:0;border-radius:12px;background:${c.accent};color:${c.onAccent};font-size:18px;padding:0 14px}.ok{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#hits{margin:0 0 4px;padding:0;max-height:40vh;overflow:auto;list-style:none;background:${c.card};color:${c.text};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#hits li{padding:10px 12px;border-top:1px solid #0002;cursor:pointer}#hits li:first-child{border-top:0}.leaflet-bar a,.leaflet-bar a:hover,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip,.leaflet-container .leaflet-control-attribution,.leaflet-control-attribution a{background:${c.card};color:${c.text};border-color:${c.bg}}.leaflet-tooltip-top:before{border-top-color:${c.card}}.leaflet-tooltip-bottom:before{border-bottom-color:${c.card}}.leaflet-bar a.leaflet-disabled,.leaflet-bar a.leaflet-disabled:hover{background:${c.card};color:${c.dim}}.leaflet-bar a.places{font-size:16px}.leaflet-bar a.places.off{filter:grayscale(1);color:${c.dim}}.leaflet-bar a.places.off span{opacity:.4}.nonames .leaflet-tooltip{display:none}.leaflet-left .leaflet-control-scale{margin:0}.leaflet-control-scale-line{box-sizing:border-box;padding:0 5px;border:0;border-bottom:2px solid ${c.accent};background:${c.card};color:${c.text};font:12px/16px sans-serif;text-align:center;text-shadow:none}.leaflet-control-layers label{font:15px/28px sans-serif}.leaflet-control-layers input{accent-color:${c.accent}}</style>
-</head><body><div id="find"><ul id="hits"></ul><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div></div><div id="map"></div><script>
+<style>#card{position:absolute;bottom:8px;left:8px;right:8px;z-index:1100;box-sizing:border-box;max-height:70%;overflow:auto;padding:12px;border-radius:14px;background:${c.card};color:${c.text};box-shadow:0 2px 10px #0006;font:15px sans-serif}#card[hidden]{display:none}#card .head{display:flex;align-items:center;gap:8px;font-weight:bold;font-size:17px}#card .head span{flex:1}#card .icons{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:18px}#card .when{color:${c.dim};font-size:13px}#card ul{margin:8px 0 0;padding:0;list-style:none}#card li{padding:6px 0;border-top:1px solid #8884}#card .row{display:flex;gap:8px;margin-top:10px}#card button{border:0;border-radius:10px;background:${c.accent};color:${c.onAccent};font:bold 15px sans-serif;padding:10px}#card .row button{flex:1}#card .head button{background:none;color:${c.dim};padding:0 4px;font-size:20px}</style>
+</head><body><div id="find"><ul id="hits"></ul><div class="bar"><input id="q" type="search" enterkeyhint="search" placeholder="${t('Ort oder Adresse suchen').replace(/"/g, '')}"><button id="go" type="button" aria-label="${t('Suchen').replace(/"/g, '')}">🔍</button></div></div><div id="map"></div><div id="card" hidden></div><script>
 const markers = ${data};
 const map = L.map('map', { attributionControl: false });
 // Without the default prefix there is no link that would leave the map.
@@ -78,7 +79,7 @@ const groups = { crowd: L.layerGroup(), names: L.layerGroup(), me: L.layerGroup(
 groups.names.on('add', () => map.getContainer().classList.remove('nonames'));
 groups.names.on('remove', () => map.getContainer().classList.add('nonames'));
 if (hidden.has('names')) map.getContainer().classList.add('nonames');
-for (const m of markers) {
+if (!${log}) for (const m of markers) {
   const text = document.createElement('b');
   text.textContent = m.labels.slice(0, 5).join('\\n') + (m.labels.length > 5 ? '\\n+ ' + (m.labels.length - 5) + ' ${t('weitere')}' : '');
   const pin = L.divIcon({ className: 'pin', html: m.icon + (m.count > 1 ? '<i>' + m.count + '</i>' : ''), iconSize: [36, 36], iconAnchor: [18, 30] });
@@ -148,6 +149,67 @@ if (${switches}) {
     };
     toggle.addTo(map);
   }
+}
+// A log: what would overlap on the screen is one pin with a count, drawn anew at every zoom.
+if (${log}) {
+  const card = document.getElementById('card');
+  L.DomEvent.disableClickPropagation(card);
+  L.DomEvent.disableScrollPropagation(card);
+  const add = (parent, tag, text, className) => {
+    const el = parent.appendChild(document.createElement(tag));
+    if (text !== undefined) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  };
+  const close = () => { card.hidden = true; };
+  const open = (all) => {
+    card.textContent = '';
+    const head = add(card, 'div', undefined, 'head');
+    add(head, 'span', all.length === 1 ? all[0].label : ${JSON.stringify(t('{n} Getränke'))}.replace('{n}', all.length));
+    const x = add(head, 'button', '✕');
+    x.setAttribute('aria-label', ${JSON.stringify(t('Schließen'))});
+    x.onclick = close;
+    let list;
+    if (all.length > 1) {
+      const icons = add(card, 'div', undefined, 'icons');
+      const counts = new Map();
+      for (const m of all) counts.set(m.icon, (counts.get(m.icon) || 0) + 1);
+      for (const [face, n] of [...counts].sort((a, b) => b[1] - a[1])) add(icons, 'span', face + ' ' + n);
+      // The entries come newest first.
+      add(card, 'div', ${JSON.stringify(t('Zuletzt: {what}'))}.replace('{what}', () => all[0].label), 'when');
+    }
+    const row = add(card, 'div', undefined, 'row');
+    if (all.length > 1) {
+      const more = add(row, 'button', ${JSON.stringify(t('Einträge zeigen'))});
+      more.onclick = () => {
+        if (list) { list.remove(); list = null; return; }
+        list = add(card, 'ul');
+        for (const m of all) add(list, 'li', m.icon + ' ' + m.label);
+      };
+    }
+    add(row, 'button', ${JSON.stringify(t('Route'))}).onclick = () => post(L.latLng(all[0].lat, all[0].lng));
+    card.hidden = false;
+  };
+  const pins = L.layerGroup().addTo(map);
+  const draw = () => {
+    close();
+    pins.clearLayers();
+    const clusters = [];
+    for (const m of markers) {
+      const at = map.project([m.lat, m.lng]);
+      const near = clusters.find((c) => c.at.distanceTo(at) < 48);
+      if (near) near.all.push(m);
+      else clusters.push({ at, all: [m] });
+    }
+    for (const { all } of clusters) {
+      const face = all.every((m) => m.icon === all[0].icon) ? all[0].icon : '🍻';
+      const pin = L.divIcon({ className: 'pin', html: face + (all.length > 1 ? '<i>' + all.length + '</i>' : ''), iconSize: [36, 36], iconAnchor: [18, 30] });
+      L.marker([all[0].lat, all[0].lng], { icon: pin }).on('click', () => open(all)).addTo(pins);
+    }
+  };
+  map.on('zoomend', draw);
+  map.on('click', close);
+  draw();
 }
 // The pin can be set by tapping and moved by dragging.
 let chosen;
