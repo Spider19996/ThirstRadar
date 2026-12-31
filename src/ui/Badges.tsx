@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
@@ -13,44 +13,99 @@ import { Chevron, Funnel } from './Chevron';
 import { EffectPicker } from './EffectPicker';
 import { Framed } from './Framed';
 import { Shine, SILVER } from './Shine';
-import { Button, Card, Chip, Choices, Info, Input, notice, T, Toggle, useColors } from '.';
+import { useContentWidth } from './layout';
+import { Button, Card, Chip, Choices, Input, notice, T, Toggle, useColors } from '.';
 
 // The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
   'Erste Schritte': '👣',
   'Profil': '🪪',
   'Freunde': '🧑‍🤝‍🧑',
-  'Gastgeber und Zuhause': '🏡',
-  'Orte und Unterwegs': '📍',
-  'Runden und Wiedersehen': '👋',
-  'Vielfalt': '🌈',
-  'Bier': '🍺',
-  'Wein und Sekt': '🍷',
-  'Cocktails und Longdrinks': '🍹',
-  'Schnaps und Likör': '🥃',
-  'Alkoholfrei und Kaffee': '☕',
-  'Trinkanlässe': '🎊',
-  'Getränk und Ort': '📍',
-  'Sortentreue': '🔂',
-  'Wechselspiele': '🔀',
-  'Zeiten und Pausen': '🕒',
-  'Stundenplan': '🕰',
+  'Gastgeber': '🏡',
+  'Orte': '📍',
+  'Treffen': '👋',
+  'Sorten': '🌈',
+  'Biere': '🍺',
+  'Weine': '🍷',
+  'Cocktails': '🍹',
+  'Schnäpse': '🥃',
+  'Alkoholfreies': '☕',
+  'Anlässe': '🎊',
+  'Schauplätze': '📍',
+  'Serien': '🔂',
+  'Kombis': '🔀',
+  'Pausen': '🕒',
+  'Uhrzeiten': '🕰',
   'Kalender': '🗓️',
   'Monate': '📅',
-  'Sommer und Winter': '🌦',
+  'Jahreszeiten': '🌦',
   'Feiertage': '🎄',
-  'Besonderes': '⭐',
+  'Extras': '⭐',
   'Kurioses': '🦄',
 };
 
 /** What shares a card: badges of one group, else the levels of a series. */
 const cardOf = (b: { series: string; group?: string }) => b.group ?? b.series;
+const ruler = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+/** How wide a text is drawn on a badge card. */
+function textWidth(text: string, size = 13, weight = 700) {
+  if (!ruler) return (text.length * size * 8) / 13;
+  ruler.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+  return ruler.measureText(text).width;
+}
+/** How many lines a goal takes at this width. */
+function goalLines(text: string, width: number) {
+  let lines = 1;
+  let line = '';
+  for (const word of text.split(/(?<=[ -])/)) {
+    if (line && textWidth((line + word).trimEnd(), 12, 400) > width) [lines, line] = [lines + 1, word];
+    else line += word;
+  }
+  return lines;
+}
+/** How far the goals on a page are drawn narrower, where that saves a line. Further would look squashed. */
+const TIGHT = 0.87;
+/** Where a long word may be split, so that it is not narrowed as much. */
+const SPLIT: Record<string, string> = { Alkoholfreies: 'Alkohol-\nfreies', Jahreszeiten: 'Jahres-\nzeiten', Schauplätze: 'Schau-\nplätze' };
+/** A name of several words on two lines, as even as it gets. */
+function twoLines(name: string) {
+  if (SPLIT[name]) return SPLIT[name];
+  const words = name.split(' ');
+  const width = (text: string) => Math.max(...text.split('\n').map((line) => textWidth(line, 12)));
+  return words.slice(1).map((_, i) => `${words.slice(0, i + 1).join(' ')}\n${words.slice(i + 1).join(' ')}`).reduce((a, b) => (width(b) < width(a) ? b : a), words.length > 1 ? `${words[0]}\n${words.slice(1).join(' ')}` : name);
+}
+/** The angle, seen from the middle of a box, at which this share of its rim ends, going clockwise from the top. */
+function rimAngle(share: number, width: number, height: number) {
+  if (share >= 1) return 360;
+  const [w, h] = [width / 2, height / 2];
+  let left = share * 4 * (w + h);
+  let [x, y] = [0, -h];
+  for (const [toX, toY] of [[w, -h], [w, h], [-w, h], [-w, -h], [0, -h]]) {
+    const side = Math.abs(toX - x) + Math.abs(toY - y);
+    const part = Math.min(1, left / side);
+    [x, y, left] = [x + (toX - x) * part, y + (toY - y) * part, left - side * part];
+    if (left <= 0) break;
+  }
+  return ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
+}
+/** What the button says that opens everything sharing a card. */
+const levelsLabel = (b: { group?: unknown }, have: number, all: number) => `${b.group ? t('Alle ansehen') : t('Alle Stufen')} ${have}/${all} ›`;
+/** A long name is split at a syllable, with a hyphen. */
+const hyphenated = { hyphens: 'auto' } as object;
+/** Lines of about equal length, so that no word is left alone on the last one. */
+const balanced = { textWrap: 'balance' } as object;
 const byDifficulty = (a: { rarity: number; need: number }, b: { rarity: number; need: number }) => a.rarity - b.rarity || a.need - b.need;
 
 type Sort = 'new' | 'old' | 'hard' | 'easy' | 'name' | 'category';
 
 export function Badges({ log }: { log: LogEntry[] }) {
   const colors = useColors();
+  const screen = useWindowDimensions().width;
+  // The room beside the emoji on a card that takes half the page.
+  const room = (Math.min(screen, useContentWidth()) - 24) / 2 - 8 - 18 - 31;
+  // Three category tiles in a row: what is left for a name beside its icon.
+  const tileWidth = (Math.min(screen, useContentWidth()) - 24 - 16) / 3;
+  const tileRoom = (Math.min(screen, useContentWidth()) - 24 - 16) / 3 - 6 - 12 - 22 - 4;
   const worn = useSession()?.badges ?? [];
   const me = useSession();
   const [input, setInput] = useState<{ home: Position | null; facts?: Facts; earned: Earned; wearing: Wearing; refined: Refined }>({ home: null, earned: {}, wearing: [], refined: {} });
@@ -74,6 +129,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
   }, [inside]);
   // Leaving by hand takes that entry along.
   const leaveAll = () => (typeof window !== 'undefined' && window.history ? window.history.back() : (setLevels(undefined), setOpen(undefined)));
+  const [explaining, setExplaining] = useState(false);
   // Whether the worn badge shows its goal and effects.
   const [dressing, setDressing] = useState(false);
   const [pinned, setPins] = useState<string[]>([]);
@@ -126,44 +182,87 @@ export function Badges({ log }: { log: LogEntry[] }) {
   };
   const sorted = (needle ? found : all).filter((b) => b.have >= b.need).sort(order[sort]);
   // `tier` is everything that shares the card; the button shows them on their own.
-  const card = (b: (typeof all)[number], tier?: typeof all) => {
+  const card = (b: (typeof all)[number], tier: typeof all | undefined, squeeze: number, narrow: number, tight: boolean) => {
     const unlocked = b.have >= b.need;
     const on = worn[0] === b.icon;
+    const levelsText = tier && tier.length > 1 ? levelsLabel(b, done(tier), tier.length) : '';
+    // The goal shares its row with the button.
+    const inner = room + 31 - 38;
+    // A goal that would fit on one line is broken into two, like the others around it.
+    const single = goalLines(b.goal, tight ? inner / TIGHT : inner) === 1;
+    let half = single ? Math.ceil(textWidth(b.goal, 12, 400) / 2) : 0;
+    while (single && half < inner && goalLines(b.goal, half) > 2) half += 4;
     return (
         <View key={b.title} style={{ width: '50%', padding: 4 }}>
+          {/* The level sits in the frame, with the progress or, once it is yours, the day you got it. */}
+          <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{`${b.level} · ${unlocked && input.earned[b.icon] ? new Date(input.earned[b.icon]).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: '2-digit' }) : `${b.have}/${b.need}`}`}</Text>}>
           <Shine rarity={unlocked ? b.rarity : -1} color={b.color}>
-            <View style={{ flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, padding: 10, backgroundColor: colors.card, borderWidth: unlocked ? 2 : 1, borderStyle: unlocked ? 'solid' : 'dashed', borderColor: unlocked && b.rarity === 0 ? SILVER : b.color, opacity: unlocked ? 1 : 0.7 }}>
-              <Text style={{ fontSize: 30 }}>{unlocked ? b.icon : '🔒'}</Text>
-              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{b.title}</Text>
-              <Text style={{ color: colors.dim, fontSize: 12, textAlign: 'center' }}>{b.goal}</Text>
-              <Text style={{ color: colors.dim, fontSize: 12, textAlign: 'center' }}>{`${b.level} · ${b.have}/${b.need}`}</Text>
+            <View style={{ flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 7, backgroundColor: colors.card, borderWidth: unlocked ? 2 : 1, borderStyle: unlocked ? 'solid' : 'dashed', borderColor: unlocked && b.rarity === 0 ? SILVER : b.color, opacity: unlocked ? 1 : 0.7 }}>
+              {/* The name beside the emoji, to keep the card low; the emoji at the same place on every card. */}
+              <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={{ fontSize: 22 }}>{unlocked ? b.icon : '🔒'}</Text>
+                <Pressable
+                  disabled={!levelsText}
+                  accessibilityRole={levelsText ? 'button' : undefined}
+                  accessibilityLabel={levelsText ? `${b.title}, ${levelsText}` : undefined}
+                  onPress={() => setLevels(cardOf(b))}
+                  style={{ flex: 1, alignItems: 'center' }}>
+                  <Text {...{ lang: locale() }} style={[{ color: colors.text, fontSize: 13, lineHeight: 15, fontWeight: '700' }, hyphenated, balanced, { textAlign: 'center', alignSelf: 'stretch' }, squeeze < 1 && { width: `${100 / squeeze}%`, alignSelf: 'center', transform: [{ scaleX: squeeze }] }]}>{b.title}</Text>
+                  {levelsText !== '' ? (
+                    <View style={{ alignSelf: 'stretch', alignItems: 'center', overflow: 'hidden' }}>
+                      {/* Laid out at its full width and then drawn narrower, like the names. */}
+                      <Text numberOfLines={1} style={[{ color: colors.accent, fontSize: 12, lineHeight: 15 }, narrow < 1 && { width: textWidth(levelsText, 12, 400) + 2, transform: [{ scaleX: narrow }] }]}>{levelsText}</Text>
+                    </View>
+                  ) : (
+                    // A second line on every card, so that what follows starts at the same height.
+                    <Text style={{ color: colors.dim, fontSize: 12, lineHeight: 15 }}>{t('Einmalig')}</Text>
+                  )}
+                </Pressable>
+              </View>
               {/* A search finds badges from everywhere: say where each one lives, and go there on a tap. */}
               {needle !== '' && (
                 <Pressable accessibilityRole="button" onPress={() => { setOpen(b.category); setQuery(''); setLevels(undefined); }}>
                   <Text style={{ color: colors.accent, fontSize: 12, textAlign: 'center' }}>{`${icons[b.category] ?? '🏅'} ${b.category} ›`}</Text>
                 </Pressable>
               )}
-              {unlocked && !!input.earned[b.icon] && <Text style={{ color: colors.dim, fontSize: 11, textAlign: 'center' }}>{t('Erhalten am {date}', { date: new Date(input.earned[b.icon]).toLocaleDateString(locale()) })}</Text>}
-              {/* Pushed to the bottom, so that the buttons of two neighbours line up. */}
-              <View style={{ marginTop: 'auto', alignSelf: 'stretch', gap: 6, paddingTop: 4 }}>
-                {!unlocked && !on && <Chip label={pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')} selected={pinned.includes(b.icon)} onPress={() => pin(b.icon)} />}
-                {(unlocked || on) && <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => (on ? api.setBadges([]) : wear(b))} />}
-                {tier && tier.length > 1 && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={b.group ? t('Alle ansehen') : t('Alle Stufen')}
-                    onPress={() => setLevels(cardOf(b))}
-                    style={{ borderRadius: 12, paddingVertical: 4, borderWidth: 1, borderColor: colors.dim, alignItems: 'center' }}>
-                    <Text style={{ color: colors.dim, fontSize: 12 }}>{`${b.group ? t('Alle ansehen') : t('Alle Stufen')} ${done(tier)}/${tier.length} ›`}</Text>
-                  </Pressable>
-                )}
+              {/* Once it is yours the line is a soft glow in the badge's colour, fading out towards both ends. */}
+              {unlocked ? (
+                <View style={{ alignSelf: 'stretch', height: 1, opacity: 0.8, ...({ backgroundImage: `linear-gradient(90deg, transparent, ${b.rarity === 0 ? SILVER : b.color}, transparent)`, filter: `drop-shadow(0 0 3px ${b.rarity === 0 ? SILVER : b.color})` } as object) }} />
+              ) : (
+                <View style={{ alignSelf: 'stretch', borderTopWidth: 1, borderStyle: 'dashed', borderColor: b.color }} />
+              )}
+              {/* The goal sits beside the button that pins or wears: a card is only ever good for one of the two. */}
+              <View style={{ marginTop: 'auto', alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+                <View style={{ flex: 1, alignSelf: 'center', alignItems: 'center' }}>
+                  <Text style={[{ color: colors.dim, fontSize: 12, textAlign: 'center' }, balanced, tight && { width: inner / TIGHT, transform: [{ scaleX: TIGHT }] }, single && { width: tight ? half + 2 : Math.min(inner, half + 2) }]}>{b.goal}</Text>
+                </View>
+                {/* A rimmed, raised circle, so that it reads as a button; filled in the accent colour once it is on. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={unlocked || on ? (on ? t('✓ Getragen') : t('Tragen')) : pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')}
+                  accessibilityState={{ selected: unlocked || on ? on : pinned.includes(b.icon) }}
+                  hitSlop={8}
+                  onPress={() => (unlocked || on ? (on ? api.setBadges([]) : wear(b)) : pin(b.icon))}
+                  style={({ pressed }) => [{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: (unlocked || on ? on : pinned.includes(b.icon)) ? colors.accent : 'rgba(253, 246, 227, 0.3)', backgroundColor: (unlocked || on ? on : pinned.includes(b.icon)) ? colors.accent : colors.bg, boxShadow: '0 2px 6px rgba(0, 0, 0, 0.6)' }, pressed && { transform: [{ scale: 0.92 }] }]}>
+                  <Text style={{ fontSize: 14 }}>{unlocked || on ? '🏷️' : '📌'}</Text>
+                </Pressable>
               </View>
             </View>
           </Shine>
+          </Framed>
         </View>
     );
   };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
+  // Long names are drawn narrower, not smaller: all on one page by the same amount, as much as its longest word needs.
+  const cards = (list: { b: (typeof all)[number]; tier?: typeof all }[]) => {
+    const longest = Math.max(0, ...list.flatMap(({ b }) => b.title.split(/ |(?<=-)/).map((word) => textWidth(word))));
+    const squeeze = longest > room ? Math.max(0.7, room / longest) : 1;
+    const label = Math.max(0, ...list.map(({ b, tier }) => (tier && tier.length > 1 ? textWidth(levelsLabel(b, done(tier), tier.length), 12, 400) : 0)));
+    // All goals or none, so that one page does not mix two widths.
+    const tight = list.some(({ b }) => goalLines(b.goal, (room - 7) / TIGHT) < goalLines(b.goal, room - 7));
+    return list.map(({ b, tier }) => card(b, tier, squeeze, label > room ? Math.max(0.7, room / label) : 1, tight));
+  };
 
   // Stays in reach however far you scroll.
   const back = (title: string, onPress: () => unknown) => (
@@ -178,7 +277,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       <>
         {back(t('‹ Zurück'), () => setLevels(undefined))}
         <T big>{tier[0]?.group ? tier[0].category : t('Alle Stufen')}</T>
-        <View style={grid}>{tier.map((b) => card(b))}</View>
+        <View style={grid}>{cards(tier.map((b) => ({ b })))}</View>
       </>
     );
   }
@@ -187,8 +286,19 @@ export function Badges({ log }: { log: LogEntry[] }) {
     <>
       {!open && (
         <>
-      <View testID="tour-badges">
-      <Info beside={<T>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</T>}>
+      <View testID="tour-badges" style={{ marginTop: -16 }}>
+      {/* The count stands in a strip from edge to edge right under the bar above, like the one for test mode. */}
+      <View style={{ marginHorizontal: -16, height: 28, backgroundColor: colors.card, justifyContent: 'center' }}>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
+          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent, opacity: 0.45 }} />
+        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Erklärung')} accessibilityState={{ expanded: explaining }} hitSlop={8} onPress={() => setExplaining(!explaining)} style={{ position: 'absolute', right: 8, top: 0, height: 28, width: 28, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: explaining ? colors.accent : colors.text, fontSize: 15, fontWeight: '600', marginTop: -3 }}>ⓘ</Text>
+        </Pressable>
+      </View>
+      {explaining && (
         <Card>
           {([
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
@@ -205,13 +315,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
             </View>
           ))}
         </Card>
-      </Info>
-      </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
-        style={{ marginTop: -16, height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
-        <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
+      )}
       </View>
       {!(wearing && !list && !needle) && <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</T>}
         </>
@@ -243,9 +347,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {!list && !needle && !open && (
         goals.length === 0 ? (
-          <Card>
-            <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 14 }}>{t('📌 Keine Abzeichen angepinnt')}</Text>
-          </Card>
+          <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13, textAlign: 'center' }}>{t('📌 Keine Abzeichen angepinnt')}</Text>
         ) : (
           // The heading sits in the frame, as the points do on the worn badge.
           <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('📌 Angepinnt')}</Text>}>
@@ -255,7 +357,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
                 <Text style={{ fontSize: 22 }}>{b.icon}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                  <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
+                  <Text style={[{ color: colors.dim, fontSize: 13 }, balanced]}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
                 </View>
                 <Chip icon="❌" label={t('Lösen')} onPress={() => pin(b.icon)} />
               </View>
@@ -296,7 +398,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {(onlyEarned || list) && done(all) === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
-      {!list && found.length > 0 && <View style={grid}>{[...found].sort(byDifficulty).map((b) => card(b))}</View>}
+      {!list && found.length > 0 && <View style={grid}>{cards([...found].sort(byDifficulty).map((b) => ({ b })))}</View>}
       {list && (
         <View style={{ gap: 8 }}>
         {sorted.map((b) => {
@@ -306,32 +408,45 @@ export function Badges({ log }: { log: LogEntry[] }) {
               <Text style={{ fontSize: 26 }}>{b.icon}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                <Text style={{ color: colors.dim, fontSize: 13 }}>{b.goal}</Text>
+                <Text style={[{ color: colors.dim, fontSize: 13 }, balanced]}>{b.goal}</Text>
                 <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
               </View>
-              <Chip label={on ? t('✓ Wird getragen') : t('Am Namen tragen')} selected={on} onPress={() => (on ? api.setBadges([]) : wear(b))} />
+              <Chip label={on ? t('✓ Getragen') : t('Tragen')} selected={on} onPress={() => (on ? api.setBadges([]) : wear(b))} />
             </View>
           );
         })}
         </View>
       )}
       {!list && !needle && !open && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category) => {
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>
+          {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category, _, categories) => {
+            // All names narrowed alike, as far as the longest word needs.
+            const widest = (name: string) => Math.max(...twoLines(name).split('\n').map((line) => textWidth(line, 12)));
+            const longest = Math.max(...categories.map(widest));
+            const narrowed = Math.max(0.74, Math.min(1, tileRoom / (longest + 4)));
             const list = all.filter((b) => b.category === category);
             return (
+              <View key={category} style={{ flexBasis: '30%', flexGrow: 1 }}>
               <Pressable
-                key={category}
                 accessibilityRole="button"
                 onPress={() => setOpen(category)}
-                style={{ flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 4, borderRadius: 16, backgroundColor: colors.card, padding: 10 }}>
-                <Text style={{ fontSize: 28 }}>{icons[category] ?? '🏅'}</Text>
-                <Text numberOfLines={2} style={{ color: colors.text, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>{category}</Text>
-                <Text style={{ color: colors.dim, fontSize: 12 }}>{`${done(list)}/${list.length}`}</Text>
-                <View style={{ alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.bg, overflow: 'hidden' }}>
-                  <View style={{ height: 4, width: `${(done(list) / list.length) * 100}%`, backgroundColor: colors.accent }} />
+                // The rim is the progress bar: it runs clockwise from the top, as far round as the category is done.
+                style={[{ flexGrow: 1, borderRadius: 16, padding: 3 }, { backgroundImage: `conic-gradient(${colors.accent} ${rimAngle(done(list) / list.length, tileWidth, 54)}deg, rgba(253, 246, 227, 0.14) 0)` } as object]}>
+                <View style={{ flexGrow: 1, justifyContent: 'center', borderRadius: 13, backgroundColor: colors.card, paddingVertical: 8, paddingHorizontal: 6 }}>
+                {/* Like a badge card: the icon beside the name, the count under the name. */}
+                <View style={{ flexGrow: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={{ fontSize: 20 }}>{icons[category] ?? '🏅'}</Text>
+                  <View style={{ width: tileRoom }}>
+                    <Text {...{ lang: locale() }} style={[{ color: colors.text, fontSize: 12, lineHeight: 15, fontWeight: '600' }, hyphenated, narrowed < 1 && { width: `${100 / narrowed}%`, maxWidth: `${100 / narrowed}%`, transform: [{ scaleX: narrowed }], transformOrigin: 'left' }]}>{twoLines(category)}</Text>
+                  </View>
+                </View>
                 </View>
               </Pressable>
+              {/* The count sits on the rim, like the heading of a badge card. */}
+              <View pointerEvents="none" style={{ position: 'absolute', bottom: -7, left: 14, paddingHorizontal: 5, borderRadius: 7, backgroundColor: colors.bg }}>
+                <Text style={{ color: done(list) === list.length ? colors.accent : colors.dim, fontSize: 11, lineHeight: 14, fontWeight: '700' }}>{`${done(list) === list.length ? '✓ ' : ''}${done(list)}/${list.length}`}</Text>
+              </View>
+              </View>
             );
           })}
         </View>
@@ -340,13 +455,13 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <>
           {back(t('‹ Alle Kategorien'), leaveAll)}
           <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
-          {(open === t('Gastgeber und Zuhause') || open === t('Orte und Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
+          {(open === t('Gastgeber') || open === t('Orte')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
           <View style={grid}>
           {(() => {
             const list = all.filter((b) => b.category === open);
             // One card for each series or group: of a series the lowest tier not reached yet, or the top one when all
             // are; of a group the one that can be got next. With the filter only what you have.
-            return [...new Set(shown.filter((b) => b.category === open).map(cardOf))]
+            return cards([...new Set(shown.filter((b) => b.category === open).map(cardOf))]
               .map((key) => list.filter((b) => cardOf(b) === key).sort((a, b) => a.need - b.need))
               .map((tier) => {
                 const have = tier.filter((b) => b.have >= b.need);
@@ -355,7 +470,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
               })
               // Easiest first, by the colour that is on screen.
               .sort((a, b) => byDifficulty(a.shown, b.shown))
-              .map(({ tier, shown }) => card(shown, tier));
+              .map(({ tier, shown }) => ({ b: shown, tier })));
           })()}
           </View>
         </>

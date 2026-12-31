@@ -41,6 +41,9 @@ const STARS = [[12, 22, 0], [27, 70, 1.1], [41, 12, 2], [63, 78, 0.5], [74, 30, 
 // Where the glints sit, and when each lights up.
 const SPARKS = [['89%', '5%', 0], ['5%', '84%', 2.5], ['5%', '6%', 1.2], ['89%', '82%', 3.7]] as const;
 
+/** How far a glow reaches past its box: the gap to the next one, so that it never lies on a neighbour. */
+const REACH = 8;
+
 export function Shine({ rarity, scene = rarity, color, radius = 16, children }: { rarity: number; /** Whose animation plays, in the colour of `rarity`. */ scene?: number; color: string; radius?: number; children: ReactNode }) {
   const off = useEffectsOff();
   if (rarity < 0 || off) return <>{children}</>;
@@ -58,10 +61,10 @@ export function Shine({ rarity, scene = rarity, color, radius = 16, children }: 
     maskComposite: 'exclude',
   };
   return (
-    <View style={{ flexGrow: 1, borderRadius: radius, boxShadow: `0 0 ${size}px ${metal}${alpha}` }}>
+    <View style={{ flexGrow: 1, borderRadius: radius, boxShadow: `0 0 ${Math.min(size, REACH)}px ${metal}${alpha}` }}>
       {/* Behind the box, so that only what reaches past it shows. */}
       {scene === 6 && (
-        <div data-effect="race" style={{ position: 'absolute', inset: -7, zIndex: -1, borderRadius: radius + 7, pointerEvents: 'none', filter: 'blur(5px)', background: `repeating-conic-gradient(from var(--badge-turn), ${own ? '#ffb020' : metal} 0deg 8deg, transparent 8deg 22deg, ${own ? '#ff5a1f' : shade} 22deg 28deg, transparent 28deg 45deg)`, animation: 'badge-race 14s linear infinite' }} />
+        <div data-effect="race" style={{ position: 'absolute', inset: -4, zIndex: -1, borderRadius: radius + 4, pointerEvents: 'none', filter: 'blur(3px)', background: `repeating-conic-gradient(from var(--badge-turn), ${own ? '#ffb020' : metal} 0deg 8deg, transparent 8deg 22deg, ${own ? '#ff5a1f' : shade} 22deg 28deg, transparent 28deg 45deg)`, animation: 'badge-race 14s linear infinite' }} />
       )}
       {children}
       <style>{CSS}</style>
@@ -89,7 +92,7 @@ export function Shine({ rarity, scene = rarity, color, radius = 16, children }: 
         </div>
       )}
       {scene >= 1 && <div style={{ ...over, boxShadow: `inset 0 0 ${8 + scene}px ${metal}66` }} />}
-      {scene >= 2 && <div data-effect="breathe" style={{ ...over, boxShadow: `0 0 ${8 + scene * 2}px ${metal}`, animation: 'badge-breathe 5s ease-in-out infinite' }} />}
+      {scene >= 2 && <div data-effect="breathe" style={{ ...over, boxShadow: `0 0 ${REACH}px ${metal}`, animation: 'badge-breathe 5s ease-in-out infinite' }} />}
       {(scene === 4 || scene === 6) && (
         <div style={{ ...over, overflow: 'hidden' }}>
           <div data-effect="shine" style={{ position: 'absolute', inset: 0, background: `linear-gradient(105deg, transparent 38%, ${metal}33 45%, ${light}88 50%, ${metal}33 55%, transparent 62%)`, animation: 'badge-shine 7s ease-in-out infinite' }} />
