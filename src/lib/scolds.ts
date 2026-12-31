@@ -2,14 +2,14 @@
 // What a friend can be scolded for. Only the id travels, so nobody can send words of their own.
 
 export const REASONS = [
-  { id: 'forgot', icon: '📝', label: 'Nicht eingetragen', message: 'Trag dein Getränk ein!' },
-  { id: 'late', icon: '⏰', label: 'Zu spät da', message: 'Wir warten schon.' },
+  { id: 'forgot', icon: '📝', label: 'Nicht eingetragen', message: 'Dein Getränk ist nirgends gemeldet, Schwarztrinker!' },
+  { id: 'late', icon: '⏰', label: 'Zu spät da', message: 'Du bist zu spät, sogar die Schildkröte war schneller!' },
   { id: 'noshow', icon: '👻', label: 'Nicht aufgetaucht', message: 'Nicht da? Wir lästern dann mal über dich.' },
-  { id: 'silent', icon: '🔇', label: 'Meldet sich nicht', message: 'Lebst du noch?' },
-  { id: 'home', icon: '🛋️', label: 'Lieber zuhause', message: 'Raus mit dir, komm dazu!' },
-  { id: 'phone', icon: '📱', label: 'Nur am Handy', message: 'Du hängst nur am Handy!' },
+  { id: 'silent', icon: '🔇', label: 'Meldet sich nicht', message: 'Meld dich, sonst verteilen wir dein Erbe!' },
+  { id: 'home', icon: '🛋️', label: 'Lieber zuhause', message: 'Dein Sofa und du, wann ist die Hochzeit?' },
+  { id: 'phone', icon: '📱', label: 'Nur am Handy', message: 'Dein Handy braucht auch mal eine Pause von dir!' },
   // Meant to take it easy and got hammered, or the other way round.
-  { id: 'plan', icon: '🤡', label: 'Plan verfehlt', message: 'Dein Plan sah anders aus!' },
+  { id: 'plan', icon: '🤡', label: 'Plan verfehlt', message: 'Dein Plan hat angerufen, er vermisst dich!' },
 ] as const;
 
 export type Why = (typeof REASONS)[number]['id'];
