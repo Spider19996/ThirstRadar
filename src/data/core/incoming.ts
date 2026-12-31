@@ -7,6 +7,7 @@ import { takeKept, takeWearing, inOrder, decided, dayOf, wishes, takeMeetup, tak
 import type { Message, State } from './types.ts';
 import type { LogEntry } from '../types.ts';
 import { wornIcons as icons } from '../../lib/badges.ts';
+import { reason } from '../../lib/scolds.ts';
 import { clean } from '../../lib/badwords.ts';
 import { checkPicture } from '../../lib/blossom.ts';
 import { t } from '../../lib/i18n.ts';
@@ -77,7 +78,10 @@ export function createIncoming(o: Options & Outbox & Outgoing) {
     if (m.t === 'meetupEnd') delete s.meetups?.[`${me}:${m.id}`];
     if (m.t === 'rsvp') takeRsvp(s, me, { ...m, name: s.name }, true);
     if (m.t === 'hosted') s.hosted = [...new Set([...(s.hosted ?? []), text(m.mark, 120)])].slice(-500);
-    if (m.t === 'scold' && m.to) s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
+    if (m.t === 'scold' && m.to) {
+      s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), `${dayOf(m.at)}|${m.to}`])];
+      s.whyGiven = [...new Set([...(s.whyGiven ?? []), `${dayOf(m.at)}|${m.to}|${reason(m.why).id}`])].slice(-500);
+    }
     if (m.t === 'notify') {
       s.notify = wishes(m);
       if (m.mutes && typeof m.mutes === 'object') s.mutes = Object.fromEntries(Object.entries(m.mutes).map(([id, off]) => [id, wishes({ off }).off ?? []]).filter(([, off]) => off.length));
@@ -171,7 +175,13 @@ export function createIncoming(o: Options & Outbox & Outgoing) {
       delete s.meetups?.[`${from}:${m.id}`];
     }
     if (m.t === 'rsvp') takeRsvp(s, from, m);
-    if (m.t === 'scold') (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, Math.min(m.at, Date.now()));
+    if (m.t === 'scold') {
+      const at = Math.min(m.at, Date.now());
+      // The banner says what the latest one was for, in whatever order they arrive.
+      if (at >= (s.scoldedAt?.[from] ?? 0)) (s.scoldedWhy ??= {})[from] = reason(m.why).id;
+      (s.scoldedAt ??= {})[from] = Math.max(s.scoldedAt[from] ?? 0, at);
+      s.whyGot = [...new Set([...(s.whyGot ?? []), `${dayOf(at)}|${from}|${reason(m.why).id}`])].slice(-500);
+    }
     if (m.t === 'scold') s.scoldsGot = [...new Set([...(s.scoldsGot ?? []), `${dayOf(Math.min(m.at, Date.now()))}|${from}`])].slice(-500);
     if (m.t === 'notify') (s.notifyOf ??= {})[from] = wishes(m);
     if (m.t === 'zimmermann') {

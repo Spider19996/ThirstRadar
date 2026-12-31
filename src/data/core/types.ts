@@ -18,7 +18,7 @@ export type Body =
   | { t: 'response'; id: string; kind: ResponseKind | 'none'; name: string; to?: string; /** With a cheers: sent instead of the mugs. */ emoji?: string }
   | { t: 'mood'; emoji: string; until: number }
   /** `to` is set in the copy for your own devices. */
-  | { t: 'scold'; to?: string }
+  | { t: 'scold'; to?: string; why?: string }
   | { t: 'scoldsSeen' }
   /** Between your own devices: you have seen who left. */
   | { t: 'goneSeen' }
@@ -88,12 +88,14 @@ export type State = Backup & {
   mood?: { emoji: string; until: number }; moods?: Record<string, { emoji: string; until: number }>;
   /** `day|friend` for every day you scolded them, or they you. */
   scoldsGiven?: string[]; scoldsGot?: string[];
+  /** `day|friend|reason`, for the badges of each reason. */
+  whyGiven?: string[]; whyGot?: string[];
   /** `day|friend` for every time a friend said you had left without a word. */
   zimmermann?: string[];
   /** Who has lately left without a word, by their key. */
   gone?: Record<string, { name: string; at: number; /** The friends who said so. */ by?: string[]; /** You said so yourself. */ mine?: boolean }>;
   /** When each friend last told you off, and up to when you have taken note. */
-  scoldedAt?: Record<string, number>; scoldsSeen?: number;
+  scoldedAt?: Record<string, number>; scoldsSeen?: number; scoldedWhy?: Record<string, string>;
   /** `checkin|friend` for everybody you said "come over" to. */
   hosted?: string[];
   notify?: NotifyWishes; notifyOf?: Record<string, NotifyWishes>;

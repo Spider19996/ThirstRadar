@@ -136,5 +136,5 @@ test('devices keep what either of them paid for', () => {
 
 test('a first or last level worded differently still belongs to its series', () => {
   const of = (title) => none.find((b) => b.title === title).series;
-  for (const [a, b] of [['Hopfenschnupperer', 'Pilskenner'], ['Erfrischt', 'Wasserträger'], ['Jubilar', 'Eingewöhnt'], ['Herein!', 'Türsteher'], ['Telefonliste', 'Kontaktknüpfer'], ['Tourneestar', 'Wanderschuh'], ['Ausflügler', 'Kapitän']]) assert.equal(of(a), of(b), a);
+  for (const [a, b] of [['Hopfenschnupperer', 'Pilskenner'], ['Erfrischter', 'Wasserträger'], ['Jubilar', 'Eingewöhnter'], ['Hereinrufer', 'Türsteher'], ['Telefonjoker', 'Kontaktknüpfer'], ['Tourneestar', 'Wandersmann'], ['Ausflügler', 'Kapitän']]) assert.equal(of(a), of(b), a);
 });

@@ -11,7 +11,7 @@ import { getBody, getDrinks, getHome, getSpots } from './prefs';
 
 export async function badgeInput(me: Profile) {
   const [log, kept, friends, home, body, spots, scolds, hosted, drinks, wearing] = await Promise.all([api.history(), api.keptBadges(), api.friends(), getHome(), getBody(), getSpots(), api.scolds(), api.hosted(), getDrinks(), api.wearing()]);
-  const facts: Facts = { picture: !!me.avatar, /* The history, not what is on now: taking it off again does not take the badge back. */ wears: wearing.some(([, icon]) => icon !== ''), body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && !f.id.startsWith('test')).length, scoldsGiven: scolds.given, scoldsGot: scolds.got, zimmermann: scolds.zimmermann, hosted, strong: strongOnes(drinks), kept: Object.keys(kept.dates) };
+  const facts: Facts = { picture: !!me.avatar, /* The history, not what is on now: taking it off again does not take the badge back. */ wears: wearing.some(([, icon]) => icon !== ''), body: !!body, home: !!home, spots: spots.length + (home ? 1 : 0), friends: friends.filter((f) => f.state === 'friend' && !f.id.startsWith('test')).length, scoldsGiven: scolds.given, scoldsGot: scolds.got, zimmermann: scolds.zimmermann, whyGot: scolds.whyGot, reasonsGiven: scolds.reasonsGiven, hosted, strong: strongOnes(drinks), kept: Object.keys(kept.dates) };
   return { log, home, facts, kept };
 }
 

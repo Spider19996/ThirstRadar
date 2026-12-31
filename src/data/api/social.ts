@@ -4,21 +4,31 @@ import type { Core } from '../core/context.ts';
 import { dayOf, wishes, feeling, GONE_FOR, left, unleft, friendPubkeys } from '../core/state.ts';
 import { silenced, type Api } from '../types.ts';
 import { t } from '../../lib/i18n.ts';
+import { reason } from '../../lib/scolds.ts';
 import { getPublicKey } from 'nostr-tools/pure';
+
+/** How often each reason stands in `day|friend|reason` marks. */
+const countReasons = (marks: string[] = []) => marks.reduce<Record<string, number>>((all, mark) => {
+  const why = mark.split('|')[2];
+  all[why] = (all[why] ?? 0) + 1;
+  return all;
+}, {});
 
 export function socialApi(o: Core) {
   const { quiet, send, toMyDevices, tell, wake, remind, tellWishes, act, read } = o;
   return {
-    scold: (id) =>
+    scold: (id, why) =>
       act(async (sk, s) => {
         if (s.friends[id]?.state !== 'friend') return;
         const mark = `${dayOf(Date.now())}|${id}`;
         if (await quiet?.()) throw new Error(t('Im Testmodus wird nichts an Freunde geschickt.'));
-        await send(sk, s, id, { t: 'scold' }, MAX_HOURS * 3600);
+        const what = reason(why).id;
+        await send(sk, s, id, { t: 'scold', why: what }, MAX_HOURS * 3600);
         // As often as you like; for the badges it counts once a day.
         s.scoldsGiven = [...new Set([...(s.scoldsGiven ?? []), mark])].slice(-500);
-        await toMyDevices(sk, s, { t: 'scold', to: id }, 30 * 24 * 3600).catch(() => {});
-        await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: '', at: Date.now() });
+        s.whyGiven = [...new Set([...(s.whyGiven ?? []), `${mark}|${what}`])].slice(-500);
+        await toMyDevices(sk, s, { t: 'scold', to: id, why: what }, 30 * 24 * 3600).catch(() => {});
+        await wake(s, [id], { kind: 'scold', from: getPublicKey(sk), name: s.name, drink: what, at: Date.now() });
       }),
     zimmermann: (id) =>
       act(async (sk, s) => {
@@ -66,9 +76,11 @@ export function socialApi(o: Core) {
         given: s.scoldsGiven?.length ?? 0,
         zimmermann: new Set(s.zimmermann?.map((mark) => mark.split('|')[0])).size,
         got: s.scoldsGot?.length ?? 0,
+        whyGot: countReasons(s.whyGot),
+        reasonsGiven: Object.keys(countReasons(s.whyGiven)).length,
         today: (s.scoldsGot ?? []).flatMap((mark) => {
           const [day, id] = mark.split('|');
-          return day === dayOf(Date.now()) && s.friends[id] && (s.scoldedAt?.[id] ?? 1) > (s.scoldsSeen ?? 0) ? [s.friends[id].nickname || s.friends[id].name] : [];
+          return day === dayOf(Date.now()) && s.friends[id] && (s.scoldedAt?.[id] ?? 1) > (s.scoldsSeen ?? 0) ? [{ name: s.friends[id].nickname || s.friends[id].name, why: reason(s.scoldedWhy?.[id]).id }] : [];
         }),
       })),
     moods: () =>

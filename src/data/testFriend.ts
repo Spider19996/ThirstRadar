@@ -119,7 +119,7 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
     },
     scolds: async () => {
       const [state, test] = await Promise.all([real.scolds(), all()]);
-      return { ...state, today: [...state.today, ...test.filter((f) => f.scolds).map(shown)] };
+      return { ...state, today: [...state.today, ...test.filter((f) => f.scolds).map((f) => ({ name: shown(f), why: 'forgot' as const }))] };
     },
     gone: async () => {
       const [list, test] = await Promise.all([real.gone(), all()]);

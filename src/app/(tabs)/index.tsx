@@ -19,6 +19,7 @@ import { mapHtml } from '@/lib/mapHtml';
 import { playSound } from '@/lib/sounds';
 import { getHome, getSpots, addSip, removeSipSince, getNotifyName } from '@/lib/prefs';
 import { Map } from '@/ui/Map';
+import { REASONS, type Why } from '@/lib/scolds';
 import { wornColor, wornEffect, wornLabel, wornStory } from '@/lib/badges';
 import { getEarned } from '@/lib/badgeState';
 import { useSession } from '@/lib/session';
@@ -99,7 +100,7 @@ export default function Home() {
     }, [view]),
   );
   const level = usePromilleText(counted);
-  const [scolded, setScolded] = useState<string[]>([]);
+  const [scolded, setScolded] = useState<{ name: string; why: Why }[]>([]);
   useEffect(() => {
     api.scolds().then((s) => setScolded(s.today)).catch(console.warn);
   }, [checkins]);
@@ -170,7 +171,7 @@ export default function Home() {
       {scolded.length > 0 && (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: RED, backgroundColor: `${RED}1f`, padding: 14 }}>
           <Text style={{ fontSize: 28 }}>👆</Text>
-          <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{t('{names} tadelt dich: Trag dein Getränk ein!', { names: scolded.join(', ') })}</Text>
+          <Text style={{ flex: 1, color: RED, fontSize: 16, fontWeight: '700' }}>{REASONS.filter((r) => scolded.some((s) => s.why === r.id)).map((r) => t('{names} tadelt dich: {message}', { names: scolded.filter((s) => s.why === r.id).map((s) => s.name).join(', '), message: t(r.message) })).join('\n')}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Verstanden')} hitSlop={12} onPress={() => { setScolded([]); api.dismissScolds().catch(console.warn); }}>
             <Text style={{ color: RED, fontSize: 20 }}>❌</Text>
           </Pressable>

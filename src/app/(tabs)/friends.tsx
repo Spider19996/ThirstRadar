@@ -7,6 +7,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api } from '@/data';
 import type { Friend } from '@/data/types';
+import { REASONS } from '@/lib/scolds';
 import { wornColor, wornEffect, wornLabel, wornStory } from '@/lib/badges';
 import { useEffectsOff } from '@/lib/effects';
 import { getNotifyName } from '@/lib/prefs';
@@ -41,6 +42,7 @@ export default function Friends() {
       return () => setSubpage('');
     }, [view]),
   );
+  const [scolding, setScolding] = useState<Friend>();
   const [editing, setEditing] = useState<{ id: string; nickname: string }>();
   const act = async (p: Promise<void>) => {
     await p;
@@ -143,7 +145,7 @@ export default function Friends() {
           {/* Below the text: on phones the buttons would cover it. */}
           {f.state === 'friend' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => confirm(t('{name} tadeln?', { name: f.name }), t('{name} bekommt eine Nachricht, dass du auf ein Getränk wartest.', { name: f.name }), t('Tadeln'), async () => { await api.scold(f.id); notice(t('{name} wurde getadelt.', { name: f.name })); })} />
+              <Chip wide testID="tour-scold" label={`👆 ${t('Tadeln')}`} onPress={() => setScolding(f)} />
               {/* One button alone looks lost: without a number, this one stands beside it. */}
               {f.phone ? <Chip wide label="💬 WhatsApp" onPress={() => Linking.openURL(whatsappUrl(f.phone!))} /> : <Chip wide label={t('🫥 Zimmermann gemacht')} onPress={() => leftWithoutAWord(f)} />}
             </View>
@@ -151,6 +153,23 @@ export default function Friends() {
         </Card>
         </Framed>
       ))}
+      {scolding && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setScolding(undefined)}>
+          <Pressable onPress={() => setScolding(undefined)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+            <Pressable style={{ backgroundColor: colors.card, borderRadius: 24, padding: 22, gap: 10, width: '100%', maxWidth: 360 }}>
+              <T big>{t('{name} tadeln?', { name: scolding.name })}</T>
+              {REASONS.map((r) => (
+                <Button key={r.id} title={`${r.icon} ${t(r.label)}`} secondary onPress={async () => {
+                  setScolding(undefined);
+                  await api.scold(scolding.id, r.id);
+                  notice(t('{name} wurde getadelt.', { name: scolding.name }));
+                }} />
+              ))}
+              <Button title={`✖️ ${t('Abbrechen')}`} onPress={() => setScolding(undefined)} />
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
       {menu && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setMenu(undefined)}>
           <Pressable onPress={() => setMenu(undefined)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>

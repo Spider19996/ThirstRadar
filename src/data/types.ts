@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Wearing } from '../lib/refine.ts';
 /** A picture on Blossom servers (see lib/blossom.ts): the SHA-256 of its bytes, where it lies, and its size. */
+import type { Why } from '../lib/scolds.ts';
+
 export type Picture = { x: string; urls: string[]; w: number; h: number };
 /** A picture a friend or you posted. Kept on the device as long as it is not taken back. */
 export type Post = { id: string; key: string; userId: string; name: string; avatar?: string; mine: boolean; picture: Picture; caption?: string; at: number };
@@ -30,7 +32,7 @@ export const NOTIFY_GROUPS: readonly { id: string; icon: string; name: string; k
   { id: 'reminder', icon: '⏰', name: 'Erinnerung vor Verabredungen', kinds: [['reminder', 'Erinnerung vor Verabredungen']], own: true },
   { id: 'mood', icon: '🙂', name: 'Stimmung', kinds: [['mood', 'Stimmung']] },
   { id: 'post', icon: '📷', name: 'Bilder', kinds: [['post', 'Bilder']] },
-  { id: 'scold', icon: '👆', name: 'Tadel', kinds: [['scold', 'Getränk nicht eingetragen'], ['zimmermann', 'Den Zimmermann gemacht']] },
+  { id: 'scold', icon: '👆', name: 'Tadel', kinds: [['scold', 'Tadel von Freunden'], ['zimmermann', 'Den Zimmermann gemacht']] },
 ];
 type NotifyGroup = (typeof NOTIFY_GROUPS)[number];
 export const groupOf = (kind: string) => NOTIFY_GROUPS.find((g) => g.kinds.some(([k]) => k === kind))?.id;
@@ -180,7 +182,7 @@ export interface Api {
   /** Says yes or no to somebody who asked to join your check-in. */
   decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
   /** Reminds a friend who did not log their drink; counts once a day for each friend. */
-  scold(id: string): Promise<void>;
+  scold(id: string, why?: Why): Promise<void>;
   /** Takes note of being told off; the notice goes away until somebody does it again. */
   dismissScolds(): Promise<void>;
   dismissGone(): Promise<void>;
@@ -205,7 +207,7 @@ export interface Api {
   /** The app is back from the background or online again: connects anew and looks at once. */
   resume(): Promise<void>;
   /** How often you scolded and were scolded, and who did today. */
-  scolds(): Promise<{ given: number; got: number; zimmermann: number; today: string[] }>;
+  scolds(): Promise<{ given: number; got: number; zimmermann: number; whyGot: Record<string, number>; reasonsGiven: number; today: { name: string; why: Why }[] }>;
   /** Gives a friend who left without saying anything the badge for it. */
   zimmermann(id: string): Promise<void>;
   /** Who has left without a word within the last hours, you included. */

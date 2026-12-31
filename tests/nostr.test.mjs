@@ -270,7 +270,7 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= MAX_LOG);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, wears: true, scoldsGiven: 50, scoldsGot: 50, hosted: 50, zimmermann: 50 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, wears: true, scoldsGiven: 50, scoldsGot: 50, whyGot: { forgot: 25, late: 25, noshow: 25, silent: 25, home: 25, phone: 25 }, reasonsGiven: 6, hosted: 50, zimmermann: 50 });
   const drunk = drinking();
   assert.ok(drunk.length <= MAX_LOG, `${drunk.length}`);
   // Half a year in a row, for the longest streak.
@@ -601,12 +601,20 @@ test('scolding counts once a day however often it is done, and test mode keeps f
   await a.scold(bea.id);
   await a.scold(bea.id);
   assert.equal((await a.scolds()).given, 1);
-  assert.deepEqual((await b.api.scolds()).today, ['Ari']);
+  assert.deepEqual((await b.api.scolds()).today, [{ name: 'Ari', why: 'forgot' }]);
   // Taken note of, it goes away until it happens again.
   await b.api.dismissScolds();
   assert.deepEqual((await b.api.scolds()).today, []);
   await a.scold(bea.id);
-  assert.deepEqual((await b.api.scolds()).today, ['Ari']);
+  assert.deepEqual((await b.api.scolds()).today, [{ name: 'Ari', why: 'forgot' }]);
+
+  // Each reason counts on its own, and words nobody offered become the plain scolding.
+  await a.scold(bea.id, 'late');
+  await a.scold(bea.id, 'late');
+  await a.scold(bea.id, 'anything typed');
+  assert.equal((await a.scolds()).reasonsGiven, 2);
+  assert.deepEqual((await b.api.scolds()).whyGot, { forgot: 1, late: 1 });
+  assert.equal((await b.api.scolds()).today[0].why, 'forgot');
 
   testing = true;
   await a.checkIn({ drink: 'Bier' });
