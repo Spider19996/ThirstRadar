@@ -181,8 +181,8 @@ export interface Api {
   respond(checkinId: string, kind: ResponseKind | null, emoji?: string): Promise<void>;
   /** Says yes or no to somebody who asked to join your check-in. */
   decide(checkinId: string, userId: string, ok: boolean): Promise<void>;
-  /** Reminds a friend who did not log their drink; counts once a day for each friend. */
-  scold(id: string, why?: Why): Promise<void>;
+  /** Tells a friend off for one of the reasons; counts once a day for each friend. The reason is required, so that nothing in between can drop it unnoticed. */
+  scold(id: string, why: Why): Promise<void>;
   /** Takes note of being told off; the notice goes away until somebody does it again. */
   dismissScolds(): Promise<void>;
   dismissGone(): Promise<void>;

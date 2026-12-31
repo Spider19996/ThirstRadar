@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { REASONS } from '../src/lib/scolds.ts';
+
 test('a notification shows the nickname unless the real name is wanted', async () => {
   let stored;
   const caches = { open: async () => ({ match: async () => stored && { json: async () => stored } }) };
@@ -21,6 +23,13 @@ test('only a drink emoji is a cheers, anything else is a reaction', () => {
   assert.equal(title('🥂'), '🥂 Robin prostet dir zu');
   assert.equal(title('🔥'), '🔥 Robin hat auf dein Bier reagiert');
   assert.equal(title('🔥', 'Limo / Cola'), '🔥 Robin hat auf dein Getränk reagiert');
+});
+
+test('a scolding says the same in the notification as in the app, in every language something of its own', () => {
+  const words = new Function('self', 'caches', `${readFileSync('public/sw.js', 'utf8')}; return words;`)({ addEventListener() {} }, {});
+  const body = (why, lang) => words({ kind: 'scold', name: 'Robin', drink: why, at: 0 }, lang).body;
+  for (const r of REASONS) assert.equal(body(r.id, 'de'), r.message);
+  for (const lang of ['de', 'en', 'fr', 'es', 'it', 'nl']) assert.equal(new Set(REASONS.map((r) => body(r.id, lang))).size, REASONS.length, lang);
 });
 
 /** The worker with a cache in memory and a network that answers from `net` (a function may take its time or throw). */

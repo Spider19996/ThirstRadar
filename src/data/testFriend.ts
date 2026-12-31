@@ -154,8 +154,8 @@ export function withTestFriend(real: Api, me: () => { id: string; name: string }
       for (const f of await all()) if (f.scolds) await setTestFriend(f.id, { scolds: false });
       await real.dismissScolds();
     },
-    scold: async (id) => {
-      if (!isTest(id)) return real.scold(id);
+    scold: async (id, why) => {
+      if (!isTest(id)) return real.scold(id, why);
     },
     zimmermann: async (id) => {
       if (!isTest(id)) return real.zimmermann(id);
