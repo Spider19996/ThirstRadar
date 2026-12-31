@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { ReactNode } from 'react';
 // Chooses the effect of a worn badge, and refines it with points. Also used by the developer settings.
 import { Pressable, Text, View } from 'react-native';
 
@@ -17,13 +18,15 @@ const HEX = [SILVER, '#eab308', '#3fb950', '#3b82f6', '#ef4444', '#a855f7', '#f9
 /** Read when asked, outside of rendering. */
 const today = () => Date.now();
 
-export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefine }: {
+export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefine, extra }: {
   all: Badge[]; badge: Badge; worn: string[];
   /** Since when each badge is yours, as `ripen` makes it. The badge shown here is being worn. */
   earned: Record<string, number>; refined: Refined;
   onWear: (icons: string[]) => unknown;
   /** Buys this colour and wears it. */
   onRefine: (rarity: number) => unknown;
+  /** Stands at the end of the last line, beside the hint on the next colour. */
+  extra?: ReactNode;
 }) {
   const colors = useColors();
   const reach = ways(all, badge, earned, refined);
@@ -78,10 +81,13 @@ export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefi
           <Text numberOfLines={1} style={{ order: 1, flex: 1, textAlign: 'center', color: colors.text, fontSize: 15 } as object}>{`${t(SCENES[scene])} · ${scene + 1}/${best + 1}`}</Text>
         </View>
       )}
-      {next && (
-        <Text style={{ color: colors.dim, fontSize: 12 }}>
-          {`⏳ ${days > 1 ? t('{color} in {n} Tagen', { color: DOTS[next.rarity], n: days }) : t('{color} spätestens morgen', { color: DOTS[next.rarity] })} · ${t('beim Tragen 3× so schnell')}`}
-        </Text>
+      {(next || extra) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, color: colors.dim, fontSize: 12 }}>
+            {next && `${extra ? '' : '⏳ '}${days > 1 ? t('{color} in {n} Tagen', { color: DOTS[next.rarity], n: days }) : t('{color} spätestens morgen', { color: DOTS[next.rarity] })}${extra ? '\n⏳ ' : ' · '}${t('beim Tragen 3× so schnell')}`}
+          </Text>
+          {extra}
+        </View>
       )}
     </>
   );

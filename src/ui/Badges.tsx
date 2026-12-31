@@ -288,14 +288,14 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <>
       <View testID="tour-badges" style={{ marginTop: -16 }}>
       {/* The count stands in a strip from edge to edge right under the bar above, like the one for test mode. */}
-      <View style={{ marginHorizontal: -16, height: 28, backgroundColor: colors.card, justifyContent: 'center' }}>
+      <View style={{ marginHorizontal: -16, height: 18, backgroundColor: colors.card, justifyContent: 'center' }}>
         <View
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
           style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent, opacity: 0.45 }} />
-        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Erklärung')} accessibilityState={{ expanded: explaining }} hitSlop={8} onPress={() => setExplaining(!explaining)} style={{ position: 'absolute', right: 8, top: 0, height: 28, width: 28, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: explaining ? colors.accent : colors.text, fontSize: 15, fontWeight: '600', marginTop: -3 }}>ⓘ</Text>
+        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, lineHeight: 18, fontWeight: '700', textAlign: 'center' }}>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Erklärung')} accessibilityState={{ expanded: explaining }} hitSlop={12} onPress={() => setExplaining(!explaining)} style={{ position: 'absolute', right: 8, top: 0, height: 18, width: 28, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: explaining ? colors.accent : colors.text, fontSize: 14, lineHeight: 18, fontWeight: '600', marginTop: -2 }}>ⓘ</Text>
         </Pressable>
       </View>
       {explaining && (
@@ -322,33 +322,27 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
-        <Framed effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</Text>}>
-        <Card effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }}>
-          {/* Only the name until tapped: on a phone the rest would fill half the screen. */}
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: dressing }} onPress={() => setDressing(!dressing)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 26 }}>{wearing.icon}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Am Namen getragen')}</Text>
-              <Text style={{ color: looks?.color ?? wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
-            </View>
+        <Card tight effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }}>
+          {/* One line until tapped: on a phone the rest would fill half the screen. */}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${t('Am Namen getragen')}: ${wearing.title}, ${t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}`} accessibilityState={{ expanded: dressing }} hitSlop={10} onPress={() => setDressing(!dressing)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ fontSize: 20 }}>{wearing.icon}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, color: looks?.color ?? wearing.color, fontSize: 16, fontWeight: '700' }}>{wearing.title}</Text>
+            <Text style={{ color: colors.dim, fontSize: 13, fontWeight: '700' }}>{`💎 ${points(all, input.refined)}`}</Text>
             <Chevron dir={dressing ? 'up' : 'down'} color={colors.dim} size={18} />
           </Pressable>
           {dressing && (
             <>
               <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
-              <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
-              <View style={{ alignSelf: 'flex-start' }}>
-                <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
-              </View>
+              <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} extra={
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => api.setBadges([])} style={({ pressed }) => [{ height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(253, 246, 227, 0.3)', backgroundColor: colors.bg, boxShadow: '0 2px 6px rgba(0, 0, 0, 0.6)' }, pressed && { transform: [{ scale: 0.92 }] }]}>
+                <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{`✕ ${t('Ablegen')}`}</Text>
+              </Pressable>
+              } />
             </>
           )}
         </Card>
-        </Framed>
       )}
-      {!list && !needle && !open && (
-        goals.length === 0 ? (
-          <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 13, textAlign: 'center' }}>{t('📌 Keine Abzeichen angepinnt')}</Text>
-        ) : (
+      {!list && !needle && !open && goals.length > 0 && (
           // The heading sits in the frame, as the points do on the worn badge.
           <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('📌 Angepinnt')}</Text>}>
             <Card outline>
@@ -364,7 +358,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
             ))}
             </Card>
           </Framed>
-        )
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>

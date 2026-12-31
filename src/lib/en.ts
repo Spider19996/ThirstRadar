@@ -1255,7 +1255,6 @@ export const en: Record<string, string> = {
   '25-mal getadelt worden (je Freund einmal am Tag)': 'Got scolded 25 times (once per friend and day counts)',
   '📌 Angepinnt': '📌 Pinned',
   '📌 Anpinnen': '📌 Pin',
-  '📌 Keine Abzeichen angepinnt': '📌 No badges pinned',
   'Lösen': 'Unpin',
   'Emoji wählen': 'Choose emoji',
   'Smileys': 'Smileys',

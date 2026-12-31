@@ -1253,7 +1253,6 @@ export const es: Record<string, string> = {
   '25-mal getadelt worden (je Freund einmal am Tag)': 'Te regañaron 25 veces (cuenta una vez por amigo y día)',
   '📌 Angepinnt': '📌 Fijada',
   '📌 Anpinnen': '📌 Fijar',
-  '📌 Keine Abzeichen angepinnt': '📌 Ninguna insignia fijada',
   'Lösen': 'Desfijar',
   'Emoji wählen': 'Elegir emoji',
   'Smileys': 'Caritas',
