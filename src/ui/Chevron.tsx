@@ -12,6 +12,15 @@ export function Chevron({ dir, color, size = 22 }: { dir: keyof typeof POINTS; c
   );
 }
 
+/** The search symbol: a magnifying glass, drawn like the funnel. */
+export function Magnifier({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0zM15.5 15.5l5 5" />
+    </Svg>
+  );
+}
+
 /** The filter symbol: a funnel. */
 export function Funnel({ color, size = 22 }: { color: string; size?: number }) {
   return (

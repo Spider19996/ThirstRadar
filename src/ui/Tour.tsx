@@ -64,7 +64,7 @@ const PAGES: Record<string, Step[]> = {
   ],
   '/history#Rangliste': [
     { text: 'Die Rangliste zeigt, mit wem du wie oft unterwegs warst. Gezählt wird das Zusammensein, nicht die Menge.', target: 'tour-tab-history-Rangliste', look: true },
-    { text: 'Tippe auf den Trichter: Dort wechselst du die Rangliste und den Zeitraum.', target: 'tour-filter', look: true },
+    { text: 'Tippe oben auf den Knopf: Dort wechselst du die Rangliste. Darunter wählst du den Zeitraum.', target: 'tour-filter', look: true },
     { text: 'Tippe auf 🏅 Abzeichen: Dort sammelst du Abzeichen.', target: 'tour-tab-history-Abzeichen' },
   ],
   '/history#Abzeichen': [
@@ -72,7 +72,7 @@ const PAGES: Record<string, Step[]> = {
     { text: 'Die Farbe zeigt, wie schwer ein Abzeichen ist. Mit 📌 pinnst du eines an, das du erreichen willst. Gleichartige teilen sich eine Karte mit dem nächsten, das du erreichen kannst.' },
     { text: 'Mit 💎 Punkten veredelst du das getragene Abzeichen bis Orange. Punkte gibt jedes erspielte Abzeichen, seltene geben mehr. Mit der Zeit ⏳ kommen die Farben auch von allein, beim getragenen Abzeichen dreimal so schnell.' },
     { text: 'Tippe in die Suche: Du findest jedes Abzeichen nach Name oder Ziel.', target: 'tour-badge-search', look: true },
-    { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder siehst die erhaltenen als sortierbare Liste.', target: 'tour-badge-filter', look: true },
+    { text: 'Tippe auf den Trichter: Dort blendest du alle Abzeichen aus, die du noch nicht hast, oder sortierst die erhaltenen. Die Taste daneben zeigt sie als Liste. Ein Tipp auf den Zähler zeigt alle deine Abzeichen.', target: 'tour-badge-filter', look: true },
     { text: 'Tippe auf „Profil“: Dort stellst du alles ein.', target: 'tour-page-profile' },
   ],
   '/profile': [

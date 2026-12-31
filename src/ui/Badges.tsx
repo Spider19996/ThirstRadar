@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { locale, t } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { api } from '@/data';
 import type { LogEntry, Position } from '@/data/types';
@@ -9,12 +9,13 @@ import { badges, finest, nextOf, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, getRefined, setPinned, setRefined, type Earned } from '@/lib/badgeState';
 import { dress, points, refine, ripen, type Refined, type Wearing } from '@/lib/refine';
 import { useSession } from '@/lib/session';
-import { Chevron, Funnel } from './Chevron';
+import { Chevron, Funnel, Magnifier } from './Chevron';
 import { EffectPicker } from './EffectPicker';
 import { Framed } from './Framed';
+import { Help, Option, toolStyle } from './pills';
 import { Shine, SILVER } from './Shine';
 import { useContentWidth } from './layout';
-import { Button, Card, Chip, Choices, Input, notice, T, Toggle, useColors } from '.';
+import { Button, Card, Chip, Input, notice, T, useColors } from '.';
 
 // The tiles follow the order here.
 const CATEGORY_ICONS: Record<string, string> = {
@@ -44,6 +45,8 @@ const CATEGORY_ICONS: Record<string, string> = {
   'Kurioses': '🦄',
 };
 
+/** Not a category: everything that is yours, to pick one from. */
+const MINE = 'mine';
 /** What shares a card: badges of one group, else the levels of a series. */
 const cardOf = (b: { series: string; group?: string }) => b.group ?? b.series;
 const ruler = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
@@ -105,6 +108,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const room = (Math.min(screen, useContentWidth()) - 24) / 2 - 8 - 18 - 31;
   // Three category tiles in a row: what is left for a name beside its icon.
   const tileWidth = (Math.min(screen, useContentWidth()) - 24 - 16) / 3;
+  // With room beside the counter and the help the search field stands in the row itself, else behind its symbol.
+  const wide = Math.min(screen, useContentWidth()) - 24 - 150 >= 170;
   const tileRoom = (Math.min(screen, useContentWidth()) - 24 - 16) / 3 - 6 - 12 - 22 - 4;
   const worn = useSession()?.badges ?? [];
   const me = useSession();
@@ -133,12 +138,16 @@ export function Badges({ log }: { log: LogEntry[] }) {
   // Whether the worn badge shows its goal and effects.
   const [dressing, setDressing] = useState(false);
   const [pinned, setPins] = useState<string[]>([]);
+  // The search field takes the row only once it is asked for.
+  const [searching, setSearching] = useState(false);
   // Behind the funnel, as in the ranking: only what you already have.
   const [filter, setFilter] = useState(false);
   const [onlyEarned, setOnlyEarned] = useState(false);
   // Everything you have, as one list in the order you choose.
   const [list, setList] = useState(false);
   const [sort, setSort] = useState<Sort>('new');
+  // How badges are drawn, apart from what the funnel picks: as cards or as rows.
+  const [rows, setRows] = useState(false);
   useEffect(() => {
     getPinned().then(setPins);
   }, []);
@@ -219,9 +228,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
                   )}
                 </Pressable>
               </View>
-              {/* A search finds badges from everywhere: say where each one lives, and go there on a tap. */}
-              {needle !== '' && (
-                <Pressable accessibilityRole="button" onPress={() => { setOpen(b.category); setQuery(''); setLevels(undefined); }}>
+              {/* A search or the sorted view shows badges from everywhere: say where each one lives, and go there on a tap. */}
+              {(needle !== '' || list || open === MINE) && (
+                <Pressable accessibilityRole="button" onPress={() => { setOpen(b.category); setList(false); setQuery(''); setLevels(undefined); }}>
                   <Text style={{ color: colors.accent, fontSize: 12, textAlign: 'center' }}>{`${icons[b.category] ?? '🏅'} ${b.category} ›`}</Text>
                 </Pressable>
               )}
@@ -253,9 +262,51 @@ export function Badges({ log }: { log: LogEntry[] }) {
         </View>
     );
   };
+  // The same card, as wide as the page and low: the level sits in its frame here too.
+  const row = (b: (typeof all)[number], tier: typeof all | undefined) => {
+    const unlocked = b.have >= b.need;
+    const on = worn[0] === b.icon;
+    const active = unlocked || on ? on : pinned.includes(b.icon);
+    const levelsText = tier && tier.length > 1 ? levelsLabel(b, done(tier), tier.length) : '';
+    const color = unlocked && b.rarity === 0 ? SILVER : b.color;
+    const elsewhere = needle !== '' || list || open === MINE;
+    return (
+      <View key={b.title} style={{ width: '100%', padding: 4 }}>
+        <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{`${b.level} · ${unlocked && input.earned[b.icon] ? new Date(input.earned[b.icon]).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: '2-digit' }) : `${b.have}/${b.need}`}`}</Text>}>
+          <Shine rarity={unlocked ? b.rarity : -1} color={b.color}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 10, backgroundColor: colors.card, borderWidth: unlocked ? 2 : 1, borderStyle: unlocked ? 'solid' : 'dashed', borderColor: color, opacity: unlocked ? 1 : 0.7 }}>
+              <Text style={{ fontSize: 22 }}>{unlocked ? b.icon : '🔒'}</Text>
+              <View style={{ flex: 1 }}>
+                <Pressable disabled={!levelsText} accessibilityRole={levelsText ? 'button' : undefined} onPress={() => setLevels(cardOf(b))} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{b.title}</Text>
+                  {levelsText !== '' && <Text style={{ color: colors.accent, fontSize: 12 }}>{levelsText}</Text>}
+                </Pressable>
+                <Text style={[{ color: colors.dim, fontSize: 12 }, balanced]}>{b.goal}</Text>
+                {elsewhere && (
+                  <Pressable accessibilityRole="button" onPress={() => { setOpen(b.category); setList(false); setQuery(''); setLevels(undefined); }} style={{ alignSelf: 'flex-start' }}>
+                    <Text style={{ color: colors.accent, fontSize: 12 }}>{`${icons[b.category] ?? '🏅'} ${b.category} ›`}</Text>
+                  </Pressable>
+                )}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={unlocked || on ? (on ? t('✓ Getragen') : t('Tragen')) : pinned.includes(b.icon) ? t('📌 Angepinnt') : t('📌 Anpinnen')}
+                accessibilityState={{ selected: active }}
+                hitSlop={8}
+                onPress={() => (unlocked || on ? (on ? api.setBadges([]) : wear(b)) : pin(b.icon))}
+                style={({ pressed }) => [{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: active ? colors.accent : 'rgba(253, 246, 227, 0.3)', backgroundColor: active ? colors.accent : colors.bg, boxShadow: '0 2px 6px rgba(0, 0, 0, 0.6)' }, pressed && { transform: [{ scale: 0.92 }] }]}>
+                <Text style={{ fontSize: 14 }}>{unlocked || on ? '🏷️' : '📌'}</Text>
+              </Pressable>
+            </View>
+          </Shine>
+        </Framed>
+      </View>
+    );
+  };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
   // Long names are drawn narrower, not smaller: all on one page by the same amount, as much as its longest word needs.
   const cards = (list: { b: (typeof all)[number]; tier?: typeof all }[]) => {
+    if (rows) return list.map(({ b, tier }) => row(b, tier));
     const longest = Math.max(0, ...list.flatMap(({ b }) => b.title.split(/ |(?<=-)/).map((word) => textWidth(word))));
     const squeeze = longest > room ? Math.max(0.7, room / longest) : 1;
     const label = Math.max(0, ...list.map(({ b, tier }) => (tier && tier.length > 1 ? textWidth(levelsLabel(b, done(tier), tier.length), 12, 400) : 0)));
@@ -263,6 +314,26 @@ export function Badges({ log }: { log: LogEntry[] }) {
     const tight = list.some(({ b }) => goalLines(b.goal, (room - 7) / TIGHT) < goalLines(b.goal, room - 7));
     return list.map(({ b, tier }) => card(b, tier, squeeze, label > room ? Math.max(0.7, room / label) : 1, tight));
   };
+
+  // The tools of the page: small and rimmed like the buttons on the cards, filled once they are on.
+  const tool = (on: boolean) => toolStyle(colors, on);
+  const ink = (on: boolean) => (on ? colors.onAccent : colors.text);
+  const round = (label: string, on: boolean, onPress: () => unknown, icon: ReactNode, testID?: string) => (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: on }} aria-pressed={on} hitSlop={5} onPress={onPress} style={({ pressed }) => [tool(on), { width: 34 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+      {icon}
+    </Pressable>
+  );
+
+  /** One part of the button above; what is switched on lies darker. */
+  const part = (label: string, on: boolean, onPress: () => unknown, icon: ReactNode, testID?: string, first?: boolean) => (
+    <Pressable key={label} testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: on }} aria-pressed={on} hitSlop={{ top: 6, bottom: 6 }} onPress={onPress} style={({ pressed }) => [{ width: 36, flexDirection: 'row', alignItems: 'stretch', backgroundColor: on ? colors.accent : 'transparent' }, pressed && { opacity: 0.6 }]}>
+      {!first && <View style={{ width: 1, marginVertical: 6, backgroundColor: 'rgba(253, 246, 227, 0.3)' }} />}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+    </Pressable>
+  );
+
+  const filterPart = () => part(t('Filter'), filter || onlyEarned || list, () => setFilter(!filter), <Funnel color={ink(filter || onlyEarned || list)} size={16} />, 'tour-badge-filter');
+  const listPart = () => part(t('Als Liste'), rows, () => setRows(!rows), [0, 1, 2].map((line) => <View key={line} style={{ width: 14, height: 2, borderRadius: 1, marginVertical: 1, backgroundColor: ink(rows) }} />));
 
   // Stays in reach however far you scroll.
   const back = (title: string, onPress: () => unknown) => (
@@ -284,44 +355,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
 
   return (
     <>
-      {!open && (
-        <>
-      <View testID="tour-badges" style={{ marginTop: -16 }}>
-      {/* The count stands in a strip from edge to edge right under the bar above, like the one for test mode. */}
-      <View style={{ marginHorizontal: -16, height: 18, backgroundColor: colors.card, justifyContent: 'center' }}>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
-          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent, opacity: 0.45 }} />
-        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12, lineHeight: 18, fontWeight: '700', textAlign: 'center' }}>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Erklärung')} accessibilityState={{ expanded: explaining }} hitSlop={12} onPress={() => setExplaining(!explaining)} style={{ position: 'absolute', right: 8, top: 0, height: 18, width: 28, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: explaining ? colors.accent : colors.text, fontSize: 14, lineHeight: 18, fontWeight: '600', marginTop: -2 }}>ⓘ</Text>
-        </Pressable>
-      </View>
-      {explaining && (
-        <Card>
-          {([
-            ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
-            ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
-            ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens ab Blau bis Orange. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
-            ['⏳ Mit der Zeit', 'Die Farben kommen auch von allein: Gelb nach 1, Grün nach 3 und Blau nach 6 Monaten, Rot nach 1, Lila nach 2 und Orange nach 3 Jahren. Am Namen getragen geht es 3× so schnell, dann gibt es Orange schon nach 1 Jahr. Legst du es ab, bleibt die gesammelte Zeit. Bei mehreren Stufen zählt die Zeit erst ab der letzten.'],
-            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.'],
-            ['🔒 Behalten', 'Ein erreichtes Abzeichen bleibt dir. Es geht nur verloren, wenn du selbst Einträge löschst, die es gebraucht hat.'],
-            ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
-          ] as const).map(([head, text]) => (
-            <View key={head}>
-              <T>{t(head)}</T>
-              <T dim>{t(text)}</T>
-            </View>
-          ))}
-        </Card>
-      )}
-      </View>
-      {!(wearing && !list && !needle) && <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</T>}
-        </>
-      )}
-      {/* What you wear sits on top, dressed up like your card is for your friends. */}
-      {!list && !needle && !open && wearing && (
+      {/* What you wear sits on top, dressed up like your card is for your friends. It stays when the filter or the search change what follows. */}
+      {!open && wearing && (
         <Card tight effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }}>
           {/* One line until tapped: on a phone the rest would fill half the screen. */}
           <Pressable accessibilityRole="button" accessibilityLabel={`${t('Am Namen getragen')}: ${wearing.title}, ${t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}`} accessibilityState={{ expanded: dressing }} hitSlop={10} onPress={() => setDressing(!dressing)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -342,7 +377,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
           )}
         </Card>
       )}
-      {!list && !needle && !open && goals.length > 0 && (
+      {!open && goals.length > 0 && (
           // The heading sits in the frame, as the points do on the worn badge.
           <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('📌 Angepinnt')}</Text>}>
             <Card outline>
@@ -359,57 +394,97 @@ export function Badges({ log }: { log: LogEntry[] }) {
             </Card>
           </Framed>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Input testID="tour-badge-search" placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
-        </View>
+      {/* One row for everything: how far you are, which also leads to what you have, and the tools. */}
+      <View testID="tour-badges" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 4 }}>
+        {!wide && (searching || query !== '') ? (
+          <>
+            <View style={{ flex: 1 }}>
+              <Input autoFocus placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+            </View>
+            {round(t('Schließen'), false, () => { setQuery(''); setSearching(false); }, <Text style={{ color: colors.text, fontSize: 18 }}>✕</Text>)}
+          </>
+        ) : (
+          <>
         <Pressable
-          testID="tour-badge-filter"
           accessibilityRole="button"
-          accessibilityLabel={t('Filter')}
-          accessibilityState={{ expanded: filter }}
-          onPress={() => setFilter(!filter)}
-          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: filter || onlyEarned || list ? colors.accent : colors.card }}>
-          <Funnel color={filter || onlyEarned || list ? colors.onAccent : colors.text} />
+          accessibilityLabel={`${t('Meine Abzeichen')}: ${t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}`}
+          disabled={done(all) === 0}
+          hitSlop={5}
+          onPress={() => { if (open === MINE) return leaveAll(); setList(false); setLevels(undefined); setOpen(MINE); }}
+          style={({ pressed }) => [tool(false), { overflow: 'hidden', paddingHorizontal: 12 }, !wide && { marginRight: 'auto' }, open === MINE && { borderColor: colors.accent }, pressed && { opacity: 0.7 }]}>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
+            style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent, opacity: 0.3 }} />
+          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{`🏅 ${done(all)}/${all.length}`}</Text>
         </Pressable>
+        {wide ? (
+          // The search field with filter and list at its right end; they make way for what you type.
+          <View testID="tour-badge-search" style={[tool(false), { flex: 1, flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden' }]}>
+            {/* Drawn like the symbols at the other end. */}
+            <View pointerEvents="none" style={{ justifyContent: 'center', paddingLeft: 10 }}>
+              <Magnifier color={colors.text} size={16} />
+            </View>
+            <TextInput accessibilityLabel={t('🔍 Abzeichen suchen')} placeholder={t('Suchen')} placeholderTextColor={colors.dim} value={query} onChangeText={setQuery} style={{ flex: 1, minWidth: 0, paddingLeft: 6, paddingRight: 2, color: colors.text, fontSize: 15 }} />
+            {query === '' ? (
+              <>
+                {filterPart()}
+                {listPart()}
+              </>
+            ) : (
+              part(t('Schließen'), false, () => setQuery(''), <Text style={{ color: colors.text, fontSize: 15 }}>✕</Text>, undefined, true)
+            )}
+          </View>
+        ) : (
+          /* One button in parts, like the one that announces a drink: search, filter and the way they are drawn. */
+          <View style={[tool(false), { flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden' }]}>
+            {part(t('🔍 Abzeichen suchen'), false, () => setSearching(true), <Magnifier color={colors.text} size={16} />, 'tour-badge-search', true)}
+            {filterPart()}
+            {listPart()}
+          </View>
+        )}
+        <Help label={t('Erklärung')} on={explaining} onPress={() => setExplaining(!explaining)} />
+          </>
+        )}
       </View>
-      {filter && (
+      {explaining && (
         <Card>
-          <Toggle label={t('Nur erhaltene Abzeichen anzeigen')} on={onlyEarned} onPress={() => setOnlyEarned(!onlyEarned)} />
-          <Toggle label={t('Erhaltene als Liste')} on={list} onPress={() => setList(!list)} />
-          {list && (
-            <>
-              <T dim>{t('Sortieren nach')}</T>
-              <Choices<Sort>
-                value={sort}
-                onChange={setSort}
-                options={[['new', t('Neueste')], ['old', t('Älteste')], ['hard', t('Schwerste')], ['easy', t('Leichteste')], ['name', t('Name')], ['category', t('Kategorie')]]}
-              />
-            </>
-          )}
+          {([
+            ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen. Tippe die Box oben an, um Farbe und Animation zu wählen oder es abzulegen.'],
+            ['📌 Anpinnen', 'Was du noch nicht hast, kannst du anpinnen. Es steht dann mit deinem Fortschritt oben auf der Seite.'],
+            ['🃏 Karten', 'Ähnliche Abzeichen teilen sich eine Karte mit dem nächsten, das du erreichen kannst. Ein Tipp auf den Namen zeigt alle Stufen.'],
+            ['🎨 Farben', 'Die Farbe zeigt die Schwierigkeit: Weiß, Gelb, Grün, Blau, Rot, Lila, Orange.'],
+            ['💎 Veredeln', 'Jedes erspielte Abzeichen gibt einmal Punkte, je seltener, desto mehr: 1, 2, 3, 6, 10, 16 oder 25. Damit hebst du den Effekt des getragenen Abzeichens ab Blau bis Orange. Hat ein Abzeichen mehrere Stufen, geht das erst nach der letzten.'],
+            ['⏳ Mit der Zeit', 'Die Farben kommen auch von allein: Gelb nach 1, Grün nach 3 und Blau nach 6 Monaten, Rot nach 1, Lila nach 2 und Orange nach 3 Jahren. Am Namen getragen geht es 3× so schnell, dann gibt es Orange schon nach 1 Jahr. Legst du es ab, bleibt die gesammelte Zeit. Bei mehreren Stufen zählt die Zeit erst ab der letzten.'],
+            ['🔢 Zählweise', 'Alles wird insgesamt gezählt, Pausen sind erlaubt. Nur bei „am Stück“ zählen Tage hintereinander. Was du vor 6 Uhr morgens trinkst, zählt für diesen Tag oder für den Abend davor, je nachdem, was die längere Reihe gibt.'],
+            ['🔒 Behalten', 'Ein erreichtes Abzeichen bleibt dir. Es geht nur verloren, wenn du selbst Einträge löschst, die es gebraucht hat.'],
+            ['🤝 Treffen', '„Treffen“ heißt: Mindestens ein Freund war dabei, gezählt höchstens einmal am Tag.'],
+          ] as const).map(([head, text]) => (
+            <View key={head}>
+              <T>{t(head)}</T>
+              <T dim>{t(text)}</T>
+            </View>
+          ))}
         </Card>
+      )}
+      {filter && (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Option label={t('Nur erhaltene')} on={onlyEarned} onPress={() => setOnlyEarned(!onlyEarned)} role="switch" />
+            <Option label={t('Sortieren')} on={list} onPress={() => setList(!list)} role="switch" />
+          </View>
+          {(list || rows) && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([['new', t('Neueste')], ['old', t('Älteste')], ['hard', t('Schwerste')], ['easy', t('Leichteste')], ['name', t('Name')], ['category', t('Kategorie')]] as const).map(([key, label]) => <Option key={key} narrow label={label} on={sort === key} onPress={() => setSort(key)} role="radio" />)}
+            </View>
+          )}
+        </View>
       )}
       {(onlyEarned || list) && done(all) === 0 && <T dim>{t('Du hast noch keine Abzeichen. Sie kommen mit dem ersten Check-in.')}</T>}
       {needle !== '' && found.length === 0 && <T dim>{t('Kein Abzeichen passt dazu.')}</T>}
       {!list && found.length > 0 && <View style={grid}>{cards([...found].sort(byDifficulty).map((b) => ({ b })))}</View>}
-      {list && (
-        <View style={{ gap: 8 }}>
-        {sorted.map((b) => {
-          const on = worn[0] === b.icon;
-          return (
-            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 10, backgroundColor: colors.card, borderLeftWidth: 4, borderColor: b.color }}>
-              <Text style={{ fontSize: 26 }}>{b.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                <Text style={[{ color: colors.dim, fontSize: 13 }, balanced]}>{b.goal}</Text>
-                <Text style={{ color: colors.dim, fontSize: 11 }}>{[b.category, date(b) ? new Date(date(b)).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ')}</Text>
-              </View>
-              <Chip label={on ? t('✓ Getragen') : t('Tragen')} selected={on} onPress={() => (on ? api.setBadges([]) : wear(b))} />
-            </View>
-          );
-        })}
-        </View>
-      )}
+      {/* Sorted or as rows, what you have shows from all categories at once. */}
+      {list && <View style={grid}>{cards(sorted.map((b) => ({ b, tier: all.filter((x) => cardOf(x) === cardOf(b)).sort((x, y) => x.need - y.need) })))}</View>}
       {!list && !needle && !open && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>
           {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category, _, categories) => {
@@ -424,7 +499,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
                 accessibilityRole="button"
                 onPress={() => setOpen(category)}
                 // The rim is the progress bar: it runs clockwise from the top, as far round as the category is done.
-                style={[{ flexGrow: 1, borderRadius: 16, padding: 3 }, { backgroundImage: `conic-gradient(${colors.accent} ${rimAngle(done(list) / list.length, tileWidth, 54)}deg, rgba(253, 246, 227, 0.14) 0)` } as object]}>
+                style={[{ flexGrow: 1, borderRadius: 16, padding: 3 }, { backgroundImage: `conic-gradient(color-mix(in srgb, ${colors.accent} 45%, transparent) ${rimAngle(done(list) / list.length, tileWidth, 54)}deg, rgba(253, 246, 227, 0.14) 0)` } as object]}>
                 <View style={{ flexGrow: 1, justifyContent: 'center', borderRadius: 13, backgroundColor: colors.card, paddingVertical: 8, paddingHorizontal: 6 }}>
                 {/* Like a badge card: the icon beside the name, the count under the name. */}
                 <View style={{ flexGrow: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -444,7 +519,14 @@ export function Badges({ log }: { log: LogEntry[] }) {
           })}
         </View>
       )}
-      {!list && !needle && !!open && (
+      {!list && !needle && open === MINE && (
+        <>
+          {back(t('‹ Alle Kategorien'), leaveAll)}
+          <T big>{`🏅 ${t('Meine Abzeichen')}`}</T>
+          <View style={grid}>{cards(sorted.map((b) => ({ b, tier: all.filter((x) => cardOf(x) === cardOf(b)).sort((x, y) => x.need - y.need) })))}</View>
+        </>
+      )}
+      {!list && !needle && !!open && open !== MINE && (
         <>
           {back(t('‹ Alle Kategorien'), leaveAll)}
           <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
