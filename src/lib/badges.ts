@@ -797,8 +797,10 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
       ['Mittel', '🫷', 'Couchkönig', '25-mal fürs Zuhausebleiben getadelt worden (je Freund zählt einmal am Tag)', facts?.whyGot?.home ?? 0, 25],
       ['Leicht', '📱', 'Bildschirmgucker', '5-mal fürs Handygucken getadelt worden (je Freund zählt einmal am Tag)', facts?.whyGot?.phone ?? 0, 5],
       ['Mittel', '🤳', 'Daumenakrobat', '25-mal fürs Handygucken getadelt worden (je Freund zählt einmal am Tag)', facts?.whyGot?.phone ?? 0, 25],
-      ['Mittel', '🪫', 'Oberrichter', 'Jeden der sechs Tadelgründe mindestens einmal verteilt', facts?.reasonsGiven ?? 0, 6],
-      ['Schwer', '🪃', 'Sündenbock', 'Jeden der sechs Tadelgründe mindestens einmal abbekommen', Object.keys(facts?.whyGot ?? {}).length, 6],
+      ['Leicht', '📢', 'Sprücheklopfer', '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)', facts?.whyGot?.plan ?? 0, 5],
+      ['Mittel', '🤥', 'Lügenbaron', '25-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)', facts?.whyGot?.plan ?? 0, 25],
+      ['Mittel', '🪫', 'Oberrichter', 'Jeden der sieben Tadelgründe mindestens einmal verteilt', facts?.reasonsGiven ?? 0, 7],
+      ['Schwer', '🪃', 'Sündenbock', 'Jeden der sieben Tadelgründe mindestens einmal abbekommen', Object.keys(facts?.whyGot ?? {}).length, 7],
     ],
     'Besonderes': [
       ['Mittel', '🫗', 'Wasserträger', 'An 10 Tagen neben einem anderen Getränk auch Wasser eingetragen', watered, 10],

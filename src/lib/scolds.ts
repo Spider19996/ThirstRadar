@@ -3,11 +3,13 @@
 
 export const REASONS = [
   { id: 'forgot', icon: '📝', label: 'Nicht eingetragen', message: 'Trag dein Getränk ein!' },
-  { id: 'late', icon: '⏰', label: 'Zu spät', message: 'Wir warten schon.' },
+  { id: 'late', icon: '⏰', label: 'Zu spät da', message: 'Wir warten schon.' },
   { id: 'noshow', icon: '👻', label: 'Nicht aufgetaucht', message: 'Du hattest zugesagt!' },
   { id: 'silent', icon: '🔇', label: 'Meldet sich nicht', message: 'Lebst du noch?' },
   { id: 'home', icon: '🛋️', label: 'Lieber zuhause', message: 'Raus mit dir, komm dazu!' },
   { id: 'phone', icon: '📱', label: 'Nur am Handy', message: 'Augen hoch!' },
+  // Meant to take it easy and got hammered, or the other way round.
+  { id: 'plan', icon: '🤡', label: 'Plan verfehlt', message: 'Du hattest was anderes angesagt!' },
 ] as const;
 
 export type Why = (typeof REASONS)[number]['id'];
