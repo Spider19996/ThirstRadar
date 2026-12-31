@@ -8,7 +8,6 @@ import { setAvatarsHidden, useAvatarsHidden } from '@/lib/avatars';
 import { setEffectsOff, useEffectsOff } from '@/lib/effects';
 import { chooseLang, useLangChoice } from '@/lib/language';
 import { chooseColors, chooseTheme, DEFAULT_CUSTOM, derive, getCustom, useThemeChoice } from '@/lib/theme';
-import { ColorPicker } from '@/ui/ColorPicker';
 import { Button, Choices, Group, T, Toggle, useColors } from '@/ui';
 import { setView } from '@/lib/views';
 import { resetTour, setTourOff, useTour } from '@/lib/tour';
@@ -58,43 +57,30 @@ function OwnColors() {
     setPicked(next);
     chooseColors(next);
   };
-  const [open, setOpen] = useState<'bg' | 'accent' | 'card'>();
-  const field = (key: 'bg' | 'accent' | 'card', label: string) => {
-    const value = key === 'card' ? derive(picked).card : picked[key]!;
-    return (
-      <View style={{ gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === key }} onPress={() => setOpen(open === key ? undefined : key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <T>{label}</T>
-          </View>
-          <View style={{ width: 64, height: 40, borderRadius: 12, borderWidth: 2, borderColor: open === key ? colors.text : colors.dim, backgroundColor: value }} />
-        </Pressable>
-        {/* Started afresh when a suggestion changes the colour. */}
-        {open === key && <ColorPicker key={`${key}${suggested}`} value={value} onChange={(hex) => change({ [key]: hex })} />}
+  const field = (key: 'bg' | 'accent' | 'card', label: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <T>{label}</T>
       </View>
-    );
-  };
-  const [suggested, setSuggested] = useState(0);
-  const suggest = (part: Partial<typeof picked>) => {
-    change(part);
-    setSuggested((n) => n + 1);
-  };
+      <input type="color" aria-label={label} value={key === 'card' ? derive(picked).card : picked[key]} onChange={(e) => change({ [key]: e.target.value })} style={{ width: 64, height: 40, border: 0, borderRadius: 10, padding: 0, background: 'transparent' }} />
+    </View>
+  );
   return (
     <Group title={t('Deine Farben')} info={t('Such dir einen Hintergrund und eine Hervorhebung aus. Karten, Schrift und ähnliche Töne rechnet die App selbst aus, damit alles lesbar bleibt.')}>
       {field('bg', t('Hintergrund'))}
       {field('accent', t('Hervorhebung'))}
       {field('card', t('Boxen'))}
-      {picked.card && <Button title={t('Boxen wieder automatisch')} secondary onPress={() => suggest({ card: undefined })} />}
+      {picked.card && <Button title={t('Boxen wieder automatisch')} secondary onPress={() => change({ card: undefined })} />}
       <T dim>{t('Vorschläge')}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {SWATCHES.map(([bg, accent]) => (
-          <Pressable key={bg + accent} accessibilityRole="button" accessibilityLabel={`${bg} ${accent}`} onPress={() => suggest({ bg, accent, card: undefined })} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: picked.bg === bg && picked.accent === accent && !picked.card ? colors.text : 'transparent' }}>
+          <Pressable key={bg + accent} accessibilityRole="button" accessibilityLabel={`${bg} ${accent}`} onPress={() => change({ bg, accent, card: undefined })} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: picked.bg === bg && picked.accent === accent && !picked.card ? colors.text : 'transparent' }}>
             <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).bg }} />
             <View style={{ flex: 1, backgroundColor: derive({ bg, accent }).accent }} />
           </Pressable>
         ))}
       </View>
-      <Button title={t('Zurücksetzen')} secondary onPress={() => suggest({ ...DEFAULT_CUSTOM, card: undefined })} />
+      <Button title={t('Zurücksetzen')} secondary onPress={() => change({ ...DEFAULT_CUSTOM, card: undefined })} />
     </Group>
   );
 }
