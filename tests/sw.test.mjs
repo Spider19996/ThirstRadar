@@ -28,7 +28,9 @@ test('only a drink emoji is a cheers, anything else is a reaction', () => {
 test('a scolding says the same in the notification as in the app, in every language something of its own', () => {
   const words = new Function('self', 'caches', `${readFileSync('public/sw.js', 'utf8')}; return words;`)({ addEventListener() {} }, {});
   const body = (why, lang) => words({ kind: 'scold', name: 'Robin', drink: why, at: 0 }, lang).body;
-  for (const r of REASONS) assert.equal(body(r.id, 'de'), r.message);
+  for (const r of REASONS) assert.equal(body(r.id, 'de'), `${r.icon} ${r.message}`);
+  // An older app sends no reason.
+  assert.equal(body(undefined, 'de'), `${REASONS[0].icon} ${REASONS[0].message}`);
   for (const lang of ['de', 'en', 'fr', 'es', 'it', 'nl']) assert.equal(new Set(REASONS.map((r) => body(r.id, lang))).size, REASONS.length, lang);
 });
 

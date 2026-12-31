@@ -94,6 +94,9 @@ const DRINKS = {
   nl: ['Bier', 'Radler', 'Wijn', 'Alcoholvrij', 'Koffie', 'Mousserende wijn', 'Longdrink', 'Likeur', 'Borrel', 'Pils', 'Lager', 'Tarwebier', 'Witte wijn', 'Rode wijn', 'Wijnspritzer', 'Glühwein', 'Champagne', 'Gin-tonic', 'Wodka-energy', 'Rum-cola', 'Kruidenlikeur', 'Wodka', 'Vruchtenjenever', 'Water', 'Frisdrank / cola', 'Sap', 'Energiedrank', 'Thee', 'Alcoholvrij bier'],
 };
 
+// The same as on the buttons (src/lib/scolds.ts).
+const SCOLD_ICONS = { forgot: '📝', late: '⏰', noshow: '👻', silent: '🔇', home: '🛋️', phone: '📱', plan: '🤡' };
+
 // {name}, {drink}, {time}, {when}, {place} are filled in below.
 const TEXT = {
   de: { someone: 'Jemand', map: 'Standort auf der Karte', since: 'seit {time} Uhr', clock: '{time} Uhr', checkin: '🍻 {name} trinkt {drink}', retract: '↩ {name} hat es zurückgenommen', meetup: '📅 {name} lädt ein: {drink}', edit: '✏️ {name} hat geändert: {drink}', end: '❌ {name} sagt ab: {drink}', reminder: '⏰ {drink} beginnt um {time} Uhr', by: 'von {name}', yes: 'kommt', maybe: 'kommt vielleicht', no: 'kommt nicht', post: '📷 {name} hat ein Bild gepostet', mood: 'zeigt eine neue Stimmung.', scold: '👆 {name} tadelt dich', scoldBody: 'Dein Getränk ist nirgends gemeldet, Schwarztrinker!', scold_late: 'Du bist zu spät, sogar die Schildkröte war schneller!', scold_noshow: 'Nicht da? Wir lästern dann mal über dich.', scold_silent: 'Meld dich, sonst verteilen wir dein Erbe!', scold_home: 'Dein Sofa und du, wann ist die Hochzeit?', scold_phone: 'Dein Handy braucht auch mal eine Pause von dir!', scold_plan: 'Dein Plan hat angerufen, er vermisst dich!', zim: '🫥 {name}: Du hast den Zimmermann gemacht', zimBody: 'Einfach abgehauen, ohne was zu sagen.', ask: '🥲 {name} fragt: Trinkst du immer alleine?', askBody: 'Tippe, um zu antworten.', accepted: '🍺 {name}: Dein Bier wartet', declined: '🔒 {name}: Jap, Privatparty', coming: '🏃 {name} ist dabei', cheers: '{emoji} {name} prostet dir zu', react: '{emoji} {name} hat auf dein {what} reagiert', beer: 'Bier', anyDrink: 'Getränk', appName: 'DurstRadar', news: '🍻 Bei deinen Freunden gibt es Neues.' },
@@ -126,7 +129,7 @@ function words(note, lang) {
   if (note.kind === 'rsvp') return { title: `📅 ${name} ${x[note.drink] ?? ''}`, body: note.place || '' };
   if (note.kind === 'post') return { title: f(x.post), body: note.drink || '' };
   if (note.kind === 'mood') return { title: `${note.drink} ${name}`, body: x.mood };
-  if (note.kind === 'scold') return { title: f(x.scold), body: x[`scold_${note.drink}`] ?? x.scoldBody };
+  if (note.kind === 'scold') return { title: f(x.scold), body: `${SCOLD_ICONS[note.drink] ?? SCOLD_ICONS.forgot} ${x[`scold_${note.drink}`] ?? x.scoldBody}` };
   if (note.kind === 'zimmermann') return { title: f(x.zim), body: x.zimBody };
   if (note.kind === 'ask') return { title: f(x.ask), body: x.askBody };
   if (note.kind === 'accepted') return { title: f(x.accepted), body: [drink, place].filter(Boolean).join(' · ') };
