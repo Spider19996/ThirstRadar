@@ -140,6 +140,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const [pinned, setPins] = useState<string[]>([]);
   // The search field takes the row only once it is asked for.
   const [searching, setSearching] = useState(false);
+  // The field has the cursor: its own rim says so, in place of the browser's.
+  const [typing, setTyping] = useState(false);
   // Behind the funnel, as in the ranking: only what you already have.
   const [filter, setFilter] = useState(false);
   const [onlyEarned, setOnlyEarned] = useState(false);
@@ -420,12 +422,12 @@ export function Badges({ log }: { log: LogEntry[] }) {
         </Pressable>
         {wide ? (
           // The search field with filter and list at its right end; they make way for what you type.
-          <View testID="tour-badge-search" style={[tool(false), { flex: 1, flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden' }]}>
+          <View testID="tour-badge-search" style={[tool(false), { flex: 1, flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden' }, typing && { borderColor: colors.accent }]}>
             {/* Drawn like the symbols at the other end. */}
             <View pointerEvents="none" style={{ justifyContent: 'center', paddingLeft: 10 }}>
               <Magnifier color={colors.text} size={16} />
             </View>
-            <TextInput accessibilityLabel={t('🔍 Abzeichen suchen')} placeholder={t('Suchen')} placeholderTextColor={colors.dim} value={query} onChangeText={setQuery} style={{ flex: 1, minWidth: 0, paddingLeft: 6, paddingRight: 2, color: colors.text, fontSize: 15 }} />
+            <TextInput accessibilityLabel={t('🔍 Abzeichen suchen')} placeholder={t('Suchen')} placeholderTextColor={colors.dim} value={query} onChangeText={setQuery} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} style={[{ flex: 1, minWidth: 0, paddingLeft: 6, paddingRight: 2, color: colors.text, fontSize: 15 }, { outlineStyle: 'none' } as object]} />
             {query === '' ? (
               <>
                 {filterPart()}
