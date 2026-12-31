@@ -70,9 +70,18 @@ function goalLines(text: string, width: number) {
 const TIGHT = 0.87;
 /** Where a long word may be split, so that it is not narrowed as much. */
 const SPLIT: Record<string, string> = { Alkoholfreies: 'Alkohol-\nfreies', Jahreszeiten: 'Jahres-\nzeiten', Schauplätze: 'Schau-\nplätze' };
-/** A name of several words on two lines, as even as it gets. */
-function twoLines(name: string) {
-  if (SPLIT[name]) return SPLIT[name];
+/** Holds what is typed and hands it on after a short pause, so that a key press does not redraw the whole page. */
+function Settled({ value, onSettle, children }: { value: string; onSettle: (text: string) => void; children: (text: string, type: (text: string) => void) => ReactNode }) {
+  const [text, setText] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => onSettle(text), text ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [text, onSettle]);
+  return children(text, setText);
+}
+/** A name of several words on two lines, as even as it gets. A long word is split only if narrowing it to fit would look squashed. */
+function twoLines(name: string, room: number) {
+  if (SPLIT[name]) return textWidth(name, 12) + 4 > room / 0.85 ? SPLIT[name] : name;
   const words = name.split(' ');
   const width = (text: string) => Math.max(...text.split('\n').map((line) => textWidth(line, 12)));
   return words.slice(1).map((_, i) => `${words.slice(0, i + 1).join(' ')}\n${words.slice(i + 1).join(' ')}`).reduce((a, b) => (width(b) < width(a) ? b : a), words.length > 1 ? `${words[0]}\n${words.slice(1).join(' ')}` : name);
@@ -165,7 +174,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const all = badges(log, home, input.facts);
   const ripe = ripen(all, input.earned, input.wearing);
   const done = (list: typeof all) => list.filter((b) => b.have >= b.need).length;
-  const needle = query.trim().toLowerCase();
+  // A single letter matches nearly everything, and drawing all of that stalls the typing.
+  const needle = query.trim().length < 2 ? '' : query.trim().toLowerCase();
   const wearing = all.find((b) => b.icon === worn[0]);
   const looks = finest(worn, all.filter((b) => b.have >= b.need).map((b) => b.icon));
   const wear = (b: (typeof all)[number], choice?: number, refined = input.refined) => api.setBadges(dress(all, b, ripe, refined, choice));
@@ -401,7 +411,9 @@ export function Badges({ log }: { log: LogEntry[] }) {
         {!wide && (searching || query !== '') ? (
           <>
             <View style={{ flex: 1 }}>
-              <Input autoFocus placeholder={t('🔍 Abzeichen suchen')} value={query} onChangeText={setQuery} />
+              <Settled value={query} onSettle={setQuery}>
+                {(text, type) => <Input autoFocus placeholder={t('🔍 Abzeichen suchen')} value={text} onChangeText={type} />}
+              </Settled>
             </View>
             {round(t('Schließen'), false, () => { setQuery(''); setSearching(false); }, <Text style={{ color: colors.text, fontSize: 18 }}>✕</Text>)}
           </>
@@ -427,15 +439,21 @@ export function Badges({ log }: { log: LogEntry[] }) {
             <View pointerEvents="none" style={{ justifyContent: 'center', paddingLeft: 10 }}>
               <Magnifier color={colors.text} size={16} />
             </View>
-            <TextInput accessibilityLabel={t('🔍 Abzeichen suchen')} placeholder={t('Suchen')} placeholderTextColor={colors.dim} value={query} onChangeText={setQuery} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} style={[{ flex: 1, minWidth: 0, paddingLeft: 6, paddingRight: 2, color: colors.text, fontSize: 15 }, { outlineStyle: 'none' } as object]} />
-            {query === '' ? (
-              <>
-                {filterPart()}
-                {listPart()}
-              </>
-            ) : (
-              part(t('Schließen'), false, () => setQuery(''), <Text style={{ color: colors.text, fontSize: 15 }}>✕</Text>, undefined, true)
-            )}
+            <Settled value={query} onSettle={setQuery}>
+              {(text, type) => (
+                <>
+                <TextInput accessibilityLabel={t('🔍 Abzeichen suchen')} placeholder={t('Suchen')} placeholderTextColor={colors.dim} value={text} onChangeText={type} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} style={[{ flex: 1, minWidth: 0, paddingLeft: 6, paddingRight: 2, color: colors.text, fontSize: 15 }, { outlineStyle: 'none' } as object]} />
+                {text === '' ? (
+                  <>
+                    {filterPart()}
+                    {listPart()}
+                  </>
+                ) : (
+                  part(t('Schließen'), false, () => type(''), <Text style={{ color: colors.text, fontSize: 15 }}>✕</Text>, undefined, true)
+                )}
+                </>
+              )}
+            </Settled>
           </View>
         ) : (
           /* One button in parts, like the one that announces a drink: search, filter and the way they are drawn. */
@@ -491,7 +509,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>
           {[...new Set(shown.map((b) => b.category))].sort((a, b) => place(a) - place(b)).map((category, _, categories) => {
             // All names narrowed alike, as far as the longest word needs.
-            const widest = (name: string) => Math.max(...twoLines(name).split('\n').map((line) => textWidth(line, 12)));
+            const widest = (name: string) => Math.max(...twoLines(name, tileRoom).split('\n').map((line) => textWidth(line, 12)));
             const longest = Math.max(...categories.map(widest));
             const narrowed = Math.max(0.74, Math.min(1, tileRoom / (longest + 4)));
             const list = all.filter((b) => b.category === category);
@@ -507,7 +525,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
                 <View style={{ flexGrow: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Text style={{ fontSize: 20 }}>{icons[category] ?? '🏅'}</Text>
                   <View style={{ width: tileRoom }}>
-                    <Text {...{ lang: locale() }} style={[{ color: colors.text, fontSize: 12, lineHeight: 15, fontWeight: '600' }, hyphenated, narrowed < 1 && { width: `${100 / narrowed}%`, maxWidth: `${100 / narrowed}%`, transform: [{ scaleX: narrowed }], transformOrigin: 'left' }]}>{twoLines(category)}</Text>
+                    <Text {...{ lang: locale() }} style={[{ color: colors.text, fontSize: 12, lineHeight: 15, fontWeight: '600' }, hyphenated, narrowed < 1 && { width: `${100 / narrowed}%`, maxWidth: `${100 / narrowed}%`, transform: [{ scaleX: narrowed }], transformOrigin: 'left' }]}>{twoLines(category, tileRoom)}</Text>
                   </View>
                 </View>
                 </View>
