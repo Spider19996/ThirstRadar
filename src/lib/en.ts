@@ -2093,7 +2093,7 @@ export const en: Record<string, string> = {
   'Trag dein Getränk ein!': 'Log your drink!',
   'Zu spät da': 'Arrived late',
   'Plan verfehlt': 'Plan failed',
-  'Du hast deinen Plan verfehlt!': 'You missed your own plan!',
+  'Dein Plan sah anders aus!': 'Your plan looked different!',
   'Sprücheklopfer': 'Big talker',
   'Lügenbaron': 'Baron of fibs',
   '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)': 'Got scolded 5 times for missing your own plan (once per friend and day counts)',

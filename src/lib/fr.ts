@@ -2091,7 +2091,7 @@ export const fr: Record<string, string> = {
   'Trag dein Getränk ein!': 'Note ta boisson !',
   'Zu spät da': 'Arrivé en retard',
   'Plan verfehlt': 'Plan raté',
-  'Du hast deinen Plan verfehlt!': 'Tu as raté ton plan !',
+  'Dein Plan sah anders aus!': 'Ton plan était différent !',
   'Sprücheklopfer': 'Beau parleur',
   'Lügenbaron': 'Baron du bobard',
   '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)': 'Sermonné 5 fois pour plan raté (une fois par ami et par jour)',

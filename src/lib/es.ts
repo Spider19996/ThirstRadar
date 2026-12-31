@@ -2091,7 +2091,7 @@ export const es: Record<string, string> = {
   'Trag dein Getränk ein!': '¡Anota tu bebida!',
   'Zu spät da': 'Llegó tarde',
   'Plan verfehlt': 'Plan fallido',
-  'Du hast deinen Plan verfehlt!': '¡Tu plan ha fallado!',
+  'Dein Plan sah anders aus!': '¡Tu plan era otro!',
   'Sprücheklopfer': 'Bocazas',
   'Lügenbaron': 'Barón de las trolas',
   '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)': 'Te han regañado 5 veces por plan fallido (cuenta una vez por amigo y día)',

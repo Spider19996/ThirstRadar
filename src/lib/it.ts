@@ -2091,7 +2091,7 @@ export const it: Record<string, string> = {
   'Trag dein Getränk ein!': 'Registra la tua bevuta!',
   'Zu spät da': 'Arrivato tardi',
   'Plan verfehlt': 'Piano fallito',
-  'Du hast deinen Plan verfehlt!': 'Hai mancato il tuo piano!',
+  'Dein Plan sah anders aus!': 'Il tuo piano era diverso!',
   'Sprücheklopfer': 'Sbruffone',
   'Lügenbaron': 'Barone delle frottole',
   '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)': 'Rimproverato 5 volte per il piano fallito (conta una volta per amico al giorno)',

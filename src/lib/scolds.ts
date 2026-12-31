@@ -9,7 +9,7 @@ export const REASONS = [
   { id: 'home', icon: '🛋️', label: 'Lieber zuhause', message: 'Raus mit dir, komm dazu!' },
   { id: 'phone', icon: '📱', label: 'Nur am Handy', message: 'Du hängst nur am Handy!' },
   // Meant to take it easy and got hammered, or the other way round.
-  { id: 'plan', icon: '🤡', label: 'Plan verfehlt', message: 'Du hast deinen Plan verfehlt!' },
+  { id: 'plan', icon: '🤡', label: 'Plan verfehlt', message: 'Dein Plan sah anders aus!' },
 ] as const;
 
 export type Why = (typeof REASONS)[number]['id'];

@@ -2091,7 +2091,7 @@ export const nl: Record<string, string> = {
   'Trag dein Getränk ein!': 'Vul je drankje in!',
   'Zu spät da': 'Te laat gekomen',
   'Plan verfehlt': 'Plan mislukt',
-  'Du hast deinen Plan verfehlt!': 'Je plan is mislukt!',
+  'Dein Plan sah anders aus!': 'Je plan zag er anders uit!',
   'Sprücheklopfer': 'Praatjesmaker',
   'Lügenbaron': 'Leugenbaron',
   '5-mal für den verfehlten Plan getadelt worden (je Freund zählt einmal am Tag)': '5 keer een standje gekregen voor een mislukt plan (telt één keer per vriend per dag)',
