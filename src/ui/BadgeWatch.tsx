@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api, listAccounts } from '@/data';
-import { badges, finest, readToken } from '@/lib/badges';
+import { badges, finest, readScene, readToken } from '@/lib/badges';
 import { badgeInput, dropOldDates, getRefined, oldDates, pastDates } from '@/lib/badgeState';
 import { t } from '@/lib/i18n';
 import { DOTS, dress, finestColour, lastLevel, ripen } from '@/lib/refine';
@@ -94,10 +94,10 @@ export function BadgeWatch() {
           if (rarity > (colours[key] ?? -1)) await AsyncStorage.setItem(COLOURS + me.id, JSON.stringify({ ...colours, [key]: rarity }));
         }
         if (off) await api.setBadges([]);
-        else if (worn && (readToken(me.badges)?.auto ?? me.badges.length === 1)) {
+        else if (worn && (readToken(me.badges)?.auto ?? me.badges.filter((i) => readScene([i]) === undefined).length === 1)) {
           // Without a choice the finest effect is worn, also one that has just come with age. It is taken
           // back only for a lost badge, not because this device is behind.
-          const next = dress(all, worn, ripe, refined);
+          const next = dress(all, worn, ripe, refined, undefined, undefined, readScene(me.badges));
           const rarity = (list: string[]) => finest(list, icons)?.rarity ?? 0;
           if (gone.length ? next.join() !== me.badges.join() : rarity(next) > rarity(me.badges)) await api.setBadges(next);
         }

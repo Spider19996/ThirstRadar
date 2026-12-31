@@ -117,11 +117,12 @@ export function mergeRefined(a: Refined, b: Refined): Refined {
 }
 
 /** What to wear: this name with the chosen colour, or without a choice with the finest one. */
-export function dress(all: Badge[], b: Badge, earned: Dates, refined: Refined, choice?: number, now?: number): string[] {
+export function dress(all: Badge[], b: Badge, earned: Dates, refined: Refined, choice?: number, now?: number, scene?: number): string[] {
   const list = ways(all, b, earned, refined, now);
   const auto = choice === undefined || !list[choice]?.way;
   const rarity = auto ? best(list) : choice;
   const { way, badge } = list[rarity];
-  if (badge) return auto ? [b.icon] : [b.icon, badge.icon];
-  return way ? [b.icon, effectToken(rarity, way, auto)] : [b.icon];
+  const worn = badge ? (auto ? [b.icon] : [b.icon, badge.icon]) : way ? [b.icon, effectToken(rarity, way, auto)] : [b.icon];
+  // Any animation up to the best colour reached goes with any of the colours.
+  return scene !== undefined && scene !== rarity && scene <= best(list) ? [...worn, `!${scene < 0 ? 'x' : scene}`] : worn;
 }

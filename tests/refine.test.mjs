@@ -138,3 +138,16 @@ test('a first or last level worded differently still belongs to its series', () 
   const of = (title) => none.find((b) => b.title === title).series;
   for (const [a, b] of [['Hopfenschnupperer', 'Pilskenner'], ['Erfrischter', 'Wasserträger'], ['Jubilar', 'Eingewöhnter'], ['Hereinrufer', 'Türsteher'], ['Telefonjoker', 'Kontaktknüpfer'], ['Tourneestar', 'Wandersmann'], ['Ausflügler', 'Kapitän']]) assert.equal(of(a), of(b), a);
 });
+
+test('animation and colour are chosen apart', () => {
+  const green = single(2);
+  const all = have(green.icon);
+  const worn = dress(all, green, {}, {}, 0, undefined, 2);
+  assert.equal(finest(worn).rarity, 0);
+  assert.equal(finest(worn).scene, 2);
+  assert.deepEqual(wornIcons(worn), worn);
+  assert.equal(finest(dress(all, green, {}, {}, 0, undefined, 6)).scene, undefined, 'nothing not reached yet');
+  const plain = dress(all, green, {}, {}, undefined, undefined, -1);
+  assert.equal(finest(plain).scene, -1, 'or no effect at all');
+  assert.deepEqual(wornIcons(plain), plain);
+});

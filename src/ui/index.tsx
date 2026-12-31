@@ -153,12 +153,12 @@ export function T({ children, dim, big }: { children: ReactNode; dim?: boolean; 
   return <Text style={[{ color: dim ? c.dim : c.text, fontSize: 16 }, big && styles.big]}>{children}</Text>;
 }
 
-export function Card({ children, effect, fill, tight }: { children: ReactNode; tight?: boolean; effect?: { rarity: number; color: string }; /** Takes the room that is left in a column. */ fill?: boolean }) {
+export function Card({ children, effect, fill, tight }: { children: ReactNode; tight?: boolean; effect?: { rarity: number; color: string; scene?: number }; /** Takes the room that is left in a column. */ fill?: boolean }) {
   const card = useColors().card;
   const off = useEffectsOff();
   if (!effect || off) return <View style={[styles.card, tight && styles.tightCard, { backgroundColor: card }, fill && { flex: 1 }]}>{children}</View>;
   return (
-    <Shine rarity={effect.rarity} color={effect.color}>
+    <Shine rarity={effect.rarity} scene={effect.scene} color={effect.color}>
       {/* The colour as a thin wash over the card, so that text stays readable in every theme. */}
       <View style={[styles.card, tight && styles.tightCard, { backgroundColor: card, borderWidth: 2, borderColor: effect.color }]}>
         <View style={{ position: 'absolute', inset: 0, borderRadius: 14, backgroundColor: effect.color, opacity: 0.14, pointerEvents: 'none' }} />

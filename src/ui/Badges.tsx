@@ -73,6 +73,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
   }, [inside]);
   // Leaving by hand takes that entry along.
   const leaveAll = () => (typeof window !== 'undefined' && window.history ? window.history.back() : (setLevels(undefined), setOpen(undefined)));
+  // Whether the worn badge shows its goal and effects.
+  const [dressing, setDressing] = useState(false);
   const [pinned, setPins] = useState<string[]>([]);
   // Behind the funnel, as in the ranking: only what you already have.
   const [filter, setFilter] = useState(false);
@@ -215,20 +217,25 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
-        <Card effect={looks && { rarity: looks.rarity, color: looks.color }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 30 }}>{wearing.icon}</Text>
+        <Card effect={looks && looks.scene !== -1 ? { rarity: looks.rarity, color: looks.color, scene: looks.scene } : undefined}>
+          {/* Only the name until tapped: on a phone the rest would fill half the screen. */}
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: dressing }} onPress={() => setDressing(!dressing)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={{ fontSize: 26 }}>{wearing.icon}</Text>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Am Namen getragen')}</Text>
               <Text style={{ color: looks?.color ?? wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
-              <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
             </View>
-            {/* Small and in the corner, so that the name and the goal get the width. */}
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Ablegen')} onPress={() => api.setBadges([])} hitSlop={8} style={{ alignSelf: 'flex-start', width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-              <Text style={{ color: colors.dim, fontSize: 14 }}>✕</Text>
-            </Pressable>
-          </View>
-          <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
+            <Text style={{ color: colors.dim, fontSize: 18 }}>{dressing ? '▴' : '▾'}</Text>
+          </Pressable>
+          {dressing && (
+            <>
+              <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
+              <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
+              <View style={{ alignSelf: 'flex-start' }}>
+                <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
+              </View>
+            </>
+          )}
         </Card>
       )}
       {!list && !needle && !open && (
