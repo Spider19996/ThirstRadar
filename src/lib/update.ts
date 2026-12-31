@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Notices that a newer version has been published while this one is still open.
-import { keepVersion } from './webPush';
+import { keepVersion, updateWorker } from './webPush';
 
 const base = process.env.EXPO_BASE_URL ?? '';
 
@@ -10,6 +10,8 @@ export function watchForUpdate(found: () => void) {
   let done = false;
   const check = async () => {
     if (done || document.visibilityState !== 'visible') return;
+    // The worker writes the notifications and is replaced apart from the page: asked for on every look, not left to the browser.
+    await updateWorker().catch(console.warn);
     const page = await fetch(`${base}/index.html?at=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
     const wanted = [...page.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map((m) => m[1]);
     const running = new Set([...document.scripts].map((s) => s.getAttribute('src')));

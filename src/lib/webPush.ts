@@ -64,6 +64,12 @@ export function keepAppFiles() {
   if ('serviceWorker' in navigator && !__DEV__) navigator.serviceWorker.register(`${base}/sw.js`).catch(console.warn);
 }
 
+/** Fetches a newer service worker if one is published; it takes over at once. */
+export async function updateWorker() {
+  if (!('serviceWorker' in navigator) || __DEV__) return;
+  await (await navigator.serviceWorker.getRegistration(`${base}/`))?.update();
+}
+
 /** Has the worker keep the published version, all its files included, so that it starts even with a poor network. */
 export async function keepVersion() {
   if (!('serviceWorker' in navigator) || __DEV__) return;
