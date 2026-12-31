@@ -61,11 +61,11 @@ test('half a year in a row counts, also with ten entries a day and on a new phon
   const { api } = await drinker(log);
   await api.addEntry({ drink: last.drink, at: last.at, with: [] });
   assert.equal((await api.history()).length, 1800);
-  assert.equal(await have(api, '🍶'), 180);
+  assert.equal(await have(api, '🚒'), 30);
 
   const other = await restored(api);
   assert.deepEqual(await other.history(), await api.history());
-  assert.equal(await have(other, '🍶'), 180);
+  assert.equal(await have(other, '🚒'), 30);
   // Relays refuse what is larger.
   for (const event of relay.events) assert.ok(JSON.stringify(event).length < 64 * 1024);
 });

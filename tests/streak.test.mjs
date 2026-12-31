@@ -5,7 +5,7 @@ import { badges } from '../src/lib/badges.ts';
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const drank = (when, drink = 'Bier') => ({ key: `${when}`, mine: true, drink, at: when, with: [] });
 // Read from the longest of the series, so that nothing is cut off.
-const streak = (log, facts) => badges(log, null, facts).find((b) => b.icon === '🍶').have;
+const streak = (log, facts) => badges(log, null, facts).find((b) => b.icon === '🚒').have;
 // Monday to Sunday without Thursday, the 17th.
 const others = [14, 15, 16, 18, 19, 20].map((day) => drank(at(day, 20)));
 

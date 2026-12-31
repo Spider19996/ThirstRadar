@@ -185,6 +185,10 @@ function history(home) {
     add(new Date(2026, m - 1, d, 18));
   add(new Date(2027, 5, 1, 18));
   add(new Date(2028, 5, 1, 9), { drink: 'Kaffee' });
+  add(new Date(2029, 5, 1, 18));
+  add(new Date(2030, 5, 1, 18));
+  // A tenth friend for the biggest circle, and twenty places on three days each.
+  for (let i = 0; i < 60; i++) add(new Date(2028, 8, 1 + i, 18), { place: `Place ${i % 20}`, with: ['k'] });
   // Water beside something else, and meetings without alcohol.
   for (let d = 1; d <= 10; d++) for (const drink of ['Wasser', 'Alkoholfrei']) add(new Date(2028, 6, d, 18), { drink });
   // Many friends, big rounds, places and journeys, and a lot of company at home.
@@ -200,12 +204,12 @@ function history(home) {
   return log;
 }
 
-/** Fifty evenings of every basic drink with alcohol, and each of its kinds on five of them. */
+/** Fifty evenings of every basic drink with alcohol, and each of its kinds on fifteen of them. */
 function drinking() {
   const alcoholic = BASE_DRINKS.filter((d) => d.abv > 0);
   const log = [];
   const add = (at, drink) => log.push({ key: `${log.length}`, mine: true, drink, at: at.getTime(), with: ['a'] });
-  for (const { name, family } of alcoholic) for (let i = 0; i < (family ? 5 : 1); i++) add(new Date(2027, 2, 1 + i, 18), name);
+  for (const { name, family } of alcoholic) for (let i = 0; i < (family ? 15 : 1); i++) add(new Date(2027, 2, 1 + i, 18), name);
   for (const base of ['Bier', 'Wein']) for (let i = 0; i < 50; i++) add(new Date(2027, 0, 2 + i, 18), base);
   for (const base of ['Sekt', 'Cocktail', 'Longdrink', 'Likör', 'Schnaps', 'Whisky']) for (let i = 0; i < 25; i++) add(new Date(2027, 0, 2 + i, 18), base);
   for (const [m, d, drink] of [[12, 5, 'Glühwein'], [12, 31, 'Sekt'], [4, 23, 'Bier'], [7, 2, 'Aperol Spritz'], [9, 20, 'Bier'], [10, 8, 'Bier']])
@@ -250,10 +254,10 @@ function outings(home) {
   for (const [day, order] of [[3, ['Bier', 'Wasser', 'Bier']], [4, ['Wein', 'Saft', 'Wein']]])
     order.forEach((d, i) => pour(new Date(2027, 7, day, 19 + i), d));
 
-  // Every drink at ten places, at home and far away.
+  // Every drink at 25 places, at home and far away.
   const [map, go] = list();
   for (const d of basics) {
-    for (let i = 0; i < 10; i++) go(new Date(2027, 3, 1 + i, 18), d, { place: `Bar ${i}`, position: away });
+    for (let i = 0; i < 25; i++) go(new Date(2027, 3, 1 + i, 18), d, { place: `Bar ${i}`, position: away });
     go(new Date(2027, 4, 1, 18), d, { place: 'Zuhause', position: home });
   }
 
@@ -270,10 +274,10 @@ test('at least 500 different badges, all of them reachable', () => {
   const home = { lat: 50, lng: 8 };
   const log = history(home);
   assert.ok(log.length <= MAX_LOG);
-  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, wears: true, scoldsGiven: 50, scoldsGot: 50, whyGot: { forgot: 25, late: 25, noshow: 25, silent: 25, home: 25, phone: 25, plan: 25 }, reasonsGiven: 7, hosted: 50, zimmermann: 50 });
+  const all = badges(log, home, { picture: true, body: true, home: true, spots: 10, friends: 20, wears: true, scoldsGiven: 50, scoldsGot: 50, whyGot: { forgot: 50, late: 50, noshow: 50, silent: 50, home: 50, phone: 50, plan: 50 }, reasonsGiven: 7, hosted: 50, zimmermann: 50 });
   const drunk = drinking();
   assert.ok(drunk.length <= MAX_LOG, `${drunk.length}`);
-  // Half a year in a row, for the longest streak.
+  // Half a year in a row, more than the longest streak needs.
   const daily = Array.from({ length: 180 }, (_, i) => ({ key: `${i}`, mine: true, drink: 'Bier', at: new Date(2027, 0, 1 + i, 18).getTime(), with: [] }));
   const reached = new Set([...all, ...badges(drunk), ...badges(daily)].filter((b) => b.have >= b.need).map((b) => b.title));
   assert.ok(all.length >= 500, `${all.length}`);

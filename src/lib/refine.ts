@@ -28,8 +28,12 @@ export const lastLevel = (all: Badge[], b: Badge) => levelsOf(all, b).at(-1)!;
 /** A series can only be refined once it is finished, and an orange end needs nothing. */
 export const refinable = (last: Badge) => reached(last) && last.rarity < HIGHEST;
 
-export const points = (all: Badge[], refined: Refined) =>
-  Math.max(0, all.filter(reached).reduce((sum, b) => sum + POINTS[b.rarity], 0) - Object.values(refined).reduce((sum, r) => sum + r.paid, 0));
+/** What was paid for a badge that has since got a further level, or is gone, comes back. */
+export function points(all: Badge[], refined: Refined) {
+  const earlier = new Set(all.filter((b) => lastLevel(all, b) !== b).map((b) => b.icon));
+  const spent = Object.entries(refined).reduce((sum, [icon, r]) => sum + (earlier.has(icon) ? 0 : r.paid), 0);
+  return Math.max(0, all.filter(reached).reduce((sum, b) => sum + POINTS[b.rarity], 0) - spent);
+}
 
 /** When age gives this colour. */
 export function agedAt(since: number, rarity: number) {
