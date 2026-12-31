@@ -2193,5 +2193,6 @@ export const nl: Record<string, string> = {
   'Glut': 'Vonken',
   'Nebel': 'Nevel',
   'Korona': 'Corona',
-  'Kein Effekt': 'Geen effect',
+  'Vorige Animation': 'Vorige animatie',
+  'Nächste Animation': 'Volgende animatie',
 };

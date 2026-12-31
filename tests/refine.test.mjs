@@ -147,7 +147,4 @@ test('animation and colour are chosen apart', () => {
   assert.equal(finest(worn).scene, 2);
   assert.deepEqual(wornIcons(worn), worn);
   assert.equal(finest(dress(all, green, {}, {}, 0, undefined, 6)).scene, undefined, 'nothing not reached yet');
-  const plain = dress(all, green, {}, {}, undefined, undefined, -1);
-  assert.equal(finest(plain).scene, -1, 'or no effect at all');
-  assert.deepEqual(wornIcons(plain), plain);
 });

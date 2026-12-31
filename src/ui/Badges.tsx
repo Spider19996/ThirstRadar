@@ -9,8 +9,9 @@ import { badges, finest, nextOf, type Facts } from '@/lib/badges';
 import { badgeInput, getEarned, getPinned, getRefined, setPinned, setRefined, type Earned } from '@/lib/badgeState';
 import { dress, points, refine, ripen, type Refined, type Wearing } from '@/lib/refine';
 import { useSession } from '@/lib/session';
-import { Funnel } from './Chevron';
+import { Chevron, Funnel } from './Chevron';
 import { EffectPicker } from './EffectPicker';
+import { Framed } from './Framed';
 import { Shine, SILVER } from './Shine';
 import { Button, Card, Chip, Choices, Info, Input, notice, T, Toggle, useColors } from '.';
 
@@ -209,15 +210,16 @@ export function Badges({ log }: { log: LogEntry[] }) {
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
-        style={{ height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
+        style={{ marginTop: -16, height: 12, borderRadius: 6, backgroundColor: colors.card, overflow: 'hidden' }}>
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
-      <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</T>
+      {!(wearing && !list && !needle) && <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</T>}
         </>
       )}
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
-        <Card effect={looks && looks.scene !== -1 ? { rarity: looks.rarity, color: looks.color, scene: looks.scene } : undefined}>
+        <Framed effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</Text>}>
+        <Card effect={looks && { rarity: looks.rarity, color: looks.color, scene: looks.scene }}>
           {/* Only the name until tapped: on a phone the rest would fill half the screen. */}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: dressing }} onPress={() => setDressing(!dressing)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 26 }}>{wearing.icon}</Text>
@@ -225,7 +227,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
               <Text style={{ color: colors.dim, fontSize: 12 }}>{t('Am Namen getragen')}</Text>
               <Text style={{ color: looks?.color ?? wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
             </View>
-            <Text style={{ color: colors.dim, fontSize: 18 }}>{dressing ? '▴' : '▾'}</Text>
+            <Chevron dir={dressing ? 'up' : 'down'} color={colors.dim} size={18} />
           </Pressable>
           {dressing && (
             <>
@@ -237,25 +239,30 @@ export function Badges({ log }: { log: LogEntry[] }) {
             </>
           )}
         </Card>
+        </Framed>
       )}
       {!list && !needle && !open && (
-        <Card>
-          {goals.length === 0 ? (
+        goals.length === 0 ? (
+          <Card>
             <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 14 }}>{t('📌 Keine Abzeichen angepinnt')}</Text>
-          ) : (
-            <T>{t('📌 Angepinnt')}</T>
-          )}
-          {goals.map((b) => (
-            <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ fontSize: 22 }}>{b.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
-                <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
+          </Card>
+        ) : (
+          // The heading sits in the frame, as the points do on the worn badge.
+          <Framed effect={undefined} tag={<Text numberOfLines={1} style={{ color: colors.dim, fontSize: 12, lineHeight: 20, fontWeight: '700' }}>{t('📌 Angepinnt')}</Text>}>
+            <Card outline>
+            {goals.map((b) => (
+              <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 22 }}>{b.icon}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '700' }}>{b.title}</Text>
+                  <Text style={{ color: colors.dim, fontSize: 13 }}>{`${b.goal} · ${b.have}/${b.need}`}</Text>
+                </View>
+                <Chip icon="❌" label={t('Lösen')} onPress={() => pin(b.icon)} />
               </View>
-              <Chip icon="❌" label={t('Lösen')} onPress={() => pin(b.icon)} />
-            </View>
-          ))}
-        </Card>
+            ))}
+            </Card>
+          </Framed>
+        )
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>

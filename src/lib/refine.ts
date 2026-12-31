@@ -124,5 +124,5 @@ export function dress(all: Badge[], b: Badge, earned: Dates, refined: Refined, c
   const { way, badge } = list[rarity];
   const worn = badge ? (auto ? [b.icon] : [b.icon, badge.icon]) : way ? [b.icon, effectToken(rarity, way, auto)] : [b.icon];
   // Any animation up to the best colour reached goes with any of the colours.
-  return scene !== undefined && scene !== rarity && scene <= best(list) ? [...worn, `!${scene < 0 ? 'x' : scene}`] : worn;
+  return scene !== undefined && scene !== rarity && scene <= best(list) ? [...worn, `!${scene}`] : worn;
 }

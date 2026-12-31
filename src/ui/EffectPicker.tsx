@@ -5,7 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { finest, readScene, readToken, type Badge } from '@/lib/badges';
 import { locale, t } from '@/lib/i18n';
 import { cost, DOTS, dress, lastLevel, LOWEST, nextColour, points, refinable, ways, wornAt, type Refined } from '@/lib/refine';
-import { Chip, confirm, explain, notice, useColors } from '.';
+import { confirm, explain, notice, useColors } from '.';
+import { Chevron } from './Chevron';
 import { SILVER } from './Shine';
 
 /** The animations, by the colour each first comes with. */
@@ -66,12 +67,17 @@ export function EffectPicker({ all, badge, worn, earned, refined, onWear, onRefi
           );
         })}
       </View>
-      {/* From no effect at all (-1) up to the finest animation reached. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Chip label="‹" onPress={() => put(chosen, ((scene + best + 2) % (best + 2)) - 1)} />
-        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 15 }}>{`${t(scene < 0 ? 'Kein Effekt' : SCENES[scene])} · ${scene + 2}/${best + 2}`}</Text>
-        <Chip label="›" onPress={() => put(chosen, ((scene + 2) % (best + 2)) - 1)} />
-      </View>
+      {best > 0 && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {([['left', best, 'Vorige Animation'], ['right', 1, 'Nächste Animation']] as const).map(([dir, step, label]) => (
+            <Pressable key={dir} accessibilityRole="button" accessibilityLabel={t(label)} onPress={() => put(chosen, (scene + step) % (best + 1))}
+              style={{ order: dir === 'left' ? 0 : 2, width: 40, height: 36, borderRadius: 999, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' } as object}>
+              <Chevron dir={dir} color={colors.text} size={18} />
+            </Pressable>
+          ))}
+          <Text numberOfLines={1} style={{ order: 1, flex: 1, textAlign: 'center', color: colors.text, fontSize: 15 } as object}>{`${t(SCENES[scene])} · ${scene + 1}/${best + 1}`}</Text>
+        </View>
+      )}
       {next && (
         <Text style={{ color: colors.dim, fontSize: 12 }}>
           {`⏳ ${days > 1 ? t('{color} in {n} Tagen', { color: DOTS[next.rarity], n: days }) : t('{color} spätestens morgen', { color: DOTS[next.rarity] })} · ${t('beim Tragen 3× so schnell')}`}

@@ -2193,5 +2193,6 @@ export const fr: Record<string, string> = {
   'Glut': 'Braises',
   'Nebel': 'Nébuleuse',
   'Korona': 'Couronne',
-  'Kein Effekt': 'Aucun effet',
+  'Vorige Animation': 'Animation précédente',
+  'Nächste Animation': 'Animation suivante',
 };

@@ -949,10 +949,10 @@ export const readToken = (icons?: string[]) => {
   const m = icons?.map((i) => /^#([0-6])([lap])(\*?)$/.exec(i)).find(Boolean);
   return m ? { rarity: Number(m[1]), way: ({ l: 'level', a: 'age', p: 'points' } as const)[m[2] as 'l' | 'a' | 'p'], auto: !!m[3] } : undefined;
 };
-/** The animation, where it was chosen apart from the colour: `!` and the colour it belongs to, or `!x` for none (-1). Older versions skip it. */
+/** The animation, where it was chosen apart from the colour: `!` and the colour it belongs to. Older versions skip it. */
 export const readScene = (icons?: string[]) => {
-  const m = icons?.map((i) => /^!([0-6x])$/.exec(i)).find(Boolean);
-  return m ? (m[1] === 'x' ? -1 : Number(m[1])) : undefined;
+  const m = icons?.map((i) => /^!([0-6])$/.exec(i)).find(Boolean);
+  return m ? Number(m[1]) : undefined;
 };
 /** Only known badges, and at most one valid effect and animation behind them. */
 export const wornIcons = (v: unknown): string[] => {
@@ -997,7 +997,7 @@ export const wornColor = (icons?: string[], unlocked?: string[]) => {
 /** A worn badge also dresses up the whole card of its wearer. */
 export const wornEffect = (icons?: string[], unlocked?: string[]) => {
   const badge = finest(icons, unlocked);
-  return badge && badge.scene !== -1 ? { rarity: badge.rarity, color: badge.color, scene: badge.scene } : undefined;
+  return badge ? { rarity: badge.rarity, color: badge.color, scene: badge.scene } : undefined;
 };
 /** What the wearer did for it, and how they came by its effect. */
 export const wornStory = (icons?: string[], unlocked?: string[]) => {

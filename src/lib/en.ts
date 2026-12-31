@@ -2195,5 +2195,6 @@ export const en: Record<string, string> = {
   'Glut': 'Embers',
   'Nebel': 'Nebula',
   'Korona': 'Corona',
-  'Kein Effekt': 'No effect',
+  'Vorige Animation': 'Previous animation',
+  'Nächste Animation': 'Next animation',
 };

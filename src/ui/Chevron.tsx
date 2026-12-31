@@ -2,7 +2,7 @@
 // A thin arrow head drawn as a line, so that it looks the same everywhere instead of depending on a font.
 import Svg, { Path } from 'react-native-svg';
 
-const POINTS = { left: 'M15 5l-7 7 7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7' } as const;
+const POINTS = { left: 'M15 5l-7 7 7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', right: 'M9 5l7 7-7 7' } as const;
 
 export function Chevron({ dir, color, size = 22 }: { dir: keyof typeof POINTS; color: string; size?: number }) {
   return (
