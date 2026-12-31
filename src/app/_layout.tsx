@@ -10,8 +10,8 @@ import { useLangChoice, useLangReady } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
 import { keepAppFiles, keepVersion } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
-import { confirm, DialogHost } from '@/ui';
-import { watchForUpdate } from '@/lib/update';
+import { confirm, DialogHost, notice } from '@/ui';
+import { PATIENCE, watchForUpdate } from '@/lib/update';
 import { BadgeWatch } from '@/ui/BadgeWatch';
 import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
@@ -48,10 +48,14 @@ function Screens() {
     document.title = t('DurstRadar');
   });
 
-  useEffect(
-    () => watchForUpdate(() => confirm(t('Neue Version verfügbar'), t('Jetzt aktualisieren? Die Seite lädt dann neu.'), t('Aktualisieren'), () => location.reload())),
-    [],
-  );
+  // Not before the language is there: the question comes that early.
+  useEffect(() => {
+    if (!speaks) return;
+    return watchForUpdate((load) => confirm(t('Neue Version verfügbar'), t('Jetzt aktualisieren? Die Seite lädt dann neu.'), t('Aktualisieren'), () => {
+      notice(t('Lädt …'), PATIENCE);
+      return load();
+    }));
+  }, [speaks]);
 
   // Once the start is over and the network free.
   const started = profile !== undefined && speaks;
