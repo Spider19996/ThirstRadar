@@ -50,7 +50,7 @@ In German it is called **DurstRadar**.
 - Your own drinks and glass sizes, and a private, rough blood alcohol estimate
 
 ### 🏅 Badges and rankings
-- More than 500 badges, from first steps to odd occasions; wear one next to your name
+- More than 500 badges, from first steps to odd occasions; similar ones share a card that shows the next you can get, and you can wear one next to your name
 - Scold a friend with a ready-made reason (late, didn't show up, would rather stay home, …), each with badges of its own
 - Counted so that spamming does not pay: repeats count once a day
 - Rankings by company, and one of beers per month

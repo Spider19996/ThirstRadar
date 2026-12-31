@@ -7,7 +7,7 @@ import { meters } from './geo.ts';
 import { BASE_DRINKS, familyOf } from './drinks.ts';
 
 export type Level = 'Leicht' | 'Mittel' | 'Schwer';
-export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string; rarity: number; color: string };
+export type Badge = { icon: string; title: string; goal: string; have: number; need: number; level: string; category: string; series: string; rarity: number; color: string; /** Badges of one kind that share a card. */ group?: string; /** Whether a meetup at that time counts for it. */ opens?: (d: Date) => boolean };
 
 /** Like in games: white is easy, orange is very hard. */
 export const COLORS = ['#d9d9d9', '#eab308', '#3fb950', '#3b82f6', '#ef4444', '#a855f7', '#f97316'];
@@ -45,6 +45,32 @@ const seriesOf = (category: string, goal: string, need: number) => {
   const text = WORDED[goal] ?? (first ? `An # Tagen ${first[1]} bei einem Treffen eingetragen${first[2] ?? ''}` : goal);
   return `${category}|${text.replace(/, eigene zählen mit/, '').replace(new RegExp(`\\b${need}(?![\\d:.]| km oder mehr)(-mal)?`, 'g'), '#').replace(WORDS, '#').replace(/fünfmal|zehnmal/g, '#mal')}`;
 };
+
+/** Which badges do the same thing at another time or with another drink. */
+const groupOf = (category: string, goal: string) => {
+  if (category === 'Monate' || category === 'Feiertage' || category === 'Sommer und Winter') return category;
+  if (category === 'Stundenplan' && /^Ein Treffen zwischen \d+ und \d+ Uhr$/.test(goal)) return 'hours';
+  if (category === 'Kalender' && goal.includes('an irgendeinem ')) return 'weekdays';
+  if (category === 'Kalender' && /^Ein Treffen im \S+, \S+ oder /.test(goal)) return 'seasons';
+  if (category === 'Getränk und Ort' && goal.endsWith(' bei dir zu Hause eingetragen')) return 'home';
+  if (category === 'Getränk und Ort' && goal.endsWith(' 100 km von zu Hause eingetragen')) return 'far';
+  return undefined;
+};
+
+/** The next hour from `now` on at which it can be got; without a time of its own, at once. */
+function nextChance(opens: Badge['opens'], now: number) {
+  if (!opens) return now;
+  const d = new Date(now);
+  d.setMinutes(0, 0, 0);
+  // Friday the 13th in a given month and 29 February can be years away.
+  for (let h = 0; h < 24 * 366 * 8; h++, d.setTime(d.getTime() + 3_600_000)) if (opens(d)) return d.getTime();
+  return Infinity;
+}
+/** The one a shared card shows: of those still missing, or else of all, the one that can be got soonest. */
+export function nextOf<B extends Badge>(members: B[], now = Date.now()): B {
+  const missing = members.filter((b) => b.have < b.need);
+  return (missing.length ? missing : members).map((b) => ({ b, at: nextChance(b.opens, now) })).reduce((a, b) => (b.at < a.at ? b : a)).b;
+}
 
 const WITH_ALCOHOL = new Set(BASE_DRINKS.filter((d) => d.abv > 0).map((d) => d.name));
 
@@ -84,7 +110,9 @@ const advent = (d: Date) => {
 };
 
 /** `level`, icon, title, goal, how far you are, how far to go. */
-type Row = [Level, string, string, string, number, number];
+type Row = [Level, string, string, string, number | Timed, number];
+/** A count that only certain times add to. */
+type Timed = { have: number; opens: (d: Date) => boolean };
 
 /** What is filled in; badges for it only count when this is given. */
 export type Facts = { picture: boolean; body: boolean; home: boolean; spots: number; friends: number; wears?: boolean; scoldsGiven?: number; scoldsGot?: number; whyGot?: Record<string, number>; reasonsGiven?: number; hosted?: number; zimmermann?: number; /** Your own drinks that have alcohol, by name. */ strong?: string[]; /** Reached with entries that the log no longer has. */ kept?: string[] };
@@ -126,11 +154,11 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const dates = met.map((e) => new Date(e.at));
   const weekdays = distinct(dates.map((d) => d.getDay()));
   const months = distinct(dates.map((d) => d.getMonth()));
-  const on = (test: (d: Date) => boolean) => dates.filter(test).length;
+  const on = (opens: (d: Date) => boolean): Timed => ({ have: dates.filter(opens).length, opens });
   const date = (month: number, day: number) => on((d) => d.getMonth() === month - 1 && d.getDate() === day);
   const years = distinct(dates.map((d) => d.getFullYear()));
   const having = (drink: string) => met.filter((e) => e.drinks.some((d) => d === drink || (drink !== 'Radler' && d !== 'Kaffee' && familyOf(d) === drink))).length;
-  const during = (drinks: string[], test: (d: Date) => boolean) => met.filter((e) => e.drinks.some((d) => drinks.includes(familyOf(d)) || drinks.includes(d)) && test(new Date(e.at))).length;
+  const during = (drinks: string[], opens: (d: Date) => boolean): Timed => ({ have: met.filter((e) => e.drinks.some((d) => drinks.includes(familyOf(d)) || drinks.includes(d)) && opens(new Date(e.at))).length, opens });
   const alcoholic = met.flatMap((e) => e.drinks).filter((name) => WITH_ALCOHOL.has(name));
   const spirits = distinct(alcoholic);
   const families = distinct(alcoholic.map(familyOf));
@@ -154,7 +182,7 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
   const has = (e: { drinks: string[] }, name: string) => e.drinks.some((d) => is(d, name));
   const together = log.filter((e) => e.with.length);
   /** Meetup entries at such a time, with such a drink if one is named. */
-  const when = (test: (d: Date) => boolean, drink?: string) => together.filter((e) => (!drink || is(e.drink, drink)) && test(new Date(e.at))).length;
+  const when = (opens: (d: Date) => boolean, drink?: string): Timed => ({ have: together.filter((e) => (!drink || is(e.drink, drink)) && opens(new Date(e.at))).length, opens });
   const hourKinds = distinct(together.map((e) => new Date(e.at).getHours()));
   const inARow = (name: string) => met.reduce(([best, run], e) => (has(e, name) ? [Math.max(best, run + 1), run + 1] : [best, 0]), [0, 0])[0];
   const both = (a: string, b: string) => met.filter((e) => has(e, a) && has(e, b)).length;
@@ -889,7 +917,10 @@ export function badges(log: LogEntry[], home?: Position | null, facts?: Facts, n
 
   const kept = new Set(facts?.kept);
   const all = Object.entries(categories).flatMap(([category, rows]) =>
-    rows.map(([level, icon, title, goal, have, need]) => ({ icon, title: t(title), goal: t(goal), have: kept.has(icon) ? need : Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal, need), rarity: BASE[level], color: '', raw: level })));
+    rows.map(([level, icon, title, goal, count, need]) => {
+      const { have, opens } = typeof count === 'number' ? { have: count, opens: undefined } : count;
+      return { icon, title: t(title), goal: t(goal), have: kept.has(icon) ? need : Math.min(have, need), need, level: t(level), category: t(MERGED[category] ?? category), series: seriesOf(category, goal, need), group: groupOf(category, goal), opens, rarity: BASE[level], color: '', raw: level };
+    }));
   // Within a series each level of the same difficulty is one step rarer than the one before.
   const seen = new Map<string, number>();
   for (const b of [...all].sort((x, y) => x.need - y.need)) {
