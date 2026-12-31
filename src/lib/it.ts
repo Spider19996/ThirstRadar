@@ -1258,7 +1258,7 @@ export const it: Record<string, string> = {
   '25-mal getadelt worden (je Freund zählt einmal am Tag)': 'Sei stato sgridato 25 volte (conta una volta per amico e giorno)',
   '📌 Angepinnt': '📌 Fissato',
   '📌 Anpinnen': '📌 Fissa',
-  'Pinne Abzeichen an, die du erreichen willst.': 'Fissa i badge che vuoi raggiungere.',
+  '📌 Keine Abzeichen angepinnt': '📌 Nessun distintivo fissato',
   'Lösen': 'Sblocca',
   'Emoji wählen': 'Scegli emoji',
   'Smileys': 'Faccine',

@@ -1258,7 +1258,7 @@ export const nl: Record<string, string> = {
   '25-mal getadelt worden (je Freund zählt einmal am Tag)': '25 keer berispt gekregen (één keer per vriend en dag telt)',
   '📌 Angepinnt': '📌 Vastgezet',
   '📌 Anpinnen': '📌 Vastzetten',
-  'Pinne Abzeichen an, die du erreichen willst.': 'Zet badges vast die je wilt halen.',
+  '📌 Keine Abzeichen angepinnt': '📌 Geen badges vastgepind',
   'Lösen': 'Losmaken',
   'Emoji wählen': 'Emoji kiezen',
   'Smileys': 'Smileys',

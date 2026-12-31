@@ -58,6 +58,21 @@ export function Badges({ log }: { log: LogEntry[] }) {
   const [query, setQuery] = useState('');
   // The card whose badges are shown on their own.
   const [levels, setLevels] = useState<string>();
+  // Inside a category or a shared card, the back button of the browser or of Android leads to the categories:
+  // an entry of its own in the history takes that press.
+  const inside = !!open || !!levels;
+  useEffect(() => {
+    if (!inside || typeof window === 'undefined' || !window.history) return;
+    const leave = () => {
+      setLevels(undefined);
+      setOpen(undefined);
+    };
+    window.history.pushState(window.history.state, '');
+    window.addEventListener('popstate', leave);
+    return () => window.removeEventListener('popstate', leave);
+  }, [inside]);
+  // Leaving by hand takes that entry along.
+  const leaveAll = () => (typeof window !== 'undefined' && window.history ? window.history.back() : (setLevels(undefined), setOpen(undefined)));
   const [pinned, setPins] = useState<string[]>([]);
   // Behind the funnel, as in the ranking: only what you already have.
   const [filter, setFilter] = useState(false);
@@ -147,11 +162,18 @@ export function Badges({ log }: { log: LogEntry[] }) {
   };
   const grid = { flexDirection: 'row', flexWrap: 'wrap', margin: -4 } as const;
 
+  // Stays in reach however far you scroll.
+  const back = (title: string, onPress: () => unknown) => (
+    <View style={{ position: 'sticky' as 'relative', top: 0, zIndex: 10, backgroundColor: colors.bg, paddingVertical: 8 }}>
+      <Button title={title} secondary onPress={onPress} />
+    </View>
+  );
+
   if (levels) {
     const tier = all.filter((b) => cardOf(b) === levels).sort((a, b) => a.need - b.need);
     return (
       <>
-        <Button title={t('‹ Zurück')} secondary onPress={() => setLevels(undefined)} />
+        {back(t('‹ Zurück'), () => setLevels(undefined))}
         <T big>{tier[0]?.group ? tier[0].category : t('Alle Stufen')}</T>
         <View style={grid}>{tier.map((b) => card(b))}</View>
       </>
@@ -160,8 +182,10 @@ export function Badges({ log }: { log: LogEntry[] }) {
 
   return (
     <>
+      {!open && (
+        <>
       <View testID="tour-badges">
-      <Info>
+      <Info beside={<T>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</T>}>
         <Card>
           {([
             ['🏷️ Tragen', 'Eines davon kannst du am Namen tragen.'],
@@ -180,7 +204,6 @@ export function Badges({ log }: { log: LogEntry[] }) {
         </Card>
       </Info>
       </View>
-      <T>{t('{done} von {all} freigeschaltet', { done: done(all), all: all.length })}</T>
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: all.length, now: done(all) }}
@@ -188,6 +211,8 @@ export function Badges({ log }: { log: LogEntry[] }) {
         <View style={{ height: 12, width: `${(done(all) / all.length) * 100}%`, backgroundColor: colors.accent }} />
       </View>
       <T dim>{t('💎 {n} Veredelungspunkte', { n: points(all, input.refined) })}</T>
+        </>
+      )}
       {/* What you wear sits on top, dressed up like your card is for your friends. */}
       {!list && !needle && !open && wearing && (
         <Card effect={looks && { rarity: looks.rarity, color: looks.color }}>
@@ -198,15 +223,21 @@ export function Badges({ log }: { log: LogEntry[] }) {
               <Text style={{ color: looks?.color ?? wearing.color, fontSize: 17, fontWeight: '700' }}>{wearing.title}</Text>
               <Text style={{ color: colors.dim, fontSize: 13 }}>{wearing.goal}</Text>
             </View>
-            <Chip label={t('Ablegen')} onPress={() => api.setBadges([])} />
+            {/* Small and in the corner, so that the name and the goal get the width. */}
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Ablegen')} onPress={() => api.setBadges([])} hitSlop={8} style={{ alignSelf: 'flex-start', width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
+              <Text style={{ color: colors.dim, fontSize: 14 }}>✕</Text>
+            </Pressable>
           </View>
           <EffectPicker all={all} badge={wearing} worn={worn} earned={ripe} refined={input.refined} onWear={(icons) => api.setBadges(icons)} onRefine={(rarity) => buy(wearing, rarity)} />
         </Card>
       )}
       {!list && !needle && !open && (
         <Card>
-          <T>{t('📌 Angepinnt')}</T>
-          {goals.length === 0 && <T dim>{t('Pinne Abzeichen an, die du erreichen willst.')}</T>}
+          {goals.length === 0 ? (
+            <Text numberOfLines={1} style={{ color: colors.dim, fontSize: 14 }}>{t('📌 Keine Abzeichen angepinnt')}</Text>
+          ) : (
+            <T>{t('📌 Angepinnt')}</T>
+          )}
           {goals.map((b) => (
             <View key={b.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ fontSize: 22 }}>{b.icon}</Text>
@@ -293,7 +324,7 @@ export function Badges({ log }: { log: LogEntry[] }) {
       )}
       {!list && !needle && !!open && (
         <>
-          <Button title={t('‹ Alle Kategorien')} secondary onPress={() => setOpen(undefined)} />
+          {back(t('‹ Alle Kategorien'), leaveAll)}
           <T big>{`${icons[open] ?? '🏅'} ${open}`}</T>
           {(open === t('Gastgeber und Zuhause') || open === t('Orte und Unterwegs')) && !home && <T dim>{t('Lege zuerst unter Profil → Meine Orte dein Zuhause fest.')}</T>}
           <View style={grid}>

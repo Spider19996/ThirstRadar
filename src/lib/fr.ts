@@ -1258,7 +1258,7 @@ export const fr: Record<string, string> = {
   '25-mal getadelt worden (je Freund zählt einmal am Tag)': 'Été grondé 25 fois (une fois par ami et par jour compte)',
   '📌 Angepinnt': '📌 Épinglé',
   '📌 Anpinnen': '📌 Épingler',
-  'Pinne Abzeichen an, die du erreichen willst.': 'Épingle les badges que tu veux atteindre.',
+  '📌 Keine Abzeichen angepinnt': '📌 Aucun badge épinglé',
   'Lösen': 'Désépingler',
   'Emoji wählen': 'Choisir un emoji',
   'Smileys': 'Smileys',
