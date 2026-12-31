@@ -4,7 +4,7 @@
 export const REASONS = [
   { id: 'forgot', icon: '📝', label: 'Nicht eingetragen', message: 'Trag dein Getränk ein!' },
   { id: 'late', icon: '⏰', label: 'Zu spät da', message: 'Wir warten schon.' },
-  { id: 'noshow', icon: '👻', label: 'Nicht aufgetaucht', message: 'Du hattest zugesagt!' },
+  { id: 'noshow', icon: '👻', label: 'Nicht aufgetaucht', message: 'Nicht da? Wir lästern dann mal über dich.' },
   { id: 'silent', icon: '🔇', label: 'Meldet sich nicht', message: 'Lebst du noch?' },
   { id: 'home', icon: '🛋️', label: 'Lieber zuhause', message: 'Raus mit dir, komm dazu!' },
   { id: 'phone', icon: '📱', label: 'Nur am Handy', message: 'Du hängst nur am Handy!' },

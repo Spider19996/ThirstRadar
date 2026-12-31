@@ -2058,7 +2058,7 @@ export const es: Record<string, string> = {
   'Lieber zuhause': 'Prefiere quedarse en casa',
   'Nur am Handy': 'Pegado al móvil',
   'Wir warten schon.': 'Te esperamos.',
-  'Du hattest zugesagt!': '¡Habías dicho que venías!',
+  'Nicht da? Wir lästern dann mal über dich.': '¿No estás? Pues vamos a cotillear sobre ti.',
   'Lebst du noch?': '¿Sigues vivo?',
   'Raus mit dir, komm dazu!': '¡Sal de casa y únete!',
   'Du hängst nur am Handy!': '¡No sueltas el móvil!',

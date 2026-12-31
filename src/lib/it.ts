@@ -2058,7 +2058,7 @@ export const it: Record<string, string> = {
   'Lieber zuhause': 'Preferisce stare a casa',
   'Nur am Handy': 'Sempre al telefono',
   'Wir warten schon.': 'Ti aspettiamo.',
-  'Du hattest zugesagt!': 'Avevi detto di sì!',
+  'Nicht da? Wir lästern dann mal über dich.': 'Non ci sei? Allora spettegoliamo su di te.',
   'Lebst du noch?': 'Sei ancora vivo?',
   'Raus mit dir, komm dazu!': 'Esci di casa e raggiungici!',
   'Du hängst nur am Handy!': 'Sei sempre al telefono!',

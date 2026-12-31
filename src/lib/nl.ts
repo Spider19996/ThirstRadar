@@ -2058,7 +2058,7 @@ export const nl: Record<string, string> = {
   'Lieber zuhause': 'Blijft liever thuis',
   'Nur am Handy': 'Zit alleen op de telefoon',
   'Wir warten schon.': 'We wachten al.',
-  'Du hattest zugesagt!': 'Je had ja gezegd!',
+  'Nicht da? Wir lästern dann mal über dich.': 'Niet hier? Dan roddelen we even over je.',
   'Lebst du noch?': 'Leef je nog?',
   'Raus mit dir, komm dazu!': 'Kom naar buiten en doe mee!',
   'Du hängst nur am Handy!': 'Je zit alleen op je telefoon!',

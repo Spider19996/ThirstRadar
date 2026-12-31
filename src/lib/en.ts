@@ -2060,7 +2060,7 @@ export const en: Record<string, string> = {
   'Lieber zuhause': 'Would rather stay home',
   'Nur am Handy': 'Glued to the phone',
   'Wir warten schon.': 'We are waiting.',
-  'Du hattest zugesagt!': 'You said you would come!',
+  'Nicht da? Wir lästern dann mal über dich.': 'Not here? Then we will gossip about you.',
   'Lebst du noch?': 'Are you still alive?',
   'Raus mit dir, komm dazu!': 'Get out here and join us!',
   'Du hängst nur am Handy!': 'You are glued to your phone!',
