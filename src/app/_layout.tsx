@@ -4,19 +4,21 @@ import '@/lib/errorLog';
 import { t } from '@/lib/i18n';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { registerForPush } from '@/lib/device';
 import { useLangChoice, useLangReady } from '@/lib/language';
 import { rememberPalette, useTheme } from '@/lib/theme';
 import { keepAppFiles, keepVersion } from '@/lib/webPush';
 import { SessionProvider, useSession } from '@/lib/session';
-import { confirm, DialogHost, notice } from '@/ui';
-import { PATIENCE, watchForUpdate } from '@/lib/update';
+import { confirm, DialogHost } from '@/ui';
+import { loadUpdate, watchForUpdate } from '@/lib/update';
 import { BadgeWatch } from '@/ui/BadgeWatch';
 import { Back } from '@/ui/Back';
 import { CropHost } from '@/ui/Cropper';
 import { InviteLanding, inPhoneBrowser, invitedBy } from '@/ui/InviteLanding';
 import { SpotWatch } from '@/ui/SpotWatch';
+import { UpdateBar } from '@/ui/UpdateBar';
 import { UploadWatch } from '@/ui/UploadWatch';
 import { useOpenOnOverview } from '@/lib/opened';
 
@@ -51,10 +53,7 @@ function Screens() {
   // Not before the language is there: the question comes that early.
   useEffect(() => {
     if (!speaks) return;
-    return watchForUpdate((load) => confirm(t('Neue Version verfügbar'), t('Jetzt aktualisieren? Die Seite lädt dann neu.'), t('Aktualisieren'), () => {
-      notice(t('Lädt …'), PATIENCE);
-      return load();
-    }));
+    return watchForUpdate(() => confirm(t('Neue Version verfügbar'), t('Jetzt aktualisieren? Die Seite lädt dann neu.'), t('Aktualisieren'), loadUpdate));
   }, [speaks]);
 
   // Once the start is over and the network free.
@@ -69,7 +68,8 @@ function Screens() {
   if (landing) return <InviteLanding onStay={() => setLanding(false)} />;
   // A switched account starts with fresh screens; titles are centred, in a corner they look lost.
   return (
-    <>
+    <View style={{ flex: 1 }}>
+      <UpdateBar />
       {ready && <SpotWatch key={userId} />}
       {ready && <UploadWatch owner={userId!} />}
       {ready && <BadgeWatch key={`badges-${userId}`} />}
@@ -90,7 +90,7 @@ function Screens() {
           <Stack.Screen name="add/[code]" options={{ title: t('Freund hinzufügen'), headerLeft: () => <Back parent="/friends" /> }} />
         </Stack.Protected>
       </Stack>
-    </>
+    </View>
   );
 }
 

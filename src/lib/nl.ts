@@ -1094,6 +1094,8 @@ export const nl: Record<string, string> = {
   'Landstreicher': 'Zwerver',
   'Türsteher': 'Portier',
   'Stammrundenchef': 'Stamtafelbaas',
+  '⏳ Lädt neue Version …': '⏳ Nieuwe versie laden …',
+  '⬆️ Neue Version: Hier tippen': '⬆️ Nieuwe versie: tik hier',
   'Neue Version verfügbar': 'Nieuwe versie beschikbaar',
   'Jetzt aktualisieren? Die Seite lädt dann neu.': 'Nu bijwerken? De pagina wordt opnieuw geladen.',
   'Aktualisieren': 'Bijwerken',

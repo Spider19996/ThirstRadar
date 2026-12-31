@@ -1094,6 +1094,8 @@ export const es: Record<string, string> = {
   'Landstreicher': 'Caminante',
   'Türsteher': 'Portero',
   'Stammrundenchef': 'Jefe de los habituales',
+  '⏳ Lädt neue Version …': '⏳ Cargando la nueva versión …',
+  '⬆️ Neue Version: Hier tippen': '⬆️ Nueva versión: toca aquí',
   'Neue Version verfügbar': 'Nueva versión disponible',
   'Jetzt aktualisieren? Die Seite lädt dann neu.': '¿Actualizar ahora? La página se recargará.',
   'Aktualisieren': 'Actualizar',

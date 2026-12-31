@@ -1094,6 +1094,8 @@ export const it: Record<string, string> = {
   'Landstreicher': 'Girovago',
   'Türsteher': 'Portiere',
   'Stammrundenchef': 'Capo degli abituali',
+  '⏳ Lädt neue Version …': '⏳ Caricamento nuova versione …',
+  '⬆️ Neue Version: Hier tippen': '⬆️ Nuova versione: tocca qui',
   'Neue Version verfügbar': 'Nuova versione disponibile',
   'Jetzt aktualisieren? Die Seite lädt dann neu.': 'Aggiornare ora? La pagina si ricaricherà.',
   'Aktualisieren': 'Aggiorna',

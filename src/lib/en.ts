@@ -1096,6 +1096,8 @@ export const en: Record<string, string> = {
   'Landstreicher': 'Rambler',
   'Türsteher': 'Doorkeeper',
   'Stammrundenchef': 'Boss of the regulars',
+  '⏳ Lädt neue Version …': '⏳ Loading new version …',
+  '⬆️ Neue Version: Hier tippen': '⬆️ New version: tap here',
   'Neue Version verfügbar': 'New version available',
   'Jetzt aktualisieren? Die Seite lädt dann neu.': 'Update now? The page will reload.',
   'Aktualisieren': 'Update',

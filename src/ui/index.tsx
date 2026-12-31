@@ -26,9 +26,9 @@ export function showError(e: unknown) {
   });
 }
 
-let showNotice: (note: { text: string; ms: number }) => void = () => {};
+let showNotice: (text: string) => void = () => {};
 /** A short note that vanishes by itself: no button, nothing to copy. */
-export const notice = (text: string, ms = 6000) => showNotice({ text, ms });
+export const notice = (text: string) => showNotice(text);
 
 let showCheer: (icon: string, word?: string) => void = () => {};
 /** Says that something was saved: the drink pops up and the phone buzzes. Below it a toast from somewhere in the world, or with `text` a note that says what happened. */
@@ -89,14 +89,14 @@ export function explain(title: string, message: string) {
 export function DialogHost() {
   const c = useColors();
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [note, setNote] = useState<{ text: string; ms: number }>();
+  const [note, setNote] = useState<string>();
   useEffect(() => {
     openDialog = setDialog;
     showNotice = setNote;
   }, []);
   useEffect(() => {
     if (!note) return;
-    const timer = setTimeout(() => setNote(undefined), note.ms);
+    const timer = setTimeout(() => setNote(undefined), 6000);
     return () => clearTimeout(timer);
   }, [note]);
   const close = () => setDialog(null);
@@ -105,7 +105,7 @@ export function DialogHost() {
     <Cheer />
     {!!note && (
       <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: 100, alignItems: 'center', zIndex: 10000 }}>
-        <Text style={{ backgroundColor: c.text, color: c.bg, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, fontSize: 15, overflow: 'hidden', textAlign: 'center' }}>{note.text}</Text>
+        <Text style={{ backgroundColor: c.text, color: c.bg, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, fontSize: 15, overflow: 'hidden', textAlign: 'center' }}>{note}</Text>
       </View>
     )}
     <Modal visible={!!dialog} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
